@@ -4,13 +4,12 @@ import { HttpTypes } from '@medusajs/types';
 
 import { Picture } from '@/components/atoms/Picture/Picture';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
-import { formatMoney, getCardPrice } from '@/lib/helpers/get-card-price';
+import type { CardInfo } from '@/lib/data/offer-index';
+import { formatMoney } from '@/lib/helpers/get-card-price';
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 
 type CardProduct = (HttpTypes.StoreProduct | Product) & {
-  /** Name of the shop selling it, attached by `withShops()` in lib/data/listing. */
-  shop_name?: string | null;
 };
 
 export const CARD_SIZES = '(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw';
@@ -22,35 +21,36 @@ export const CARD_SIZES = '(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46
 export const ProductCard = ({
   product,
   className,
-  shopName,
+  info,
   priority = false,
   sizes = CARD_SIZES
 }: {
   product: CardProduct;
   className?: string;
-  shopName?: string | null;
+  /** Shop, price and offer for this card, from `withShops()` in lib/data/listing. Without it no price is shown. */
+  info?: CardInfo;
   priority?: boolean;
   sizes?: string;
 }) => {
   if (!product) return null;
 
   const storeProduct = product as HttpTypes.StoreProduct;
-  const price = getCardPrice(storeProduct);
+  const price = info?.price ?? null;
   const title = String(product.title || 'Product');
-  const shop = shopName ?? (product as CardProduct).shop_name ?? null;
+  const shop = info?.shop ?? null;
   const images = (storeProduct.images ?? []) as { url: string }[];
   const first = product.thumbnail || images[0]?.url || null;
   const second = images.find((image) => image.url && image.url !== first)?.url ?? null;
 
   return (
     <LocalizedClientLink
-      href={`/products/${product.handle}`}
+      href={info?.offerId ? `/products/${product.handle}?offer=${info.offerId}` : `/products/${product.handle}`}
       className={cn('group relative block', className)}
       data-testid="product-card"
       data-product-handle={product.handle}
     >
       <div className="relative" data-testid="product-card-image-container">
-        <Picture src={first} alt={title} ratio="3 / 4" sizes={sizes} priority={priority} />
+        <Picture src={first} alt="" ratio="3 / 4" sizes={sizes} priority={priority} />
         {second ? (
           <Image
             src={second}
@@ -62,11 +62,11 @@ export const ProductCard = ({
             data-testid="product-card-second-image"
           />
         ) : null}
-        {price.soldOut ? (
+        {price?.soldOut ? (
           <span className="absolute left-0 top-0 bg-ink px-2 py-1 text-[12px] leading-4 text-paper" data-testid="product-card-sold-out">
             Sold out
           </span>
-        ) : price.onSale ? (
+        ) : price?.onSale ? (
           <span className="absolute left-0 top-0 bg-sale px-2 py-1 text-[12px] leading-4 text-paper" data-testid="product-card-sale-badge">
             Sale
           </span>
@@ -82,7 +82,7 @@ export const ProductCard = ({
           {title}
         </h3>
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2" data-testid="product-card-price">
-          {price.amount !== null ? (
+          {price && price.amount !== null ? (
             price.onSale ? (
               <>
                 <span className="price text-sale" data-testid="product-card-current-price">

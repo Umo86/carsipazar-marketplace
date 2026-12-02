@@ -38,10 +38,29 @@ export default async function Page({ params }: PageProps<'/[locale]/legal/privac
           id: 'sharing',
           title: 'Who sees it',
           body: (
+            <>
+              <p>
+                The shop that sells an item receives what it needs to send it to you, such as your name, delivery address and order details.
+                The site runs on a rented server in the UK (Hostinger).
+              </p>
+              <p>
+                Product photographs and the home page video are currently loaded from Pexels (images.pexels.com, videos.pexels.com). Pexels and
+                its network provider Cloudflare therefore receive your IP address and may set their own cookies.
+              </p>
+              <p>
+                Card payment is not switched on yet. When it is, Stripe will process payments and set its own cookies at checkout, and this
+                page will be updated.
+              </p>
+            </>
+          )
+        },
+        {
+          id: 'device',
+          title: 'Kept on your device',
+          body: (
             <p>
-              The shop that sells an item receives what it needs to send it to you, such as your name, delivery address and order details. The
-              site is hosted in the UK on the operator&apos;s own server. Once online card payments are switched on, a payment provider will
-              process your payment details.
+              Your browser keeps a &ldquo;recently viewed&rdquo; list on your device only (local storage, key <code>carsipazar.recentlyViewed</code>). It is never
+              sent to us.
             </p>
           )
         },
@@ -60,7 +79,8 @@ export default async function Page({ params }: PageProps<'/[locale]/legal/privac
           title: 'Cookies',
           body: (
             <p>
-              See <Link href={`/${locale}/legal/cookies`}>Cookies</Link>.
+              This site sets <code>_medusa_cache_id</code> (an anonymous cache identifier), <code>_medusa_cart_id</code> (your bag, 7 days) and{' '}
+              <code>_medusa_jwt</code> (keeps you signed in, 7 days). See <Link href={`/${locale}/legal/cookies`}>Cookies</Link> for the full list.
             </p>
           )
         }

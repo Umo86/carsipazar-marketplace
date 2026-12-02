@@ -35,14 +35,14 @@ export type HomeContent = {
 export const home: HomeContent = {
   meta: {
     title: 'CarsiPazar | Clothing, home, beauty and jewellery',
-    description: 'Clothing, home, beauty and jewellery from independent shops, in one basket.'
+    description: 'Clothing, home, beauty and jewellery from independent shops, in one bag.'
   },
 
   hero: {
-    headline: 'The whole bazaar, one basket',
+    headline: 'The whole bazaar in one bag',
     line: 'Clothing, home, beauty and jewellery from independent shops.',
     cta: { label: 'Start shopping', href: '/categories' },
-    videoSrc: 'https://videos.pexels.com/video-files/7237243/7237243-uhd_2732_1440_25fps.mp4',
+    videoSrc: 'https://videos.pexels.com/video-files/7237243/7237243-hd_1366_720_25fps.mp4',
     poster: {
       src: 'https://images.pexels.com/photos/35114786/pexels-photo-35114786.jpeg',
       alt: 'Two women in layered winter outfits with scarves, grey coat and green skirt, outside a white building',

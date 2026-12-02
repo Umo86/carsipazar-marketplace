@@ -7,13 +7,17 @@ import { CloseIcon } from '@/icons';
 type Screen = 'root' | 'dept' | 'group';
 
 const DESKTOP = '(min-width: 1024px)';
+const DRAWER = '(max-width: 767.98px)';
 const isDesktop = () => window.matchMedia(DESKTOP).matches;
+/** Below 768px the list is a drill-down drawer; 768 to 1023px it is a plain sideways-scrolling bar. */
+const isDrawer = () => window.matchMedia(DRAWER).matches;
 
 /**
  * Behaviour for the server-rendered department list (MegaMenu).
  *  - Desktop (>= 1024px): mega-menu panels open on hover (120ms intent delay), click, or keyboard
  *    (Enter / Space / ArrowDown); Esc closes and returns focus to the department link.
- *  - Below 1024px: the same list is a left-hand drawer with drill-down
+ *  - 768 to 1023px: a single row that scrolls sideways; the links go straight to the department pages.
+ *  - Below 768px: the same list is a left-hand drawer with drill-down
  *    departments -> groups -> categories, a back button, scroll lock, Esc and overlay close.
  * Before this component hydrates the panels still open with CSS (:hover / :focus-within).
  */
@@ -32,6 +36,7 @@ export function SiteNav({
   const [title, setTitle] = useState('Menu');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingFocus = useRef<string | null>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
 
   const clearTimer = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -70,6 +75,13 @@ export function SiteNav({
     }
   }, [openId]);
 
+  // After drilling down, focus the Back button; after going back to the top, the close button.
+  useEffect(() => {
+    if (!drawer) return;
+    if (screen !== 'root') backRef.current?.focus();
+    else navRef.current?.querySelector<HTMLElement>('[data-drawer-close]')?.focus();
+  }, [screen, drawer]);
+
   // Hamburger button.
   useEffect(() => {
     const toggle = () => {
@@ -96,10 +108,10 @@ export function SiteNav({
 
   // Leaving the drawer layout while it is open.
   useEffect(() => {
-    const mq = window.matchMedia(DESKTOP);
+    const mq = window.matchMedia(DRAWER);
     const onChange = () => {
-      if (mq.matches) closeDrawer(false);
-      else setOpenId(null);
+      if (!mq.matches) closeDrawer(false);
+      setOpenId(null);
     };
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
@@ -152,7 +164,7 @@ export function SiteNav({
     const link = (e.target as Element).closest<HTMLAnchorElement>('a');
     if (!link || !navRef.current?.contains(link)) return;
     const drill = link.dataset.drill;
-    if (!isDesktop()) {
+    if (isDrawer()) {
       if (drill === 'dept') {
         e.preventDefault();
         const li = link.closest<HTMLElement>('li[data-dept]');
@@ -172,6 +184,7 @@ export function SiteNav({
       }
       return;
     }
+    if (!isDesktop()) return;
     const id = link.dataset.deptLink;
     if (id && drill === 'dept' && openId !== id && e.detail > 0) {
       // First mouse or touch click opens the menu; a second click goes to the department page.
@@ -187,7 +200,7 @@ export function SiteNav({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!isDesktop()) {
-      if (e.key === 'Tab' && drawer && navRef.current) {
+      if (isDrawer() && e.key === 'Tab' && drawer && navRef.current) {
         const focusable = Array.from(
           navRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
         ).filter((el) => el.offsetParent !== null);
@@ -251,7 +264,7 @@ export function SiteNav({
     <>
       {drawer && (
         <div
-          className="fixed inset-0 z-[55] bg-ink/40 lg:hidden"
+          className="fixed inset-0 z-[55] bg-ink/40 md:hidden"
           data-testid="drawer-overlay"
           onClick={() => closeDrawer()}
           aria-hidden="true"
@@ -260,7 +273,9 @@ export function SiteNav({
       <nav
         ref={navRef}
         id="site-nav"
-        aria-label="Departments"
+        aria-label={drawer ? 'Menu' : 'Departments'}
+        role={drawer ? 'dialog' : undefined}
+        aria-modal={drawer ? true : undefined}
         className="site-nav"
         data-ready={ready ? '' : undefined}
         data-open={drawer ? 'true' : 'false'}
@@ -272,9 +287,9 @@ export function SiteNav({
         onKeyDown={onKeyDown}
         onBlur={onBlur}
       >
-        <div className="drawer-bar lg:hidden">
+        <div className="drawer-bar md:hidden">
           {screen !== 'root' ? (
-            <button type="button" className="drawer-back" onClick={back}>
+            <button ref={backRef} type="button" className="drawer-back" onClick={back}>
               Back
             </button>
           ) : (
@@ -294,7 +309,7 @@ export function SiteNav({
           </button>
         </div>
         <div className="site-nav-scroll">{children}</div>
-        <div className="drawer-foot lg:hidden">{footer}</div>
+        <div className="drawer-foot md:hidden">{footer}</div>
       </nav>
     </>
   );

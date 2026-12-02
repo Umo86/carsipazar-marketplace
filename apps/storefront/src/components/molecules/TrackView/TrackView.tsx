@@ -20,11 +20,7 @@ export function TrackView({ product }: { product: HttpTypes.StoreProduct }) {
       id: product.id,
       handle: product.handle,
       title: product.title,
-      thumbnail: product.thumbnail,
-      variants: (product.variants ?? []).map((v) => ({
-        id: v.id,
-        calculated_price: (v as { calculated_price?: unknown }).calculated_price
-      }))
+      thumbnail: product.thumbnail
     });
     // Save once per product page view.
     // eslint-disable-next-line react-hooks/exhaustive-deps

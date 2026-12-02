@@ -12,6 +12,7 @@ export function PromoCard({
   sizes,
   line,
   priority = false,
+  eager = false,
   bleed = false
 }: {
   promo: PromoBanner;
@@ -22,6 +23,8 @@ export function PromoCard({
   sizes: string;
   line?: string;
   priority?: boolean;
+  /** Load at once (the two banners just below the first screen). */
+  eager?: boolean;
   /** Full-width banner: keep the text on the page gutter. */
   bleed?: boolean;
 }) {
@@ -35,8 +38,9 @@ export function PromoCard({
         sizes={sizes}
         position={promo.photo.position}
         priority={priority}
+        eager={eager}
       />
-      <div className="absolute inset-0 flex flex-col justify-end bg-ink/30 text-paper">
+      <div className="absolute inset-0 flex flex-col justify-end bg-ink/[0.55] text-paper">
         <div className={bleed ? 'wrap pb-8 md:pb-12' : 'p-5 md:p-8'}>
           <h2 className="display-sm max-w-[18ch]">{promo.heading}</h2>
           {line && <p className="mt-2 max-w-[44ch] text-[15px]">{line}</p>}

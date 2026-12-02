@@ -2,6 +2,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 import { sdk } from '@/lib/client';
 
+import { categoryDisplayName } from '@/lib/helpers/display-name';
+
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 
 /**
@@ -33,7 +35,7 @@ export const getCategoryTree = async (): Promise<TreeCategory[]> => {
     } as never) as unknown as Promise<{ product_categories: TreeCategory[] }>
   )
     .then(({ product_categories }) =>
-      [...product_categories].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.name.localeCompare(b.name))
+      product_categories.map((c) => ({ ...c, name: categoryDisplayName(c.name) })).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.name.localeCompare(b.name))
     )
     .catch(() => {
       cacheFailedRead();
@@ -75,4 +77,31 @@ export const departments = (tree: TreeCategory[]) => tree.filter((c) => isDepart
 export const metaString = (category: TreeCategory | null | undefined, key: string): string | null => {
   const value = category?.metadata?.[key];
   return typeof value === 'string' && value ? value : null;
+};
+
+const POSSESSIVE: Record<string, string> = { women: "Women's", men: "Men's", boys: "Boys'", girls: "Girls'", baby: 'Baby' };
+
+/**
+ * Page title for a category, built from the tree: "Women" for a department,
+ * "Women's dresses" for a category of Women, "Dresses - Home" where a possessive reads badly.
+ * When two categories of one department share a name the group is added, so every title is unique.
+ */
+export const categoryTitle = (tree: TreeCategory[], category: TreeCategory): string => {
+  const trail = pathTo(tree, category);
+  const dept = trail[0];
+  if (trail.length === 1) return dept.name;
+  const lower = category.name.toLowerCase();
+  if (lower.includes(dept.name.toLowerCase())) return category.name;
+  const possessive = POSSESSIVE[dept.name.toLowerCase()];
+  const base = possessive
+    ? `${possessive} ${category.name.charAt(0).toLowerCase()}${category.name.slice(1)}`
+    : `${category.name} - ${dept.name}`;
+  if (trail.length > 2) {
+    const clash = tree.some((c) => c.id !== category.id && c.name === category.name && pathTo(tree, c)[0]?.id === dept.id);
+    if (clash) {
+      const group = trail[1].name;
+      return possessive ? `${base} (${group})` : `${category.name} (${group}) - ${dept.name}`;
+    }
+  }
+  return base;
 };

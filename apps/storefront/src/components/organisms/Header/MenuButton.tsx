@@ -8,7 +8,7 @@ export function MenuButton() {
     <button
       type="button"
       id="menu-button"
-      className="-ml-2 flex h-11 w-11 items-center justify-center lg:hidden"
+      className="-ml-2 flex h-11 w-11 items-center justify-center md:hidden"
       aria-label="Open menu"
       aria-controls="site-nav"
       aria-expanded="false"

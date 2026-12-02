@@ -21,7 +21,7 @@ export function DepartmentTiles({
       key: d.id,
       label: d.name,
       href: `/${locale}/categories/${d.handle}`,
-      src: d.image ?? d.banner,
+      src: d.image ?? d.banner ?? d.thumb ?? null,
       testId: 'department-tile'
     })),
     {
@@ -37,7 +37,7 @@ export function DepartmentTiles({
       <h2 id="home-departments" className="heading-md mb-5 md:mb-6">
         {heading}
       </h2>
-      <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-6 max-md:[&>li:last-child:nth-child(odd)]:col-span-2">
         {tiles.map((t) => (
           <li key={t.key}>
             <Link href={t.href} prefetch={false} className="group block" data-testid={t.testId}>

@@ -9,7 +9,7 @@ import { ProductRail } from '@/components/organisms/ProductGrid/ProductRail';
 import { Breadcrumb } from '@/components/sections/Listing/Listing';
 import { findCategory, getCategoryTree, pathTo, subtreeIds, childrenOf } from '@/lib/data/category-tree';
 import { retrieveCustomer } from '@/lib/data/customer';
-import { getNewest } from '@/lib/data/listing';
+import { getNewest, type CardInfo } from '@/lib/data/listing';
 import { listOffers } from '@/lib/data/offers';
 import { listProducts } from '@/lib/data/products';
 import { getBaseUrl } from '@/lib/helpers/base-url';
@@ -32,7 +32,18 @@ const Disclosure = ({ title, children, open = false, id }: { title: string; chil
   </details>
 );
 
-export const ProductDetailsPage = async ({ handle, locale }: { handle: string; locale: string }) => {
+type PageSearch = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+export const ProductDetailsPage = async ({
+  handle,
+  locale,
+  search = {}
+}: {
+  handle: string;
+  locale: string;
+  search?: PageSearch;
+}) => {
   const userPromise = retrieveCustomer();
 
   const product = await listProducts({
@@ -49,7 +60,9 @@ export const ProductDetailsPage = async ({ handle, locale }: { handle: string; l
   ]);
   const ranked = rankOffers(offers as StoreOffer[]);
   const winner = getBuyboxWinner(ranked);
-  const defaultShop = winner?.seller as { id?: string; name?: string; handle?: string } | undefined;
+  // "More from <shop>" follows the shop the shopper arrived from (?offer=), else the best-priced shop.
+  const arrivedOffer = ranked.find((o) => o.id === one(search.offer));
+  const defaultShop = (arrivedOffer ?? winner)?.seller as { id?: string; name?: string; handle?: string } | undefined;
 
   // Breadcrumb from the product's deepest category.
   const categories = (product.categories ?? [])
@@ -64,23 +77,29 @@ export const ProductDetailsPage = async ({ handle, locale }: { handle: string; l
     { label: product.title }
   ];
 
-  // Carousels: same shop, and same category (widening to the group when the category is small).
-  const leaf = trail[trail.length - 1];
+  // Rails: the same shop (only that shop's offers), and similar items: same category first, then its group, then the department.
+  const levels = [...trail].reverse();
   const [sameShop, similar] = await Promise.all([
     defaultShop?.id ? getNewest({ countryCode: locale, sellerId: defaultShop.id }, 13) : Promise.resolve({ products: [], shops: {} }),
     (async () => {
-      if (!leaf) return { products: [] as HttpTypes.StoreProduct[], shops: {} as Record<string, string> };
-      let scope = [leaf.id];
-      let res = await getNewest({ countryCode: locale, categoryIds: scope }, 13);
-      if (res.products.filter((p) => p.id !== product.id).length < 4 && trail.length > 1) {
-        const parent = trail[trail.length - 2];
-        scope = subtreeIds(tree, parent);
-        res = await getNewest({ countryCode: locale, categoryIds: scope }, 13);
+      const picked: HttpTypes.StoreProduct[] = [];
+      const shops: Record<string, CardInfo> = {};
+      for (const level of levels) {
+        if (picked.length >= 12) break;
+        const res = await getNewest({ countryCode: locale, categoryIds: subtreeIds(tree, level) }, 40);
+        for (const p of res.products) {
+          if (p.id === product.id || picked.some((x) => x.id === p.id)) continue;
+          picked.push(p);
+          if (res.shops[p.id]) shops[p.id] = res.shops[p.id];
+          if (picked.length >= 12) break;
+        }
       }
-      return res;
+      return { products: picked, shops };
     })()
   ]);
   const notThis = (p: HttpTypes.StoreProduct) => p.id !== product.id;
+  const sameShopProducts = sameShop.products.filter(notThis).slice(0, 12);
+  const similarProducts = similar.products.slice(0, 12);
   void childrenOf;
 
   const baseUrl = getBaseUrl();
@@ -89,33 +108,67 @@ export const ProductDetailsPage = async ({ handle, locale }: { handle: string; l
 
   const details = ((product as unknown as { product_attribute_values?: { name: string; attribute?: { name: string; handle: string; is_variant_axis?: boolean } }[] }).product_attribute_values ?? []);
   const grouped = new Map<string, string[]>();
+  const optionLabels = new Set((product.options ?? []).map((o) => (o.title.toLowerCase() === 'color' ? 'colour' : o.title.toLowerCase())));
   for (const d of details) {
     const label = d.attribute?.name === 'Color' ? 'Colour' : d.attribute?.name;
-    if (!label || label === 'Size') continue;
+    if (!label || label === 'Size' || optionLabels.has(label.toLowerCase())) continue;
     grouped.set(label, [...(grouped.get(label) ?? []), d.name]);
   }
 
+  // Offers in the structured data follow the chosen variant when the address names one; otherwise a price range, no sku.
+  const wanted: Record<string, string> = {};
+  for (const o of product.options ?? []) {
+    const v = one(search[o.title.toLowerCase()]);
+    if (v) wanted[o.title.toLowerCase()] = v;
+  }
+  const chosenVariant =
+    Object.keys(wanted).length && Object.keys(wanted).length === (product.options ?? []).length
+      ? (product.variants ?? []).find((v) => Object.entries(wanted).every(([k, val]) => v.options?.some((o) => o.option?.title?.toLowerCase() === k && o.value === val)))
+      : undefined;
+  const priced = ranked.filter((o) => o.calculated_price);
+  const forVariant = chosenVariant ? priced.filter((o) => o.variant_id === chosenVariant.id) : priced;
+  const amounts = forVariant.map((o) => getOfferPrice(o.calculated_price).amount).filter((a): a is number => a !== null);
+  const currency = forVariant[0] ? getOfferPrice(forVariant[0].calculated_price).currency : 'GBP';
+  const url = `${baseUrl}/${locale}/products/${product.handle}`;
+  const availability = forVariant.some(isPurchasable) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    description: product.description || product.title,
+    description: product.description ? product.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : product.title,
     image: gallery.map((i) => i.url),
-    sku: product.variants?.[0]?.sku || undefined,
-    url: `${baseUrl}/${locale}/products/${product.handle}`,
-    offers: ranked
-      .filter((o) => o.calculated_price)
-      .map((o) => {
-        const price = getOfferPrice(o.calculated_price);
-        return {
-          '@type': 'Offer',
-          price: price.amount,
-          priceCurrency: price.currency,
-          availability: isPurchasable(o) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          url: `${baseUrl}/${locale}/products/${product.handle}`,
-          seller: o.seller?.name ? { '@type': 'Organization', name: (o.seller as { name?: string }).name } : undefined
-        };
-      })
+    ...(chosenVariant?.sku ? { sku: chosenVariant.sku } : {}),
+    url,
+    offers: chosenVariant
+      ? forVariant.map((o) => {
+          const price = getOfferPrice(o.calculated_price);
+          return {
+            '@type': 'Offer',
+            price: price.amount,
+            priceCurrency: price.currency,
+            availability: isPurchasable(o) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            url,
+            sku: chosenVariant.sku || undefined,
+            seller: o.seller?.name ? { '@type': 'Organization', name: (o.seller as { name?: string }).name } : undefined
+          };
+        })
+      : amounts.length
+        ? [
+            {
+              '@type': 'Offer',
+              price: Math.min(...amounts),
+              priceCurrency: currency,
+              priceSpecification: {
+                '@type': 'PriceSpecification',
+                minPrice: Math.min(...amounts),
+                maxPrice: Math.max(...amounts),
+                priceCurrency: currency
+              },
+              availability,
+              url
+            }
+          ]
+        : undefined
   };
   const breadcrumbLd = {
     '@context': 'https://schema.org',
@@ -132,6 +185,7 @@ export const ProductDetailsPage = async ({ handle, locale }: { handle: string; l
     <div className="wrap py-6 md:py-8" data-testid="product-details-page">
       <script id="ld-product" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script id="ld-breadcrumbs-product" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+      {/* TRACK_VIEW */}
       <TrackView product={product} />
       <Breadcrumb locale={locale} items={crumbs} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
@@ -179,12 +233,14 @@ export const ProductDetailsPage = async ({ handle, locale }: { handle: string; l
         </ProductBuy>
       </div>
 
-      <ProductRail
-        title={defaultShop?.name ? `More from ${defaultShop.name}` : 'More from this shop'}
-        products={sameShop.products.filter(notThis).slice(0, 12)}
-        shops={sameShop.shops}
-      />
-      <ProductRail title="You may also like" products={similar.products.filter(notThis).slice(0, 12)} shops={similar.shops} />
+      {sameShopProducts.length >= 4 ? (
+        <ProductRail
+          title={defaultShop?.name ? `More from ${defaultShop.name}` : 'More from this shop'}
+          products={sameShopProducts}
+          shops={sameShop.shops}
+        />
+      ) : null}
+      {similarProducts.length >= 4 ? <ProductRail title="You may also like" products={similarProducts} shops={similar.shops} /> : null}
     </div>
   );
 };

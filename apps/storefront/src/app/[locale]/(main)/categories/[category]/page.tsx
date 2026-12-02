@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
 
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
 import { CategoryPageContent } from '@/components/sections/CategoryPage/CategoryPage';
 import { ListingFallback } from '@/components/sections/Listing/Listing';
-import { findCategory, getCategoryTree } from '@/lib/data/category-tree';
+import { categoryTitle, findCategory, getCategoryTree } from '@/lib/data/category-tree';
 import { listRegions } from '@/lib/data/regions';
 import { getBaseUrl } from '@/lib/helpers/base-url';
 import { buildHreflangAlternates, getStorefrontLocales } from '@/lib/helpers/hreflang';
@@ -16,8 +17,10 @@ export async function generateMetadata({
   params: Promise<{ category: string; locale: string }>;
 }): Promise<Metadata> {
   const { category: handle, locale } = await params;
-  const category = findCategory(await getCategoryTree(), handle);
-  if (!category) return {};
+  const tree = await getCategoryTree();
+  const category = findCategory(tree, handle);
+  // Unknown handle: a real 404, decided before the page streams.
+  if (!category) notFound();
 
   let locales: string[] = [];
   try {
@@ -31,8 +34,8 @@ export async function generateMetadata({
     locale,
     locales
   });
-  const title = category.name;
-  const description = `Shop ${category.name.toLowerCase()} from independent shops on ${SITE_NAME}.`;
+  const title = categoryTitle(tree, category);
+  const description = `Shop ${title.toLowerCase()} from independent shops on ${SITE_NAME}.`;
   return {
     title,
     description,
@@ -44,7 +47,7 @@ export async function generateMetadata({
 
 export default function CategoryPage({ params, searchParams }: PageProps<'/[locale]/categories/[category]'>) {
   return (
-    <main>
+    <main id="main-content">
       <Suspense
         fallback={
           <div className="wrap py-8" data-testid="category-page-loading">

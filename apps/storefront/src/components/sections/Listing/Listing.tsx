@@ -18,35 +18,39 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const Breadcrumb = ({ locale, items }: { locale: string; items: Crumb[] }) => (
   <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-soft" data-testid="breadcrumbs">
-    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {items.map((item, index) => (
-        <li key={`${item.label}-${index}`} className="flex items-center gap-2">
-          {index > 0 ? <span aria-hidden="true">/</span> : null}
-          {item.path !== undefined && index < items.length - 1 ? (
-            <Link href={`/${locale}${item.path}`} className="hover:text-ink hover:underline underline-offset-4">
-              {item.label}
-            </Link>
-          ) : (
-            <span aria-current={index === items.length - 1 ? 'page' : undefined} className={index === items.length - 1 ? 'text-ink' : undefined}>
-              {item.label}
-            </span>
-          )}
-        </li>
-      ))}
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-0">
+      {items.map((item, index) => {
+        const last = index === items.length - 1;
+        return (
+          // The "/" belongs to the item before it, so a line never starts with one.
+          <li key={`${item.label}-${index}`} className="flex min-h-[28px] items-center gap-2 md:min-h-0">
+            {item.path !== undefined && !last ? (
+              <Link href={`/${locale}${item.path}`} className="inline-flex min-h-[28px] items-center hover:text-ink hover:underline underline-offset-4 md:min-h-0">
+                {item.label}
+              </Link>
+            ) : (
+              <span aria-current={last ? 'page' : undefined} className={last ? 'text-ink' : undefined}>
+                {item.label}
+              </span>
+            )}
+            {!last ? <span aria-hidden="true">/</span> : null}
+          </li>
+        );
+      })}
     </ol>
   </nav>
 );
 
-/** Horizontal strip of child links, scrolls sideways when it is too long. */
+/** Row of child-category links for phones; scrolls sideways when it is too long. Desktop uses the category rail instead. */
 export const ChildStrip = ({ locale, links, label }: { locale: string; links: { label: string; path: string }[]; label: string }) =>
   links.length ? (
-    <nav aria-label={label} className="-mx-4 mb-6 md:-mx-6 lg:mx-0" data-testid="child-strip">
-      <ul className="scrollbar-hide flex gap-2 overflow-x-auto px-4 py-1 md:px-6 lg:px-0">
+    <nav aria-label={label} className="-mx-4 mb-6 md:-mx-6 lg:hidden" data-testid="child-strip">
+      <ul className="scrollbar-hide flex gap-2 overflow-x-auto px-4 py-1 md:px-6">
         {links.map((link) => (
           <li key={link.path} className="shrink-0">
             <Link
               href={`/${locale}${link.path}`}
-              className="inline-flex min-h-[40px] items-center border border-line-strong px-4 text-[14px] hover:border-ink"
+              className="inline-flex min-h-[44px] items-center rounded-sm bg-mist px-4 text-[14px] hover:bg-line"
             >
               {link.label}
             </Link>
@@ -56,8 +60,20 @@ export const ChildStrip = ({ locale, links, label }: { locale: string; links: { 
     </nav>
   ) : null;
 
-const Section = ({ title, open = false, children, testId }: { title: string; open?: boolean; children: ReactNode; testId?: string }) => (
-  <details open={open} className="group border-b border-line py-4" data-testid={testId}>
+const Section = ({
+  title,
+  open = false,
+  children,
+  testId,
+  className
+}: {
+  title: string;
+  open?: boolean;
+  children: ReactNode;
+  testId?: string;
+  className?: string;
+}) => (
+  <details open={open} className={cn('group border-b border-line py-4', className)} data-testid={testId}>
     <summary className="flex min-h-[28px] cursor-pointer list-none items-center justify-between heading-xs [&::-webkit-details-marker]:hidden">
       {title}
       <span aria-hidden="true" className="text-[18px] leading-none group-open:hidden">+</span>
@@ -67,20 +83,49 @@ const Section = ({ title, open = false, children, testId }: { title: string; ope
   </details>
 );
 
+/** Sizes grouped by what the value looks like; each group keeps the order the values arrive in. */
+const sizeGroups = (values: Facet['values']) => {
+  const order = ['Clothing', 'UK sizes', 'Age', 'Rings', 'One size', 'Other'];
+  const kind = (v: string) =>
+    /^(XXS|XS|S|M|L|XL|XXL|XXXL)$/i.test(v)
+      ? 'Clothing'
+      : /^UK \d+(\.\d+)?$/i.test(v)
+        ? 'UK sizes'
+        : /^UK [A-Z]$/i.test(v)
+          ? 'Rings'
+          : /(month|year)/i.test(v)
+            ? 'Age'
+            : /one size/i.test(v)
+              ? 'One size'
+              : 'Other';
+  const map = new Map<string, Facet['values']>();
+  for (const v of values) map.set(kind(v.value), [...(map.get(kind(v.value)) ?? []), v]);
+  return order.filter((t) => map.has(t)).map((title) => ({ title, values: map.get(title)! }));
+};
+
 const FacetSection = ({ facet, open }: { facet: Facet; open: boolean }) => {
   const isColour = facet.handle === 'color' || facet.handle === 'colour';
   const isSize = facet.handle === 'size';
   return (
     <Section title={facet.name === 'Color' ? 'Colour' : facet.name} open={open} testId={`filter-${facet.handle}`}>
       {isSize ? (
-        <div className="flex flex-wrap gap-2">
-          {facet.values.map((v) => (
-            <label key={v.value} className="relative">
-              <input type="checkbox" name={facet.handle} value={v.value} defaultChecked={v.selected} className="peer sr-only" />
-              <span className="flex h-11 min-w-[44px] cursor-pointer items-center justify-center border border-line-strong px-3 text-[14px] peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
-                {v.value}
-              </span>
-            </label>
+        <div className="flex flex-col gap-4">
+          {sizeGroups(facet.values).map((group) => (
+            <div key={group.title} role="group" aria-labelledby={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`}>
+              <p id={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`} className="mb-2 text-[13px] text-soft">
+                {group.title}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {group.values.map((v) => (
+                  <label key={v.value} className="relative">
+                    <input type="checkbox" name={facet.handle} value={v.value} defaultChecked={v.selected} className="peer sr-only" />
+                    <span className="flex h-11 min-w-[44px] cursor-pointer items-center justify-center border border-line-strong px-3 text-[14px] peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
+                      {v.value}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       ) : (
@@ -183,7 +228,9 @@ export async function Listing({
   path,
   branch,
   branchTitle = 'Category',
-  emptyHint
+  emptyHint,
+  emptyContent,
+  railDesktopOnly = false
 }: {
   scope: ListingScope;
   searchParams: SearchParams;
@@ -193,6 +240,10 @@ export async function Listing({
   branch?: BranchLink[];
   branchTitle?: string;
   emptyHint?: ReactNode;
+  /** Replaces the default empty state when the page has nothing and no filter is active. */
+  emptyContent?: ReactNode;
+  /** Hide the category links in the phone filter sheet (the page shows them as a row of chips instead). */
+  railDesktopOnly?: boolean;
 }) {
   const raw = await searchParams;
   const params = parseListingParams(raw);
@@ -237,7 +288,7 @@ export async function Listing({
   const rail = (
     <>
       {branch?.length ? (
-        <Section title={branchTitle} open testId="filter-category">
+        <Section title={branchTitle} open testId="filter-category" className={railDesktopOnly ? 'max-lg:hidden' : undefined}>
           <ul className="flex flex-col">
             {branch.map((link) => (
               <li key={link.path} style={{ paddingLeft: (link.indent ?? 0) * 12 }}>
@@ -268,7 +319,7 @@ export async function Listing({
               step={1}
               defaultValue={params.minPrice ?? ''}
               placeholder={priceBounds ? String(priceBounds.min) : undefined}
-              className="h-11 w-full rounded-sm border border-line-strong px-3 text-[14px]"
+              className="h-11 w-full rounded-sm border border-line-strong px-3 text-[14px] placeholder:text-soft"
             />
           </div>
           <div className="flex-1">
@@ -284,10 +335,15 @@ export async function Listing({
               step={1}
               defaultValue={params.maxPrice ?? ''}
               placeholder={priceBounds ? String(priceBounds.max) : undefined}
-              className="h-11 w-full rounded-sm border border-line-strong px-3 text-[14px]"
+              className="h-11 w-full rounded-sm border border-line-strong px-3 text-[14px] placeholder:text-soft"
             />
           </div>
         </div>
+        {priceBounds ? (
+          <p className="mt-2 text-[13px] text-soft" data-testid="price-range">
+            {`${formatMoney(priceBounds.min)} to ${formatMoney(priceBounds.max)}`}
+          </p>
+        ) : null}
       </Section>
       {facets.map((facet, index) => (
         <FacetSection key={facet.handle} facet={facet} open={index < 2} />
@@ -327,27 +383,41 @@ export async function Listing({
       <p className="sr-only" data-testid="listing-count-value">{count}</p>
       {products.length ? (
         <div className="mt-6">
+          <h2 className="sr-only">Products</h2>
           <ProductGrid products={products} shops={shops} />
           <Pagination locale={locale} path={path} params={params} query={query} pages={pages} page={page} />
         </div>
       ) : (
         <div className="py-16 text-center" data-testid="listing-empty">
-          <p className="heading-md">{activeChips.length ? 'Nothing matches those filters' : 'There is nothing here yet'}</p>
-          <p className="mx-auto mt-2 max-w-md text-soft">
-            {activeChips.length
-              ? 'Try removing a filter, or clear them all to see everything in this section.'
-              : (emptyHint ?? 'Try another department, or search for something else.')}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {activeChips.length ? (
-              <Link href={clearAll} className="btn btn-primary">
-                Clear all filters
-              </Link>
-            ) : null}
-            <Link href={`/${locale}`} className="btn btn-secondary">
-              Back to the home page
-            </Link>
-          </div>
+          <h2 className="heading-md">{activeChips.length ? 'Nothing matches those filters' : 'There is nothing here yet'}</h2>
+          {activeChips.length ? (
+            <>
+              <p className="mx-auto mt-2 max-w-md text-soft">Try removing a filter, or clear them all to see everything in this section.</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link href={clearAll} className="btn btn-primary">
+                  Clear all filters
+                </Link>
+              </div>
+            </>
+          ) : emptyContent ? (
+            emptyContent
+          ) : (
+            <>
+              <p className="mx-auto mt-2 max-w-md text-soft">{emptyHint ?? 'Try another department, or search for something else.'}</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                {path !== '/categories' || query ? (
+                  <Link href={`/${locale}/categories`} className="btn btn-secondary">
+                    Browse all products
+                  </Link>
+                ) : null}
+                {path !== '/sale' ? (
+                  <Link href={`/${locale}/sale`} className="btn btn-secondary">
+                    Browse the sale
+                  </Link>
+                ) : null}
+              </div>
+            </>
+          )}
         </div>
       )}
     </ListingShell>
@@ -388,15 +458,16 @@ export async function CountedTitle({
   return (
     <h1 className={cn(className, 'flex flex-wrap items-baseline gap-x-3')} data-testid="listing-title">
       <span data-testid="listing-title-text">{title}</span>
-      <span className="text-[15px] font-normal text-soft" data-testid="listing-count">
+      <span className="font-sans text-[15px] font-normal leading-6 tracking-normal text-soft" data-testid="listing-count">
         {count} {count === 1 ? 'product' : 'products'}
       </span>
     </h1>
   );
 }
 
+/** Stand-in shown while the count loads. Not a heading: the real h1 follows, so the page never has two. */
 export const PlainTitle = ({ title, className = 'heading-lg' }: { title: string; className?: string }) => (
-  <h1 className={className} data-testid="listing-title">
+  <p className={className} data-testid="listing-title-fallback">
     <span data-testid="listing-title-text">{title}</span>
-  </h1>
+  </p>
 );

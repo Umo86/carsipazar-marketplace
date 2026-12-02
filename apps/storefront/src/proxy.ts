@@ -112,6 +112,47 @@ async function getCountryCode(
   }
 }
 
+type HandleKind = 'products' | 'categories' | 'sellers';
+
+const HANDLE_LOOKUP: Record<HandleKind, { path: string; key: string }> = {
+  products: { path: '/store/products', key: 'products' },
+  categories: { path: '/store/product-categories', key: 'product_categories' },
+  sellers: { path: '/store/sellers', key: 'sellers' }
+};
+
+// Small in-memory answer cache: known handles for 5 minutes, unknown ones for 30 seconds.
+const handleCache = new Map<string, { known: boolean; until: number }>();
+
+async function handleExists(kind: HandleKind, rawHandle: string): Promise<boolean> {
+  let handle: string;
+  try {
+    handle = decodeURIComponent(rawHandle);
+  } catch {
+    return false;
+  }
+  if (!/^[a-z0-9][a-z0-9-]{0,199}$/i.test(handle)) return false;
+
+  const cacheKey = `${kind}:${handle}`;
+  const hit = handleCache.get(cacheKey);
+  if (hit && hit.until > Date.now()) return hit.known;
+
+  try {
+    const { path, key } = HANDLE_LOOKUP[kind];
+    const r = await fetch(`${BACKEND_URL}${path}?handle=${encodeURIComponent(handle)}&fields=id&limit=1`, {
+      headers: { 'x-publishable-api-key': PUBLISHABLE_API_KEY! },
+      cache: 'no-store'
+    });
+    if (!r.ok) return true;
+    const json = await r.json();
+    const known = Array.isArray(json?.[key]) && json[key].length > 0;
+    if (handleCache.size > 5000) handleCache.clear();
+    handleCache.set(cacheKey, { known, until: Date.now() + (known ? 300_000 : 30_000) });
+    return known;
+  } catch {
+    return true;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
@@ -159,6 +200,13 @@ export async function proxy(request: NextRequest) {
         return NextResponse.rewrite(new URL(`/${orderMatch[1]}/page-not-found`, request.url));
       }
     }
+  }
+
+  // Product, category and shop pages: check the handle before anything streams, so an unknown one is a
+  // real 404 status and not a 200 page that says "not found". If the API cannot be reached, let it through.
+  const catalogueMatch = pathname.match(/^\/([a-z]{2})\/(products|categories|sellers)\/([^/]+)\/?$/);
+  if (catalogueMatch && !(await handleExists(catalogueMatch[2] as HandleKind, catalogueMatch[3]))) {
+    return NextResponse.rewrite(new URL(`/${catalogueMatch[1]}/page-not-found`, request.url));
   }
 
   const isProtectedRoute = PROTECTED_ROUTES.some(route => pathnameWithoutLocale.startsWith(route));

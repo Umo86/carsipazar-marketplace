@@ -3,16 +3,14 @@ import { HttpTypes } from '@medusajs/types';
 import { ProductCard } from '@/components/organisms/ProductCard/ProductCard';
 import { ScrollCarousel } from '@/components/organisms/ScrollCarousel/ScrollCarousel';
 import { collectNavIds, type NavNode } from '@/lib/data/categories';
-import { listProducts } from '@/lib/data/products';
+import { getCategoryStats } from '@/lib/data/category-counts';
+import { getNewest, type CardInfo } from '@/lib/data/listing';
 
 type Heading = { heading: string; viewAll?: { label: string; href: string } };
 
 const CARD = 'w-full min-w-0 lg:w-full';
 
-/**
- * Cards only need a handful of fields. The full product (all attributes, options, metadata)
- * would be sent to the browser again as component props, so keep just what a card shows.
- */
+/** Cards only need a handful of fields; keep just those so the page does not send whole products to the browser twice. */
 const toCardProduct = (p: HttpTypes.StoreProduct) =>
   ({
     id: p.id,
@@ -20,30 +18,34 @@ const toCardProduct = (p: HttpTypes.StoreProduct) =>
     handle: p.handle,
     thumbnail: p.thumbnail,
     images: (p.images ?? []).slice(0, 2).map((i) => ({ id: i.id, url: i.url })),
-    variants: (p.variants ?? []).map((v) => ({
-      id: v.id,
-      calculated_price: (v as { calculated_price?: unknown }).calculated_price,
-      inventory_quantity: (v as { inventory_quantity?: number }).inventory_quantity
-    }))
+    variants: []
   }) as unknown as HttpTypes.StoreProduct;
 
-/** Newest products across the whole shop, or newest in one department (its whole category subtree). */
+/**
+ * Newest products across the whole shop (at most two per department, so no one department takes over),
+ * or newest in one department (its whole category subtree). Each card shows its shop and that shop's price.
+ */
 export async function ProductRow({
   locale,
   department,
   heading,
   viewAll
 }: Heading & { locale: string; department?: NavNode }) {
-  const { response } = await listProducts({
-    countryCode: locale,
-    category_id: department ? collectNavIds(department) : undefined,
-    queryParams: { limit: 12, order: '-created_at' }
-  });
-  if (!response.products.length) return null;
+  let products: HttpTypes.StoreProduct[];
+  let shops: Record<string, CardInfo>;
+  if (department) {
+    ({ products, shops } = await getNewest({ countryCode: locale, categoryIds: collectNavIds(department) }, 12));
+  } else {
+    const [{ mixedNew }, everything] = await Promise.all([getCategoryStats(), getNewest({ countryCode: locale }, 500)]);
+    const byId = new Map(everything.products.map((p) => [p.id, p]));
+    products = mixedNew.map((id) => byId.get(id)).filter((p): p is HttpTypes.StoreProduct => !!p).slice(0, 12);
+    shops = everything.shops;
+  }
+  if (!products.length) return null;
   return (
     <ScrollCarousel heading={heading} viewAll={viewAll ? { ...viewAll, href: `/${locale}${viewAll.href}` } : undefined}>
-      {response.products.map((p) => (
-        <ProductCard key={p.id} product={toCardProduct(p)} className={CARD} />
+      {products.map((p) => (
+        <ProductCard key={p.id} product={toCardProduct(p)} info={shops[p.id]} className={CARD} />
       ))}
     </ScrollCarousel>
   );

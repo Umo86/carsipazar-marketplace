@@ -17,7 +17,7 @@ import { SITE_NAME } from '@/lib/site';
 export async function generateMetadata({ params }: { params: Promise<{ handle: string; locale: string }> }): Promise<Metadata> {
   const { handle, locale } = await params;
   const seller = await getSellerByHandle(handle);
-  if (!seller) return {};
+  if (!seller) notFound();
 
   let locales: string[] = [];
   try {
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
 export default function SellerPage(props: PageProps<'/[locale]/sellers/[handle]'>) {
   return (
-    <main>
+    <main id="main-content">
       <Suspense fallback={<div className="wrap py-8"><ListingFallback /></div>}>
         <SellerContent {...props} />
       </Suspense>

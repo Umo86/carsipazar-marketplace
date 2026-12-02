@@ -36,42 +36,42 @@ export function MegaMenu({ tree, locale }: { tree: NavNode[]; locale: string }) 
             {groups.length > 0 && (
               <div id={panelId} className="mega-panel" role="region" aria-label={`${dept.name} categories`}>
                 <div className="mega-inner wrap">
-                  <div className="mega-cols" style={{ ['--cols' as string]: groups.length }}>
-                    {groups.map((group, i) => (
-                      <div key={group.id} className="mega-col">
-                        {i === 0 && (
-                          <Link href={catHref(locale, dept.handle)} prefetch={false} className="mega-all">
-                            All {dept.name}
-                          </Link>
-                        )}
-                        <div className="mega-group" data-label={group.name}>
-                          <Link
-                            href={catHref(locale, group.handle)}
-                            prefetch={false}
-                            className="mega-group-link"
-                            data-drill={group.children.length ? 'group' : undefined}
-                          >
-                            {group.name}
-                          </Link>
-                          {group.children.length > 0 && (
-                            <ul className="mega-cats">
-                              <li className="mega-group-all">
-                                <Link href={catHref(locale, group.handle)} prefetch={false}>
-                                  All {group.name}
-                                </Link>
-                              </li>
-                              {group.children.map((cat) => (
-                                <li key={cat.id}>
-                                  <Link href={catHref(locale, cat.handle)} prefetch={false}>
-                                    {cat.name}
+                  <div className="mega-body">
+                    <Link href={catHref(locale, dept.handle)} prefetch={false} className="mega-all">
+                      All {dept.name}
+                    </Link>
+                    <div className="mega-cols" style={{ ['--cols' as string]: groups.length }}>
+                      {groups.map((group) => (
+                        <div key={group.id} className="mega-col">
+                          <div className="mega-group" data-label={group.name}>
+                            <Link
+                              href={catHref(locale, group.handle)}
+                              prefetch={false}
+                              className="mega-group-link"
+                              data-drill={group.children.length ? 'group' : undefined}
+                            >
+                              {group.name}
+                            </Link>
+                            {group.children.length > 0 && (
+                              <ul className="mega-cats">
+                                <li className="mega-group-all">
+                                  <Link href={catHref(locale, group.handle)} prefetch={false}>
+                                    See all {group.name.toLowerCase()}
                                   </Link>
                                 </li>
-                              ))}
-                            </ul>
-                          )}
+                                {group.children.map((cat) => (
+                                  <li key={cat.id}>
+                                    <Link href={catHref(locale, cat.handle)} prefetch={false}>
+                                      {cat.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                   <Link href={catHref(locale, dept.handle)} prefetch={false} className="mega-tile">
                     <Picture

@@ -5,7 +5,7 @@ import { Wordmark } from '@/components/atoms/Wordmark/Wordmark';
 import { CartButton } from '@/components/cells/CartButton/CartButton';
 import CountrySelector from '@/components/molecules/CountrySelector/CountrySelector';
 import { CartIcon } from '@/icons';
-import { getNavTree } from '@/lib/data/categories';
+import { getNavTreeWithCounts } from '@/lib/data/category-counts';
 import { listRegions } from '@/lib/data/regions';
 import { VENDOR_URL } from '@/lib/site';
 
@@ -13,6 +13,7 @@ import { HeaderAccount, HeaderAccountFallback } from './HeaderAccount';
 import { HeaderSearch } from './HeaderSearch';
 import { MegaMenu } from './MegaMenu';
 import { MenuButton } from './MenuButton';
+import { SkipLink } from './SkipLink';
 import { SiteNav } from './SiteNav';
 
 /**
@@ -21,20 +22,21 @@ import { SiteNav } from './SiteNav';
  * Departments come live from the category tree (see getNavTree).
  */
 export const Header = async ({ locale }: { locale: string }) => {
-  const [regions, tree] = await Promise.all([listRegions(), getNavTree()]);
+  const [regions, tree] = await Promise.all([listRegions(), getNavTreeWithCounts()]);
   const countryCount = regions.reduce((n, r) => n + (r.countries?.length ?? 0), 0);
 
   return (
     <>
+      <SkipLink />
       <div className="bg-mist text-[13px] leading-5 text-ink" data-testid="header-top">
-        <div className="wrap flex min-h-9 items-center justify-between gap-4">
+        <div className="wrap flex min-h-11 items-center md:min-h-9 justify-between gap-4">
           <p className="hidden sm:block">Independent shops, one checkout</p>
           <div className="ml-auto flex items-center gap-5">
             {countryCount > 1 && <CountrySelector regions={regions} />}
-            <a href={VENDOR_URL} className="py-2 hover:underline">
+            <a href={VENDOR_URL} className="inline-flex min-h-[44px] items-center hover:underline md:min-h-0 md:py-2">
               Sell on CarsiPazar
             </a>
-            <Link href={`/${locale}/help`} prefetch={false} className="py-2 hover:underline">
+            <Link href={`/${locale}/help`} prefetch={false} className="inline-flex min-h-[44px] items-center hover:underline md:min-h-0 md:py-2">
               Help
             </Link>
           </div>
@@ -43,7 +45,7 @@ export const Header = async ({ locale }: { locale: string }) => {
       <header
         id="site-header"
         data-testid="header"
-        className="sticky top-0 z-40 border-b border-line bg-paper lg:border-b-0"
+        className="sticky top-0 z-40 border-b border-line bg-paper md:border-b-0"
       >
         <div className="wrap flex flex-wrap items-center gap-x-4 md:flex-nowrap md:gap-x-8">
           <div className="flex h-14 flex-none items-center gap-2 md:h-[72px]">
@@ -82,7 +84,7 @@ export const Header = async ({ locale }: { locale: string }) => {
             </Suspense>
           </div>
         </div>
-        <div className="lg:border-y lg:border-line">
+        <div className="md:border-y md:border-line">
           <div className="wrap">
             <SiteNav
               footer={

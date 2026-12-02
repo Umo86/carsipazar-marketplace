@@ -24,8 +24,6 @@ import { ReportSellerForm } from './ReportSellerForm/ReportSellerForm';
 import { SelectField } from './SelectField/SelectField';
 import { SellerInfo } from './SellerInfo/SellerInfo';
 import { SellerInfoHeader } from './SellerInfoHeader/SellerInfoHeader';
-import { SellerReview } from './SellerReview/SellerReview';
-import { SellerReviewList } from './SellerReviewList/SellerReviewList';
 import { SellerScore } from './SellerScore/SellerScore';
 import { TabsContent } from './TabsContent/TabsContent';
 import { TabsList } from './TabsList/TabsList';
@@ -37,7 +35,6 @@ export {
   FilterCheckboxOption,
   GalleryCarouselItem,
   ProductPageAccordion,
-  SellerReview,
   ProductTags,
   ProdutMeasurementRow,
   ProductCarouselIndicator,
@@ -48,7 +45,6 @@ export {
   TabsList,
   TabsContent,
   SellerScore,
-  SellerReviewList,
   ReportSellerForm,
   ProductPostedDate,
   ProductReportButton,

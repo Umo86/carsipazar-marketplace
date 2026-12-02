@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { Wordmark } from '@/components/atoms/Wordmark/Wordmark';
-import { getNavTree } from '@/lib/data/categories';
+import { getNavTreeWithCounts } from '@/lib/data/category-counts';
 import { SITE_NAME, VENDOR_URL } from '@/lib/site';
 
 async function getYear() {
@@ -10,7 +10,7 @@ async function getYear() {
 }
 
 export async function Footer({ locale }: { locale: string }) {
-  const [tree, year] = await Promise.all([getNavTree(), getYear()]);
+  const [tree, year] = await Promise.all([getNavTreeWithCounts(), getYear()]);
   const to = (path: string) => `/${locale}${path}`;
 
   const columns: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
@@ -53,15 +53,15 @@ export async function Footer({ locale }: { locale: string }) {
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className={col.title === 'Departments' ? 'col-span-2 md:col-span-1 lg:col-span-1' : ''}>
             <h2 className="mb-4 text-[15px] font-semibold">{col.title}</h2>
-            <ul className={col.title === 'Departments' ? 'text-[14px] lg:columns-2 lg:gap-8 [&>li]:mb-2.5' : 'space-y-2.5 text-[14px]'}>
+            <ul className={col.title === 'Departments' ? 'columns-2 gap-8 text-[14px] md:columns-1 lg:columns-2 md:[&>li]:mb-2.5' : 'text-[14px] md:space-y-2.5'}>
               {col.links.map((l) => (
                 <li key={l.label}>
                   {l.external ? (
-                    <a href={l.href} className="inline-block py-0.5 hover:underline">
+                    <a href={l.href} className="inline-block py-3 hover:underline md:py-0.5">
                       {l.label}
                     </a>
                   ) : (
-                    <Link href={l.href} prefetch={false} className="inline-block py-0.5 hover:underline">
+                    <Link href={l.href} prefetch={false} className="inline-block py-3 hover:underline md:py-0.5">
                       {l.label}
                     </Link>
                   )}
