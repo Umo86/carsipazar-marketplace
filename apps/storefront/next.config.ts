@@ -12,50 +12,10 @@ const nextConfig: NextConfig = {
     }
   },
   images: {
-    // The local Medusa backend serves uploads from localhost, which Next 16 blocks by default.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV !== 'production',
-    dangerouslyAllowSVG: true,
-    contentDispositionType: 'attachment',
-    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'medusa-public-images.s3.eu-west-1.amazonaws.com'
-      },
-      {
-        protocol: 'https',
-        hostname: 'mercur-connect.s3.eu-central-1.amazonaws.com'
-      },
-      {
-        protocol: 'https',
-        hostname: 'api.mercurjs.com'
-      },
-      {
-        protocol: 'http',
-        hostname: 'localhost'
-      },
-      {
-        protocol: 'https',
-        hostname: 'api-sandbox.mercurjs.com',
-        pathname: '/static/**'
-      },
-      {
-        protocol: 'https',
-        hostname: 'i.imgur.com'
-      },
-      {
-        protocol: 'https',
-        hostname: 's3.eu-central-1.amazonaws.com'
-      },
-      {
-        protocol: "https",
-        hostname: "mercur-testing.up.railway.app",
-      },
-      {
-        protocol: 'https',
-        hostname: '**'
-      }
-    ]
+    // No server-side optimisation: pictures are requested straight from their host.
+    // The loader asks Pexels' CDN for the right width; other URLs are used as stored.
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts'
   },
   typescript: {
     ignoreBuildErrors: true

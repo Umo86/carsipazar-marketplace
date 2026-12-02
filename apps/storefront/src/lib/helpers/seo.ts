@@ -7,6 +7,7 @@ import {
   buildHreflangAlternates,
   getStorefrontLocales,
 } from "@/lib/helpers/hreflang"
+import { SITE_NAME } from "@/lib/site"
 
 export const generateProductMetadata = async (
   product: HttpTypes.StoreProduct,
@@ -33,7 +34,7 @@ export const generateProductMetadata = async (
 
   return {
     title: product?.title,
-    description: `${product?.title} - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+    description: `${product?.title} - ${SITE_NAME}`,
     robots: "index, follow",
     metadataBase: new URL(baseUrl),
     alternates: {
@@ -43,9 +44,9 @@ export const generateProductMetadata = async (
 
     openGraph: {
       title: product?.title,
-      description: `${product?.title} - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+      description: `${product?.title} - ${SITE_NAME}`,
       url: canonical,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME,
+      siteName: SITE_NAME,
       images: [
         {
           url:
@@ -61,7 +62,7 @@ export const generateProductMetadata = async (
     twitter: {
       card: "summary_large_image",
       title: product?.title,
-      description: `${product?.title} - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+      description: `${product?.title} - ${SITE_NAME}`,
       images: [
         product?.thumbnail || `${protocol}://${host}/images/placeholder.svg`,
       ],
@@ -82,17 +83,16 @@ export const generateCategoryMetadata = async (
       `${protocol}://${host}/categories/${category.handle}`
     ),
     title: `${category.name} Category`,
-    description: `${category.name} Category - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+    description: `${category.name} Category - ${SITE_NAME}`,
 
     openGraph: {
       title: category.name,
-      description: `${category.name} Category - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+      description: `${category.name} Category - ${SITE_NAME}`,
       url: `${protocol}://${host}/categories/${category.handle}`,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME,
+      siteName: SITE_NAME,
       images: [
         {
           url:
-            `${protocol}://${host}/images/categories/${category.handle}.png` ||
             `${protocol}://${host}/images/placeholder.svg`,
           width: 1200,
           height: 630,
@@ -104,10 +104,9 @@ export const generateCategoryMetadata = async (
     twitter: {
       card: "summary_large_image",
       title: category.name,
-      description: `${category.name} Category - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+      description: `${category.name} Category - ${SITE_NAME}`,
       images: [
-        `${protocol}://${host}/images/categories/${category.handle}.png` ||
-          `${protocol}://${host}/images/placeholder.svg`,
+        `${protocol}://${host}/images/placeholder.svg`,
       ],
     },
   }

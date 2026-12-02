@@ -1,31 +1,41 @@
 :root {
-    /* Neutral colors are the foundation of the color system. Almost everything in UI design — text, fields, backgrounds, dividers — are usually gray. */
+    /* Neutral scale, tuned to the CarsiPazar tokens: ink #111, mist #f4f4f4, line #dedede, soft #5f5f5f. */
     --neutral-0: 255, 255, 255;
-    --neutral-25: 247, 247, 247;
-    --neutral-50: 238, 238, 238;
-    --neutral-100: 226, 226, 226;
-    --neutral-200: 198, 198, 198;
-    --neutral-300: 163, 163, 163;
-    --neutral-400: 115, 115, 115;
-    --neutral-500: 82, 82, 82;
-    --neutral-600: 64, 64, 64;
-    --neutral-700: 38, 38, 38;
-    --neutral-800: 27, 27, 27;
-    --neutral-900: 22, 22, 22;
-    --neutral-1000: 9, 9, 9;
+    --neutral-25: 244, 244, 244;
+    --neutral-50: 222, 222, 222;
+    --neutral-100: 212, 212, 212;
+    --neutral-200: 185, 185, 185;
+    --neutral-300: 150, 150, 150;
+    --neutral-400: 117, 117, 117;
+    --neutral-500: 95, 95, 95;
+    --neutral-600: 70, 70, 70;
+    --neutral-700: 45, 45, 45;
+    --neutral-800: 30, 30, 30;
+    --neutral-900: 17, 17, 17;
+    --neutral-1000: 17, 17, 17;
 
-    /* Brand colors are used across all interactive elements such as buttons, links, inputs, etc. This color can define the overall feel and can elicit emotion. */
-    --brand-25: 247, 247, 247;
+    /* Named tokens (space-free "r, g, b" triples, used by Tailwind as rgba(var(--x), alpha)). */
+    --ink: 17, 17, 17;
+    --paper: 255, 255, 255;
+    --mist: 244, 244, 244;
+    --line: 222, 222, 222;
+    --line-strong: 185, 185, 185;
+    --soft: 95, 95, 95;
+    --sale: 180, 14, 41;
+    --focus: 27, 59, 139;
+
+    /* The brand is black: there is no brand hue. */
+    --brand-25: 244, 244, 244;
     --brand-50: 238, 238, 238;
-    --brand-100: 226, 226, 226;
-    --brand-200: 198, 198, 198;
-    --brand-300: 163, 163, 163;
-    --brand-400: 115, 115, 115;
-    --brand-500: 82, 82, 82;
-    --brand-600: 64, 64, 64;
-    --brand-700: 27, 27, 27;
-    --brand-800: 22, 22, 22;
-    --brand-900: 9, 9, 9;
+    --brand-100: 222, 222, 222;
+    --brand-200: 185, 185, 185;
+    --brand-300: 150, 150, 150;
+    --brand-400: 117, 117, 117;
+    --brand-500: 95, 95, 95;
+    --brand-600: 70, 70, 70;
+    --brand-700: 45, 45, 45;
+    --brand-800: 30, 30, 30;
+    --brand-900: 17, 17, 17;
     
     /* Red colors are used across error states and in "destructive" actions. */
     --red-25: 254, 243, 242;
@@ -35,8 +45,8 @@
     --red-300: 250, 121, 111;
     --red-400: 241, 78, 66;
     --red-500: 217, 45, 32;
-    --red-600: 187, 37, 26;
-    --red-700: 155, 34, 25;
+    --red-600: 180, 14, 41;
+    --red-700: 180, 14, 41;
     --red-800: 128, 35, 28;
     --red-900: 70, 13, 9;
 
@@ -82,13 +92,13 @@
 
 :root {
     --bg-primary: var(--neutral-0);
-    --bg-secondary: var(--neutral-25);
-    --bg-tertiary: var(--neutral-1000);
+    --bg-secondary: var(--mist);
+    --bg-tertiary: var(--ink);
 
     --bg-component-primary: var(--neutral-0);
-    --bg-component-primary-hover: var(--neutral-25);
+    --bg-component-primary-hover: var(--mist);
     --bg-component-primary-pressed: var(--neutral-50);
-    --bg-component-secondary: var(--neutral-25);
+    --bg-component-secondary: var(--mist);
     --bg-component-secondary-hover: var(--neutral-50);
     --bg-component-secondary-pressed: var(--neutral-100);
 
@@ -125,8 +135,8 @@
 
     --bg-disabled: var(--neutral-200);
 
-    --content-primary: var(--neutral-1000);
-    --content-secondary: var(--neutral-500);
+    --content-primary: var(--ink);
+    --content-secondary: var(--soft);
     --content-tertiary: var(--neutral-0);
 
     --content-action-primary: var(--brand-900);
@@ -150,8 +160,8 @@
 
     --content-disabled: var(--neutral-400);
 
-    --border-primary: var(--neutral-50);
-    --border-secondary: var(--neutral-800);
+    --border-primary: var(--line);
+    --border-secondary: var(--line-strong);
     --border-action: var(--brand-900);
     --border-negative-primary: var(--red-700);
     --border-negative-secondary: var(--red-200);

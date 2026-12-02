@@ -1,3 +1,5 @@
+import { NO_SELLER_ID } from "@/const"
+import { SITE_NAME } from "@/lib/site"
 import { HttpTypes } from '@medusajs/types';
 
 import { CartItemsHeader } from '@/components/cells/CartItemsHeader/CartItemsHeader';
@@ -38,18 +40,18 @@ function groupItemsBySeller(cart: HttpTypes.StoreCart) {
       }
       groupedBySeller[seller.id].items.push(item);
     } else {
-      if (!groupedBySeller['fleek']) {
-        groupedBySeller['fleek'] = {
+      if (!groupedBySeller[NO_SELLER_ID]) {
+        groupedBySeller[NO_SELLER_ID] = {
           seller: {
-            name: 'Fleek',
-            id: 'fleek',
-            photo: '/Logo.svg',
+            name: SITE_NAME,
+            id: NO_SELLER_ID,
+            photo: '/images/placeholder.svg',
             created_at: new Date()
           },
           items: []
         };
       }
-      groupedBySeller['fleek'].items.push(item);
+      groupedBySeller[NO_SELLER_ID].items.push(item);
     }
   });
 

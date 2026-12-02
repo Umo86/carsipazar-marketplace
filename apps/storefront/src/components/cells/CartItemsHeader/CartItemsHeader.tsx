@@ -1,3 +1,4 @@
+import { NO_SELLER_ID } from "@/const"
 import { Divider } from '@/components/atoms/Divider/Divider';
 import { SingleProductSeller } from "@/types/product"
 import { format } from "date-fns"
@@ -16,7 +17,7 @@ export const CartItemsHeader = ({
 
         <div className="lg:flex gap-2">
           <p className="uppercase heading-xs">{seller.name}</p>
-          {seller.id !== "fleek" && (
+          {seller.id !== NO_SELLER_ID && (
             <div className="flex items-center gap-2">
               <Divider square />
               <p className="label-md text-secondary">

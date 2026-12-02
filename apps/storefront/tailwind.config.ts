@@ -70,6 +70,16 @@ export default {
         },
       },
       colors: {
+        ink: "rgba(var(--ink), <alpha-value>)",
+        paper: "rgba(var(--paper), <alpha-value>)",
+        mist: "rgba(var(--mist), <alpha-value>)",
+        line: {
+          DEFAULT: "rgba(var(--line), <alpha-value>)",
+          strong: "rgba(var(--line-strong), <alpha-value>)",
+        },
+        soft: "rgba(var(--soft), <alpha-value>)",
+        sale: "rgba(var(--sale), <alpha-value>)",
+        focus: "rgba(var(--focus), <alpha-value>)",
         primary: "rgba(var(--content-primary))",
         secondary: "rgba(var(--content-secondary))",
         tertiary: "rgba(var(--content-tertiary))",
@@ -125,11 +135,27 @@ export default {
         },
         disabled: "rgba(var(--border-disabled))",
       },
+      // Square shapes: only 2px (buttons, inputs) is used; images are never rounded.
       borderRadius: {
-        xs: "4px",
-        sm: "8px",
-        md: "16px",
+        none: "0",
+        xs: "0",
+        sm: "2px",
+        DEFAULT: "2px",
+        md: "2px",
+        lg: "2px",
+        xl: "2px",
+        "2xl": "2px",
         full: "1000px",
+      },
+      fontFamily: {
+        sans: ["var(--font-body)"],
+        display: ["var(--font-display)"],
+      },
+      maxWidth: {
+        page: "1440px",
+      },
+      boxShadow: {
+        menu: "0 8px 16px -8px rgba(17, 17, 17, 0.18)",
       },
       fill: {
         primary: "rgba(var(--content-action-on-primary))",

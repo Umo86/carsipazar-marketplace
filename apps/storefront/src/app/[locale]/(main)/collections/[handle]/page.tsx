@@ -11,6 +11,7 @@ import type { Metadata } from "next"
 import { getBaseUrl } from "@/lib/helpers/base-url"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
+import { SITE_NAME } from "@/lib/site"
 
 export async function generateMetadata({
   params,
@@ -42,7 +43,7 @@ export async function generateMetadata({
 
   const title = collection.title
   const description = `${collection.title} - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
+    SITE_NAME
   }`
 
   return {
@@ -54,10 +55,10 @@ export async function generateMetadata({
       languages,
     },
     openGraph: {
-      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"}`,
+      title: `${title} | ${SITE_NAME}`,
       description,
       url: canonical,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "Storefront",
+      siteName: SITE_NAME,
       type: "website",
     },
   }

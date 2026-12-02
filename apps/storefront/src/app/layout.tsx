@@ -1,23 +1,28 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 
 import './globals.css';
 
 import { Toaster } from '@medusajs/ui';
 
 import { retrieveCart } from '@/lib/data/cart';
+import { SITE_DESCRIPTION, SITE_LANG, SITE_NAME } from '@/lib/site';
 
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: {
-    template: `%s | ${
-      process.env.NEXT_PUBLIC_SITE_NAME || 'Mercur B2C Demo - Marketplace Storefront'
-    }`,
-    default: process.env.NEXT_PUBLIC_SITE_NAME || 'Mercur B2C Demo - Marketplace Storefront'
+    template: `%s | ${SITE_NAME}`,
+    default: SITE_NAME
   },
-  description:
-    process.env.NEXT_PUBLIC_SITE_DESCRIPTION || 'Mercur B2C Demo - Marketplace Storefront',
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000')
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#ffffff'
 };
 
 export default function RootLayout({
@@ -27,63 +32,20 @@ export default function RootLayout({
 }>) {
   const cartPromise = retrieveCart();
 
-  // LocaleProvider sets the visitor's language once the [locale] segment renders.
-  const htmlLang = 'en';
-
   return (
     <html
-      lang={htmlLang}
+      lang={SITE_LANG}
       className=""
     >
       <head>
+        {/* Product and editorial pictures come from Pexels' image CDN. */}
         <link
           rel="preconnect"
-          href="https://i.imgur.com"
+          href="https://images.pexels.com"
           crossOrigin="anonymous"
-        />
-        <link
-          rel="dns-prefetch"
-          href="https://i.imgur.com"
-        />
-        {/* Image origins for faster LCP */}
-        <link
-          rel="preconnect"
-          href="https://medusa-public-images.s3.eu-west-1.amazonaws.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="dns-prefetch"
-          href="https://medusa-public-images.s3.eu-west-1.amazonaws.com"
-        />
-        <link
-          rel="preconnect"
-          href="https://mercur-connect.s3.eu-central-1.amazonaws.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="dns-prefetch"
-          href="https://mercur-connect.s3.eu-central-1.amazonaws.com"
-        />
-        <link
-          rel="preconnect"
-          href="https://s3.eu-central-1.amazonaws.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="dns-prefetch"
-          href="https://s3.eu-central-1.amazonaws.com"
-        />
-        <link
-          rel="preconnect"
-          href="https://api.mercurjs.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="dns-prefetch"
-          href="https://api.mercurjs.com"
         />
       </head>
-      <body className="relative bg-primary text-secondary antialiased">
+      <body className="relative bg-paper text-ink antialiased">
         <Providers cartPromise={cartPromise}>{children}</Providers>
         <Toaster position="top-right" />
       </body>

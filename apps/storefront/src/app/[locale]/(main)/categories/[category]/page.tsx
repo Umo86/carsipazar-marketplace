@@ -14,6 +14,7 @@ import {
   buildHreflangAlternates,
   getStorefrontLocales,
 } from "@/lib/helpers/hreflang"
+import { SITE_NAME } from "@/lib/site"
 
 
 export async function generateMetadata({
@@ -45,7 +46,7 @@ export async function generateMetadata({
 
   const title = `${cat.name} Category`
   const description = `${cat.name} Category - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
+    SITE_NAME
   }`
 
   return {
@@ -57,10 +58,10 @@ export async function generateMetadata({
     },
     robots: { index: true, follow: true },
     openGraph: {
-      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"}`,
+      title: `${title} | ${SITE_NAME}`,
       description,
       url: canonical,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "Storefront",
+      siteName: SITE_NAME,
       type: "website",
     },
   }

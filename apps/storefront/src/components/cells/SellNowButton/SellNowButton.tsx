@@ -1,11 +1,12 @@
 import { Button } from '@/components/atoms/Button/Button';
 import { ArrowRightIcon } from "@/icons"
 import Link from "next/link"
+import { VENDOR_URL } from "@/lib/site"
 
 export const SellNowButton = () => {
   return (
     <Link
-      href={process.env.NEXT_PUBLIC_VENDOR_URL || "https://vendor.mercurjs.com"}
+      href={VENDOR_URL}
     >
       <Button className="group uppercase !font-bold pl-12 gap-1 flex items-center">
         Sell now
