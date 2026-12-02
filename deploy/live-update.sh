@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Update the live CarsiPazar server after `git pull`. Run as root from anywhere:
+#   bash /opt/mercur/marketplace/deploy/live-update.sh
+# What it does, in order: database backup, install packages, set the storefront's site name and
+# preview mode, load the catalogue (idempotent), restart the API (rebuilds the offer index),
+# build and restart the storefront, refresh its cache, run the catalogue checks.
+# It prints no secret values. Log: /var/log/carsipazar-deploy.log
+set -uo pipefail
+
+ROOT=/opt/mercur/marketplace
+API_DIR=$ROOT/packages/api
+SF_DIR=$ROOT/apps/storefront
+SF_ENV=$SF_DIR/.env
+API_ENV=$API_DIR/.env
+LOG=/var/log/carsipazar-deploy.log
+CAT_LOG=/var/log/carsipazar-catalogue.log
+PW_FILE=/root/carsipazar-sample-shop-password.txt
+PREVIEW=${PREVIEW:-true}
+
+export PATH=/root/.bun/bin:/usr/local/bin:$PATH
+export MEDUSA_DISABLE_TELEMETRY=1 NEXT_TELEMETRY_DISABLED=1
+
+exec > >(tee -a "$LOG") 2>&1
+step() { echo; echo "=== $(date '+%F %T') $*"; }
+die() { echo "STOPPED: $*"; exit 1; }
+envval() { grep -E "^$2=" "$1" | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+setenv() { # file key value
+  if grep -qE "^$2=" "$1"; then sed -i "s|^$2=.*|$2=$3|" "$1"; else printf '%s=%s\n' "$2" "$3" >> "$1"; fi
+}
+wait_http() { # url, wanted code, tries
+  local i code
+  for i in $(seq 1 "${3:-60}"); do
+    code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$1" || true)
+    [ "$code" = "$2" ] && return 0
+    sleep 2
+  done
+  echo "no $2 from $1 (last: $code)"; return 1
+}
+
+command -v bun >/dev/null || die "bun not found on PATH"
+[ -f "$SF_ENV" ] && [ -f "$API_ENV" ] || die "env files missing"
+
+step "1/8 database backup"
+/usr/local/bin/mercur-backup.sh || die "backup failed"
+ls -lh /var/backups/mercur | tail -3
+
+step "2/8 install packages"
+cd "$ROOT" || die "no $ROOT"
+bun install 2>&1 | tail -5 || die "bun install failed"
+
+step "3/8 storefront settings"
+cp -a "$SF_ENV" "$SF_ENV.bak-$(date +%Y%m%d-%H%M%S)"
+setenv "$SF_ENV" NEXT_PUBLIC_SITE_NAME '"CarsiPazar"'
+setenv "$SF_ENV" NEXT_PUBLIC_SITE_DESCRIPTION '"Clothing, home, beauty and jewellery from independent shops, in one bag."'
+setenv "$SF_ENV" NEXT_PUBLIC_PREVIEW_MODE "$PREVIEW"
+grep -qE '^NEXT_PUBLIC_HIDE_EMPTY_CATEGORIES=' "$SF_ENV" || setenv "$SF_ENV" NEXT_PUBLIC_HIDE_EMPTY_CATEGORIES false
+chmod 600 "$SF_ENV"
+echo "storefront setting names now present:"; cut -d= -f1 "$SF_ENV" | grep -v '^#' | grep . | tr '\n' ' '; echo
+echo "preview mode: $(envval "$SF_ENV" NEXT_PUBLIC_PREVIEW_MODE)"
+
+step "4/8 catalogue"
+[ -f "$PW_FILE" ] || (umask 077; openssl rand -hex 12 > "$PW_FILE")
+chmod 600 "$PW_FILE"
+REVAL_SECRET=$(envval "$SF_ENV" REVALIDATE_SECRET)
+cd "$API_DIR" || die "no $API_DIR"
+CATALOGUE_SELLER_PASSWORD=$(cat "$PW_FILE") \
+STOREFRONT_REVALIDATE_URL= STOREFRONT_REVALIDATE_SECRET= \
+  bunx medusa exec ./src/scripts/catalogue.ts > "$CAT_LOG" 2>&1
+RC=$?
+if [ $RC -ne 0 ] || ! grep -q '"totals"' "$CAT_LOG"; then
+  echo "catalogue script did not finish (exit $RC). Last lines:"; tail -40 "$CAT_LOG"; die "catalogue failed"
+fi
+grep -E '"(demo_[a-z_]+|store_updated|categories_created|categories_updated|sellers_created|products_created|offers_created|sale_products|index)"' "$CAT_LOG" | cut -c1-200
+sed -n '/"totals"/,/}/p' "$CAT_LOG"
+echo "sample shop sign-in password is in $PW_FILE (root only); it is not printed here"
+
+step "5/8 restart API (rebuilds the offer index)"
+systemctl restart mercur-api || die "could not restart mercur-api"
+wait_http http://127.0.0.1:9000/health 200 90 || die "API did not come back"
+sleep 30
+PK=$(envval "$SF_ENV" NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY)
+for i in $(seq 1 30); do
+  N=$(curl -s -g -m 20 -H "x-publishable-api-key: $PK" "http://127.0.0.1:9000/store/offers?limit=1&fields=id" | grep -o '"count":[0-9]*' | cut -d: -f2)
+  echo "offers visible in the store: ${N:-?}"
+  [ "${N:-0}" -ge 200 ] && break
+  sleep 5
+done
+[ "${N:-0}" -ge 200 ] || die "offer index did not rebuild"
+
+step "6/8 build storefront (site is briefly unavailable)"
+systemctl stop mercur-storefront
+cd "$SF_DIR" || die "no $SF_DIR"
+rm -rf .next/cache/fetch-cache 2>/dev/null
+if ! bun run build > /var/log/carsipazar-build.log 2>&1; then
+  echo "first build attempt failed; retrying once"
+  if ! bun run build > /var/log/carsipazar-build.log 2>&1; then
+    tail -40 /var/log/carsipazar-build.log
+    systemctl start mercur-storefront
+    die "storefront build failed (old build may be damaged; see /var/log/carsipazar-build.log)"
+  fi
+fi
+tail -4 /var/log/carsipazar-build.log
+
+step "7/8 start storefront and refresh its cache"
+systemctl start mercur-storefront || die "could not start mercur-storefront"
+wait_http http://127.0.0.1:13000/gb 200 60 || die "storefront did not come back"
+if [ -n "$REVAL_SECRET" ]; then
+  curl -s -m 30 -o /dev/null -w 'cache refresh: %{http_code}\n' -X POST http://127.0.0.1:13000/api/revalidate \
+    -H 'Content-Type: application/json' -H "x-revalidate-secret: $REVAL_SECRET" \
+    -d '{"tags":["products","offers","categories","sellers","collections","regions"]}'
+fi
+
+step "8/8 checks"
+bash "$API_DIR/src/scripts/check-catalogue.sh" http://127.0.0.1:9000 "$PK" | grep -E 'FAIL|CHECK' || true
+for u in / /gb /gb/categories/women /gb/categories/jewellery /gb/sale /gb/sellers /gb/help /gb/products/does-not-exist; do
+  printf '%-36s %s\n' "$u" "$(curl -s -o /dev/null -m 30 -w '%{http_code}' "http://127.0.0.1:13000$u")"
+done
+systemctl is-active mercur-api mercur-storefront
+step "finished"
