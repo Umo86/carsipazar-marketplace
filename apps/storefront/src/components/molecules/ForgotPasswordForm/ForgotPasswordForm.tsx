@@ -2,104 +2,62 @@
 
 import { useState } from 'react';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { ClientError } from '@mercurjs/client';
 import Link from 'next/link';
-import { FieldError, FormProvider, useForm, useFormContext } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
-import { Button } from '@/components/atoms/Button/Button';
-import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
+import { Field } from '@/components/flow/Field';
 import { sendResetPasswordEmail } from '@/lib/data/customer';
-import { toast } from '@/lib/helpers/toast';
+import { EMAIL_ENABLED } from '@/lib/flow';
+import { zodResolver } from '@/lib/forms/zod-resolver';
 
 import { ForgotPasswordFormData, forgotPasswordSchema } from './schema';
 
 export const ForgotPasswordForm = () => {
-  const methods = useForm<ForgotPasswordFormData>({
-    resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: {
-      email: ''
-    }
-  });
-
-  return (
-    <FormProvider {...methods}>
-      <Form />
-    </FormProvider>
-  );
-};
-
-const Form = () => {
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const {
     handleSubmit,
     register,
-    formState: { errors, isSubmitting },
-    reset
-  } = useFormContext<ForgotPasswordFormData>();
+    formState: { errors, isSubmitting }
+  } = useForm<ForgotPasswordFormData>({ resolver: zodResolver(forgotPasswordSchema), defaultValues: { email: '' } });
 
   const submit = async (data: ForgotPasswordFormData) => {
-    if (!data.email) return;
-
+    setError(null);
     const result = await sendResetPasswordEmail(data.email);
-
     if (!result.success) {
-      toast.error({ title: result.error || 'An error occurred. Please try again.' });
+      setError('We could not start the reset. Please try again.');
       return;
     }
-
-    reset({ email: '' });
-
-    toast.success({
-      title: `Password reset was requested. If an account exists for ${data.email}, you’ll receive an email with a reset link. Check your inbox and spam folder - the link is valid for one hour.`
-    });
+    setSent(true);
   };
 
   return (
-    <div
-      className="mx-auto mt-6 w-full max-w-xl space-y-4 rounded-sm border p-4"
-      data-testid="forgot-password-form-container"
-    >
-      <h1 className="heading-md my-0 mb-2 text-primary">Forgot your password?</h1>
-      <p className="text-md">
-        Enter the email you used to sign up and we&#39;ll send you a password reset email. email.
-      </p>
-      <form
-        onSubmit={handleSubmit(submit)}
-        data-testid="forgot-password-form"
-      >
-        <div className="space-y-4">
-          <LabeledInput
-            label="E-mail"
-            placeholder="Your e-mail address"
-            error={errors.email as FieldError}
-            data-testid="forgot-password-email-input"
-            {...register('email')}
-          />
-        </div>
-
-        <div className="mt-8 space-y-4">
-          <Button
-            className="w-full "
-            disabled={isSubmitting}
-            data-testid="forgot-password-submit-button"
-          >
-            Reset Password
-          </Button>
-
-          <Link
-            href="/user"
-            className="flex"
-            data-testid="forgot-password-back-to-login-link"
-          >
-            <Button
-              variant="tonal"
-              className="flex w-full justify-center "
-            >
-              Back to log in
-            </Button>
-          </Link>
-        </div>
-      </form>
+    <div className="mx-auto w-full max-w-[440px]" data-testid="forgot-password-form-container">
+      <h1 className="heading-lg">Reset your password</h1>
+      {!EMAIL_ENABLED ? (
+        <>
+          <p className="alert-line mt-6" data-testid="forgot-password-off">
+            Password reset by email is not switched on yet.
+          </p>
+          <p className="mt-4 text-soft">If you cannot log in, please contact us and we will help you get back into your account.</p>
+        </>
+      ) : sent ? (
+        <p className="alert-line mt-6" role="status">
+          If an account exists for that email, a reset link is on its way. The link works for one hour.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit(submit)} noValidate className="mt-6 space-y-5" data-testid="forgot-password-form">
+          <p className="text-soft">Enter the email you signed up with and we will send you a reset link.</p>
+          <div role="alert">{error ? <p className="alert-line alert-error">{error}</p> : null}</div>
+          <Field label="Email" type="email" autoComplete="email" error={errors.email?.message} data-testid="forgot-password-email-input" {...register('email')} />
+          <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting} data-testid="forgot-password-submit-button">
+            Send reset link
+          </button>
+        </form>
+      )}
+      <Link href="/login" className="btn btn-secondary mt-8 w-full" data-testid="forgot-password-back-to-login-link">
+        Back to log in
+      </Link>
     </div>
   );
 };

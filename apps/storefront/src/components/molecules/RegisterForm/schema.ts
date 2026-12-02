@@ -1,33 +1,21 @@
 import { z } from 'zod';
 
+import { validPhone } from '@/lib/flow';
+
 export const registerFormSchema = z.object({
-  firstName: z
-    .string()
-    .nonempty('Please enter first name')
-    .max(50, 'First name must contain up to 50 characters'),
-  lastName: z
-    .string()
-    .nonempty('Please enter last name')
-    .max(50, 'Last name must contain up to 50 characters'),
-  email: z
-    .string()
-    .nonempty('Please enter email')
-    .email('Invalid email')
-    .max(60, 'Email must contain up to 60 characters'),
+  firstName: z.string().trim().min(1, 'Enter your first name').max(50, 'First name must be 50 characters or fewer'),
+  lastName: z.string().trim().min(1, 'Enter your last name').max(50, 'Last name must be 50 characters or fewer'),
+  email: z.string().trim().min(1, 'Enter your email').email('Enter a valid email address').max(60, 'Email must be 60 characters or fewer'),
   password: z
     .string()
-    .nonempty('Please enter password')
-    .min(8, 'Password must be at least 8 characters long')
-    .regex(/^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])/, {
-      message:
-        'Password must contain at least one uppercase letter, one number and one special character'
-    })
-    .max(64, 'Password must contain up to 64 characters'),
-  phone: z
-    .string()
-    .min(6, 'Please enter phone number')
-    .regex(/^\+?\d+$/, { message: 'Mobile phone must contain digits only' })
-    .max(20, 'Phone number must contain up to 20 characters')
+    .min(1, 'Choose a password')
+    .min(8, 'Password must be at least 8 characters')
+    .max(64, 'Password must be 64 characters or fewer')
+    .regex(/[a-z]/, 'Password needs a lowercase letter')
+    .regex(/[A-Z]/, 'Password needs an uppercase letter')
+    .regex(/[0-9]/, 'Password needs a number')
+    .regex(/[^A-Za-z0-9\s]/, 'Password needs a symbol'),
+  phone: z.string().trim().min(1, 'Enter your phone number').refine(validPhone, 'Enter a phone number with 10 to 15 digits, for example 07700 900123')
 });
 
 export type RegisterFormData = z.infer<typeof registerFormSchema>;

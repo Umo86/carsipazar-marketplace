@@ -1,151 +1,77 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
-import { Button } from '@/components/atoms/Button/Button';
-import { Card } from '@/components/atoms/Card/Card';
-import { Input } from '@/components/atoms/Input/Input';
-import { BinIcon, CollapseIcon, DiscountIcon } from '@/icons';
 import { applyPromotions, deletePromotionCode } from '@/lib/data/cart';
 import { toast } from '@/lib/helpers/toast';
-import { cn } from '@/lib/utils';
 
-export const PromoCode = ({ cart, defaultOpen = false }: { cart: any; defaultOpen?: boolean }) => {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [height, setHeight] = useState(0);
-  const contentRef = useRef<HTMLDivElement>(null);
+export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
   const [promoCode, setPromoCode] = useState('');
   const [isPending, startTransition] = useTransition();
-  const [hasError, setHasError] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setTimeout(() => {
-      if (contentRef.current) {
-        setHeight(contentRef.current.scrollHeight);
-      }
-    }, 100);
-  }, [cart?.promotions, isPending]);
-
-  const openHandler = () => {
-    setIsOpen(!isOpen);
-  };
-
-  const handleApplyCode = () => {
-    if (!promoCode || isPending) return;
-
-    setHasError(false);
+  const apply = () => {
+    if (!promoCode.trim() || isPending) return;
+    setMessage(null);
     startTransition(async () => {
-      const result = await applyPromotions([promoCode]);
-
-      if (!result.success) {
-        toast.info({ title: result.error });
-        setHasError(true);
-        return;
-      }
-
-      if (!result.applied) {
-        toast.info({ title: 'Promotion code not found' });
-        setHasError(true);
-        return;
-      }
-
+      const result = await applyPromotions([promoCode.trim()]);
+      if (!result.success) return setMessage(result.error || 'That code could not be applied.');
+      if (!result.applied) return setMessage('That promotion code was not found.');
       toast.success({ title: 'Promotion code applied' });
       setPromoCode('');
-      setHasError(false);
     });
   };
 
-  const handleRemoveCode = (code: string) => {
+  const remove = (code: string) => {
     if (isPending) return;
-
     startTransition(async () => {
       try {
         await deletePromotionCode(code);
         toast.success({ title: 'Promotion code removed' });
       } catch {
-        toast.info({ title: 'Failed to remove promotion code' });
+        setMessage('We could not remove that code.');
       }
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleApplyCode();
-    }
-  };
-
   return (
-    <Card>
-      <div
-        onClick={openHandler}
-        className="flex cursor-pointer items-center justify-between px-2"
-      >
-        <div className="flex items-center gap-2">
-          <DiscountIcon size={20} />
-          <h4 className="label-md">Have promo code?</h4>
-        </div>
-        <CollapseIcon
-          size={20}
-          className={cn('transition-all duration-300', isOpen && 'rotate-180')}
-        />
-      </div>
-      <div
-        className={cn('overflow-hidden transition-all duration-300')}
-        style={{
-          maxHeight: isOpen ? `${height}px` : '0px',
-          opacity: isOpen ? 1 : 0,
-          transition: 'max-height 0.3s ease-in-out, opacity 0.2s ease-in-out'
-        }}
-      >
-        <div
-          ref={contentRef}
-          className="px-2 pt-4"
-        >
-          {!cart?.promotions?.length ? (
-            <div className="flex w-full items-center gap-3 [&>div]:flex-grow">
-              <Input
-                type="text"
-                value={promoCode}
-                onChange={e => {
-                  setPromoCode(e.target.value);
-                  setHasError(false);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Enter code"
-                error={hasError}
-                className="h-12 flex-grow"
-              />
-              <Button
-                onClick={handleApplyCode}
-                disabled={isPending || !promoCode}
-                loading={isPending}
-                size="large"
-                className="mt-2 h-12"
-                variant="filled"
-              >
-                ACTIVATE
-              </Button>
+    <details className="group" open={!!cart?.promotions?.length || undefined}>
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-[15px] font-medium">
+        <span>Promotion code</span>
+        <span aria-hidden="true" className="text-soft group-open:hidden">+</span>
+        <span aria-hidden="true" className="hidden text-soft group-open:inline">&minus;</span>
+      </summary>
+      <div className="pb-2 pt-2">
+        {!cart?.promotions?.length ? (
+          <form
+            className="flex items-start gap-2"
+            onSubmit={e => {
+              e.preventDefault();
+              apply();
+            }}
+          >
+            <div className="flex-1">
+              <label htmlFor="promo" className="sr-only">
+                Promotion code
+              </label>
+              <input id="promo" className="field-input" value={promoCode} onChange={e => { setPromoCode(e.target.value); setMessage(null); }} placeholder="Enter code" aria-invalid={message ? 'true' : undefined} />
             </div>
-          ) : (
-            cart.promotions.map((promo: any) => (
-              <div
-                key={promo.id}
-                className="flex items-center justify-between py-2"
-              >
-                <span>{promo.code}</span>
-                <button
-                  onClick={() => handleRemoveCode(promo.code)}
-                  disabled={isPending}
-                  className="text-primary transition-colors hover:text-red-500 disabled:opacity-50"
-                >
-                  <BinIcon size={20} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
+            <button type="submit" className="btn btn-secondary" disabled={isPending || !promoCode.trim()}>
+              Apply
+            </button>
+          </form>
+        ) : (
+          cart.promotions.map((promo: any) => (
+            <div key={promo.id} className="flex items-center justify-between py-1">
+              <span>{promo.code}</span>
+              <button type="button" onClick={() => remove(promo.code)} disabled={isPending} className="btn-link">
+                Remove
+              </button>
+            </div>
+          ))
+        )}
+        <p role="alert" className="mt-2 text-[13px] text-sale">{message}</p>
       </div>
-    </Card>
+    </details>
   );
 };

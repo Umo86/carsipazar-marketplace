@@ -1,161 +1,112 @@
-"use client"
-import {
-  FieldError,
-  FieldValues,
-  FormProvider,
-  useForm,
-  useFormContext,
-} from "react-hook-form"
-import { Button } from '@/components/atoms/Button/Button';
-import { zodResolver } from "@hookform/resolvers/zod"
-import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
-import { registerFormSchema, RegisterFormData } from "./schema"
-import { signup } from "@/lib/data/customer"
-import { useState } from "react"
-import { Container } from "@medusajs/ui"
-import Link from "next/link"
-import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
-import { toast } from "@/lib/helpers/toast"
+'use client';
+
+import { useState } from 'react';
+
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+
+import { Field, PasswordField, PasswordRules } from '@/components/flow/Field';
+import { signup } from '@/lib/data/customer';
+import { safeNextPath } from '@/lib/flow';
+import { zodResolver } from '@/lib/forms/zod-resolver';
+
+import { RegisterFormData, registerFormSchema } from './schema';
 
 export const RegisterForm = () => {
-  const methods = useForm<RegisterFormData>({
-    resolver: zodResolver(registerFormSchema),
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      phone: "",
-      email: "",
-      password: "",
-    },
-  })
-
-  return (
-    <FormProvider {...methods}>
-      <Form />
-    </FormProvider>
-  )
-}
-
-const Form = () => {
-  const [passwordError, setPasswordError] = useState({
-    isValid: false,
-    lower: false,
-    upper: false,
-    "8chars": false,
-    symbolOrDigit: false,
-  })
+  const [duplicate, setDuplicate] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const router = useRouter();
+  const next = safeNextPath(useSearchParams().get('next'));
 
   const {
     handleSubmit,
     register,
     watch,
-    formState: { errors, isSubmitting },
-  } = useFormContext<RegisterFormData>()
+    formState: { errors, isSubmitting }
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerFormSchema),
+    defaultValues: { firstName: '', lastName: '', phone: '', email: '', password: '' }
+  });
 
   const submit = async (data: RegisterFormData) => {
-    if (!passwordError.isValid) {
-      return
+    setDuplicate(false);
+    setFormError(null);
+    const formData = new FormData();
+    formData.append('email', data.email);
+    formData.append('password', data.password);
+    formData.append('first_name', data.firstName);
+    formData.append('last_name', data.lastName);
+    formData.append('phone', data.phone);
+
+    const res = await signup(formData);
+    if (res && typeof res === 'object' && 'id' in res && res.id) {
+      router.push(next || '/user');
+      router.refresh();
+      return;
     }
-
-    const formData = new FormData()
-    formData.append("email", data.email)
-    formData.append("password", data.password)
-    formData.append("first_name", data.firstName)
-    formData.append("last_name", data.lastName)
-    formData.append("phone", data.phone)
-
-    const res = await signup(formData)
-
-    if (res && !res?.id) {
-
-      // Temporary solution. Check also for status code when it's fixed by backend
-      const errorMessage = res.toLowerCase().includes('error: identity with email already exists') ? 'It seems the email you entered is already associated with another account. Please log in instead.' : res
-      toast.error({ title: errorMessage})
+    const text = String(res || '');
+    if (/already exists|already associated|exists/i.test(text)) {
+      setDuplicate(true);
+      return;
     }
-  }
+    setFormError('We could not create your account. Please check your details and try again.');
+  };
+
+  const password = watch('password');
 
   return (
-    <main className="container" data-testid="register-page">
-      <Container className="border max-w-xl mx-auto mt-8 p-4" data-testid="register-form-container">
-        <h1 className="heading-md text-primary mb-8">
-          Create account
-        </h1>
-        <form onSubmit={handleSubmit(submit)} data-testid="register-form">
-          <div className="flex flex-col md:flex-row gap-4 mb-4">
-            <LabeledInput
-              className="md:w-1/2"
-              label="First name"
-              placeholder="Your first name"
-              error={errors.firstName as FieldError}
-              data-testid="register-first-name-input"
-              {...register("firstName")}
-            />
-            <LabeledInput
-              className="md:w-1/2"
-              label="Last name"
-              placeholder="Your last name"
-              error={errors.lastName as FieldError}
-              data-testid="register-last-name-input"
-              {...register("lastName")}
-            />
+    <main className="wrap py-10 md:py-16" data-testid="register-page">
+      <div className="mx-auto w-full max-w-[520px]">
+        <h1 className="heading-lg">Create account</h1>
+        <p className="mt-2 text-soft">Fields marked * are required.</p>
+        <div role="alert" aria-live="assertive">
+          {formError ? <p className="alert-line alert-error mt-6">{formError}</p> : null}
+        </div>
+        <form onSubmit={handleSubmit(submit)} noValidate className="mt-6 space-y-5" data-testid="register-form">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="First name" required autoComplete="given-name" error={errors.firstName?.message} data-testid="register-first-name-input" {...register('firstName')} />
+            <Field label="Last name" required autoComplete="family-name" error={errors.lastName?.message} data-testid="register-last-name-input" {...register('lastName')} />
           </div>
-          <div className="flex flex-col md:flex-row gap-4 mb-4">
-            <LabeledInput
-              className="md:w-1/2"
-              label="E-mail"
-              placeholder="Your e-mail address"
-              error={errors.email as FieldError}
-              data-testid="register-email-input"
-              {...register("email")}
-            />
-            <LabeledInput
-              className="md:w-1/2"
-              label="Phone"
-              placeholder="Your phone number"
-              error={errors.phone as FieldError}
-              data-testid="register-phone-input"
-              {...register("phone")}
-            />
-          </div>
-          <div>
-            <LabeledInput
-              className="mb-4"
-              label="Password"
-              placeholder="Your password"
-              type="password"
-              error={errors.password as FieldError}
-              data-testid="register-password-input"
-              {...register("password")}
-            />
-            <PasswordValidator
-              password={watch("password")}
-              setError={setPasswordError}
-            />
-          </div>
-
-          <Button
-            className="w-full flex justify-center mt-8 "
-            disabled={isSubmitting}
-            loading={isSubmitting}
-            data-testid="register-submit-button"
-          >
-            Create account
-          </Button>
+          <Field
+            label="Email"
+            type="email"
+            required
+            autoComplete="email"
+            error={duplicate ? 'An account with this email already exists.' : errors.email?.message}
+            hint={
+              duplicate ? (
+                <span>
+                  <Link href="/login" className="underline">
+                    Log in instead
+                  </Link>
+                </span>
+              ) : undefined
+            }
+            data-testid="register-email-input"
+            {...register('email', { onChange: () => setDuplicate(false) })}
+          />
+          <Field label="Phone" type="tel" required autoComplete="tel" error={errors.phone?.message} data-testid="register-phone-input" {...register('phone')} />
+          <PasswordField
+            label="Password"
+            required
+            autoComplete="new-password"
+            error={errors.password?.message}
+            hint={<PasswordRules password={password} />}
+            data-testid="register-password-input"
+            {...register('password')}
+          />
+          <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting} data-testid="register-submit-button">
+            {isSubmitting ? 'Creating account' : 'Create account'}
+          </button>
         </form>
-      </Container>
-      <Container className="border max-w-xl mx-auto mt-8 p-4">
-        <h2 className="heading-md text-primary mb-8">
-          Already have an account?
-        </h2>
-        <Link href="/login" data-testid="register-login-link">
-          <Button
-            variant="tonal"
-            className="w-full flex justify-center mt-8 "
-          >
+        <div className="mt-10 border-t border-line pt-8">
+          <h2 className="heading-sm">Already have an account?</h2>
+          <Link href="/login" className="btn btn-secondary mt-4 w-full" data-testid="register-login-link">
             Log in
-          </Button>
-        </Link>
-      </Container>
+          </Link>
+        </div>
+      </div>
     </main>
-  )
-}
+  );
+};

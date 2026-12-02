@@ -1,33 +1,31 @@
-import { Suspense } from "react"
-import { RouteFallback } from "@/components/molecules/RouteFallback/RouteFallback"
-import { UserNavigation } from '@/components/molecules/UserNavigation/UserNavigation';
-import { retrieveCustomer } from "@/lib/data/customer"
-import { redirect } from "next/navigation"
+import { Suspense } from 'react';
+
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+
+import { AccountShell } from '@/components/flow/AccountShell';
+import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallback';
 import { Addresses } from '@/components/organisms/Addressess/Addresses';
-import { listRegions } from "@/lib/data/regions"
+import { retrieveCustomer } from '@/lib/data/customer';
+import { listRegions } from '@/lib/data/regions';
+
+export const metadata: Metadata = { title: 'Addresses', robots: { index: false, follow: false } };
 
 export default function Page() {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <PageContent />
+      <Content />
     </Suspense>
-  )
+  );
 }
 
-async function PageContent() {
-  const user = await retrieveCustomer()
-  const regions = await listRegions()
-
-  if (!user) {
-    redirect("/login")
-  }
-
+async function Content() {
+  const user = await retrieveCustomer();
+  const regions = await listRegions();
+  if (!user) redirect('/login?sessionRequired=true&next=%2Fuser%2Faddresses');
   return (
-    <main className="container" data-testid="addresses-page">
-      <div className="grid grid-cols-1 md:grid-cols-4 mt-6 gap-5 md:gap-8">
-        <UserNavigation />
-        <Addresses {...{ user, regions }} />
-      </div>
-    </main>
-  )
+    <AccountShell testId="addresses-page">
+      <Addresses user={user} regions={regions} />
+    </AccountShell>
+  );
 }

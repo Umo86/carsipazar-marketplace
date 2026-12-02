@@ -1,0 +1,51 @@
+/* Buying and account side: small additions on top of the shared tokens. */
+
+.preview-notice {
+  background: rgb(var(--mist));
+  color: rgb(var(--ink));
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  padding: 6px 16px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+@media (min-width: 768px) {
+  .preview-notice { font-size: 14px; }
+}
+
+/* Form fields */
+.field { display: block; }
+.field-label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.field-hint { font-size: 13px; color: rgb(var(--soft)); margin-top: 4px; }
+.field-error { font-size: 13px; color: rgb(var(--sale)); margin-top: 4px; }
+.field-input {
+  display: block; width: 100%; min-height: 44px; padding: 10px 14px;
+  border: 1px solid rgb(var(--line-strong)); border-radius: 2px; background: rgb(var(--paper));
+  font-size: 15px; color: rgb(var(--ink));
+}
+.field-input:hover { border-color: rgb(var(--ink)); }
+.field-input:focus { border-color: rgb(var(--ink)); outline: 2px solid rgb(var(--focus)); outline-offset: 2px; }
+.field-input[aria-invalid="true"] { border-color: rgb(var(--sale)); }
+.field-input:disabled, .field-input[readonly] { background: rgb(var(--mist)); color: rgb(var(--soft)); }
+select.field-input { appearance: auto; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-link { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.btn-link:hover { color: rgb(var(--focus)); }
+
+.panel { background: rgb(var(--mist)); padding: 20px; }
+.alert-line { border-left: 3px solid rgb(var(--ink)); background: rgb(var(--mist)); padding: 12px 16px; font-size: 14px; }
+.alert-error { border-left-color: rgb(var(--sale)); }
+
+/* Checkout steps */
+.step { border-top: 1px solid rgb(var(--line)); padding: 20px 0; }
+.step-title { font-size: 20px; line-height: 28px; font-weight: 500; }
+.step-collapsed .step-title { color: rgb(var(--soft)); }
+.step-hint { font-size: 14px; color: rgb(var(--soft)); }
+
+/* Toasts */
+[data-sonner-toast] { border-radius: 2px !important; font-family: var(--font-body) !important; }
+
+/* Account */
+.acct-nav a, .acct-nav button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 15px; width: 100%; text-align: left; }
+.acct-nav a[aria-current="page"] { font-weight: 600; background: rgb(var(--mist)); }
+.acct-nav a:hover, .acct-nav button:hover { background: rgb(var(--mist)); }

@@ -2,164 +2,93 @@
 
 import { useState } from 'react';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FieldError, FieldValues, FormProvider, useForm, useFormContext } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
-import { Button } from '@/components/atoms/Button/Button';
-import { Alert } from '@/components/atoms/Alert/Alert';
-import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
+import { Field, PasswordField } from '@/components/flow/Field';
 import { login, transferCart } from '@/lib/data/customer';
-import { toast } from '@/lib/helpers/toast';
+import { safeNextPath } from '@/lib/flow';
+import { zodResolver } from '@/lib/forms/zod-resolver';
 
 import { LoginFormData, loginFormSchema } from './schema';
 
 export const LoginForm = () => {
-  const methods = useForm<LoginFormData>({
-    resolver: zodResolver(loginFormSchema),
-    defaultValues: {
-      email: '',
-      password: ''
-    }
-  });
+  const [failed, setFailed] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const expired = searchParams.get('sessionExpired') === 'true';
+  const required = searchParams.get('sessionRequired') === 'true';
+  const next = safeNextPath(searchParams.get('next'));
 
-  return (
-    <FormProvider {...methods}>
-      <Form />
-    </FormProvider>
-  );
-};
-
-const Form = () => {
-  const [isAuthError, setIsAuthError] = useState(false);
   const {
     handleSubmit,
     register,
     formState: { errors, isSubmitting }
-  } = useFormContext();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const isSessionExpired = searchParams.get('sessionExpired') === 'true';
-  const isSessionRequired = searchParams.get('sessionRequired') === 'true';
+  } = useForm<LoginFormData>({ resolver: zodResolver(loginFormSchema), defaultValues: { email: '', password: '' } });
 
-  const submit = async (data: FieldValues) => {
+  const submit = async (data: LoginFormData) => {
+    setFailed(false);
     const formData = new FormData();
     formData.append('email', data.email);
     formData.append('password', data.password);
-
     const res = await login(formData);
-
-    if (res.success) {
-      router.push('/user');
-      await transferCart();
-    } else {
-      toast.error({ title: res.message || 'An error occurred. Please try again.' });
+    if (!res.success) {
+      setFailed(true);
+      return;
     }
-
-    setIsAuthError(false);
-    router.push('/user');
+    await transferCart().catch(() => null);
+    router.push(next || '/user');
+    router.refresh();
   };
 
-  const clearApiError = () => {
-    isAuthError && setIsAuthError(false);
-  };
-
-  const getAuthMessage = () => {
-    if (isSessionExpired) {
-      return 'Your session has expired. Please log in to continue.';
-    }
-    if (isSessionRequired) {
-      return 'Please log in to continue.';
-    }
-    return null;
-  };
-
-  const authMessage = getAuthMessage();
+  const banner = expired
+    ? 'Your session has ended. Log in to continue.'
+    : required
+      ? 'Please log in to continue.'
+      : null;
 
   return (
-    <main
-      className="container"
-      data-testid="login-page"
-    >
-      <div className="mx-auto mt-6 w-full max-w-xl space-y-4">
-        {authMessage && (
-          <Alert
-            title={authMessage}
-            className="w-full"
-            icon
-            data-testid="login-auth-alert"
+    <main className="wrap py-10 md:py-16" data-testid="login-page">
+      <div className="mx-auto w-full max-w-[440px]">
+        <h1 className="heading-lg">Log in</h1>
+        {banner ? (
+          <p className="alert-line mt-6" data-testid="login-auth-alert">
+            {banner}
+          </p>
+        ) : null}
+        <div role="alert" aria-live="assertive" data-testid="login-error">
+          {failed ? <p className="alert-line alert-error mt-6">That email or password is not right.</p> : null}
+        </div>
+        <form onSubmit={handleSubmit(submit)} noValidate className="mt-6 space-y-5" data-testid="login-form">
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+            data-testid="login-email-input"
+            {...register('email', { onChange: () => setFailed(false) })}
           />
-        )}
-        <div
-          className="rounded-sm border p-4"
-          data-testid="login-form-container"
-        >
-          <h1 className="heading-md mb-8 text-primary">Log in</h1>
-          <form
-            onSubmit={handleSubmit(submit)}
-            data-testid="login-form"
-          >
-            <div className="space-y-4">
-              <LabeledInput
-                label="E-mail"
-                placeholder="Your e-mail address"
-                error={
-                  (errors.email as FieldError) ||
-                  (isAuthError ? ({ message: '' } as FieldError) : undefined)
-                }
-                data-testid="login-email-input"
-                {...register('email', {
-                  onChange: clearApiError
-                })}
-              />
-              <LabeledInput
-                label="Password"
-                placeholder="Your password"
-                type="password"
-                error={
-                  (errors.password as FieldError) ||
-                  (isAuthError ? ({ message: '' } as FieldError) : undefined)
-                }
-                data-testid="login-password-input"
-                {...register('password', {
-                  onChange: clearApiError
-                })}
-              />
-            </div>
-
-            <Link
-              href="/forgot-password"
-              className="label-md mt-4 block text-right text-action-on-secondary"
-              data-testid="login-forgot-password-link"
-            >
+          <PasswordField
+            label="Password"
+            autoComplete="current-password"
+            error={errors.password?.message}
+            data-testid="login-password-input"
+            {...register('password', { onChange: () => setFailed(false) })}
+          />
+          <div>
+            <Link href="/forgot-password" className="btn-link" data-testid="login-forgot-password-link">
               Forgot your password?
             </Link>
-
-            <Button
-              className="mt-8 w-full "
-              disabled={isSubmitting}
-              data-testid="login-submit-button"
-            >
-              Log in
-            </Button>
-          </form>
-        </div>
-
-        <div className="rounded-sm border p-4">
-          <h2 className="heading-md mb-4 text-primary">
-            Don&apos;t have an account yet?
-          </h2>
-          <Link
-            href="/register"
-            data-testid="login-register-link"
-          >
-            <Button
-              variant="tonal"
-              className="mt-8 flex w-full justify-center "
-            >
-              Create account
-            </Button>
+          </div>
+          <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting} data-testid="login-submit-button">
+            {isSubmitting ? 'Logging in' : 'Log in'}
+          </button>
+        </form>
+        <div className="mt-10 border-t border-line pt-8">
+          <h2 className="heading-sm">New to CarsiPazar?</h2>
+          <Link href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'} className="btn btn-secondary mt-4 w-full" data-testid="login-register-link">
+            Create account
           </Link>
         </div>
       </div>

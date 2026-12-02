@@ -204,3 +204,19 @@ export const retrieveReturnReasons = async () => {
     .then(({ return_reasons }) => return_reasons)
     .catch(err => medusaError(err));
 };
+
+/** The customer's order groups (one per checkout), newest first. Mercur ignores `fields` on /store/orders, so use /store/order-groups. */
+export const listOrderGroups = async (): Promise<Array<Record<string, any>>> => {
+  const headers = { ...(await getAuthHeaders()) };
+  if (!('authorization' in headers)) return [];
+  return (
+    sdk.store.orderGroups.query({
+      limit: 50,
+      fetchOptions: { headers, cache: 'no-cache' }
+    } as never) as unknown as Promise<{ order_groups: Array<Record<string, any>> }>
+  )
+    .then(({ order_groups }) =>
+      [...(order_groups ?? [])].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    )
+    .catch(() => []);
+};

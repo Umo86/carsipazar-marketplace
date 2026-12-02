@@ -1,142 +1,61 @@
-"use client"
+'use client';
 
-import { Button } from '@/components/atoms/Button/Button';
-import { Card } from '@/components/atoms/Card/Card';
-import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
-import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  FieldError,
-  FieldValues,
-  FormProvider,
-  useForm,
-  useFormContext,
-  UseFormReturn,
-} from "react-hook-form"
-import { ProfilePasswordFormData, profilePasswordSchema } from "./schema"
-import { useState } from "react"
-import { updateCustomerPassword } from "@/lib/data/customer"
-import { Heading, toast } from "@medusajs/ui"
-import LocalizedClientLink from "../LocalizedLink/LocalizedLink"
-import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
+import { useState } from 'react';
+
+import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+
+import { PasswordField, PasswordRules } from '@/components/flow/Field';
+import { updateCustomerPassword } from '@/lib/data/customer';
+import { zodResolver } from '@/lib/forms/zod-resolver';
+
+import { ProfilePasswordFormData, profilePasswordSchema } from './schema';
 
 export const ProfilePasswordForm = ({ token }: { token?: string }) => {
-  const form = useForm<ProfilePasswordFormData>({
-    resolver: zodResolver(profilePasswordSchema),
-    defaultValues: {
-      newPassword: "",
-      confirmPassword: "",
-    },
-  })
-
-  return (
-    <FormProvider {...form}>
-      <Form form={form} token={token} />
-    </FormProvider>
-  )
-}
-
-const Form = ({
-  form,
-  token,
-}: {
-  form: UseFormReturn<ProfilePasswordFormData>
-  token?: string
-}) => {
-  const [success, setSuccess] = useState(false)
-  const [confirmPasswordError, setConfirmPasswordError] = useState<
-    FieldError | undefined
-  >(undefined)
-  const [newPasswordError, setNewPasswordError] = useState({
-    isValid: false,
-    lower: false,
-    upper: false,
-    "8chars": false,
-    symbolOrDigit: false,
-  })
-
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const {
-    register,
     handleSubmit,
-    formState: { errors },
-  } = useFormContext()
+    register,
+    watch,
+    formState: { errors, isSubmitting }
+  } = useForm<ProfilePasswordFormData>({
+    resolver: zodResolver(profilePasswordSchema),
+    defaultValues: { newPassword: '', confirmPassword: '' }
+  });
 
-  const updatePassword = async (data: FieldValues) => {
-    if (form.getValues("confirmPassword") !== form.getValues("newPassword")) {
-      setConfirmPasswordError({
-        message: "Passwords don't match. Please enter correct password.",
-        type: "custom",
-      } as FieldError)
-      return
+  const submit = async (data: ProfilePasswordFormData) => {
+    setError(null);
+    if (!token) {
+      setError('This reset link is not valid. Ask for a new one.');
+      return;
     }
+    const res = await updateCustomerPassword(data.newPassword, token);
+    if (res.success) setDone(true);
+    else setError('We could not change the password. The link may have expired.');
+  };
 
-    setConfirmPasswordError(undefined)
-
-    if (newPasswordError.isValid) {
-      try {
-        const res = await updateCustomerPassword(data.newPassword, token!)
-        if (res.success) {
-          setSuccess(true)
-        } else {
-          toast.error(res.error || "Something went wrong")
-        }
-      } catch (err) {
-        console.log(err)
-        return
-      }
-    }
+  if (done) {
+    return (
+      <div className="mx-auto w-full max-w-[440px]">
+        <h1 className="heading-lg">Password changed</h1>
+        <p className="mt-3 text-soft">You can now log in with your new password.</p>
+        <Link href="/login" className="btn btn-primary mt-6 w-full">
+          Log in
+        </Link>
+      </div>
+    );
   }
 
-  return success ? (
-    <div className="p-4">
-      <Heading
-        level="h1"
-        className="heading-md text-primary text-center"
-      >
-        Password changed
-      </Heading>
-      <p className="text-center my-8">
-        Your are ready to log in with your new password
-      </p>
-      <LocalizedClientLink href="/login">
-        <Button
-          className="py-3 px-6 !font-semibold w-full"
-          size="large"
-        >
-          Log in
-        </Button>
-      </LocalizedClientLink>
-    </div>
-  ) : (
-    <form
-      className="flex flex-col gap-4 px-4"
-      onSubmit={handleSubmit(updatePassword)}
-    >
-      <Heading
-        level="h1"
-        className="heading-md text-primary"
-      >
+  return (
+    <form onSubmit={handleSubmit(submit)} noValidate className="mx-auto w-full max-w-[440px] space-y-5">
+      <h1 className="heading-lg">Set a new password</h1>
+      <div role="alert">{error ? <p className="alert-line alert-error">{error}</p> : null}</div>
+      <PasswordField label="New password" required autoComplete="new-password" error={errors.newPassword?.message} hint={<PasswordRules password={watch('newPassword')} />} {...register('newPassword')} />
+      <PasswordField label="Repeat new password" required autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
+      <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting}>
         Set new password
-      </Heading>
-      <p className="text-secondary label-md">
-        Almost done. Enter your new password, and you&apos;re good to go.
-      </p>
-      <LabeledInput
-        label="Password"
-        type="password"
-        error={errors.newPassword as FieldError}
-        {...register("newPassword")}
-      />
-      <PasswordValidator
-        password={form.watch("newPassword")}
-        setError={setNewPasswordError}
-      />
-      <LabeledInput
-        label="Confirm password"
-        type="password"
-        error={(confirmPasswordError || errors.confirmPassword) as FieldError}
-        {...register("confirmPassword")}
-      />
-      <Button className="w-full my-4 ">Set new password</Button>
+      </button>
     </form>
-  )
-}
+  );
+};

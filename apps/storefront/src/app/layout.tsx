@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 
 import './globals.css';
+import './flow.css';
 
-import { Toaster } from '@medusajs/ui';
+import { Toaster } from 'sonner';
+
+import { CartDrawer } from '@/components/cells/CartDrawer/CartDrawer';
+import { PreviewNotice } from '@/components/flow/PreviewNotice';
 
 import { retrieveCart } from '@/lib/data/cart';
 import { SITE_DESCRIPTION, SITE_LANG, SITE_NAME } from '@/lib/site';
@@ -46,8 +50,12 @@ export default function RootLayout({
         />
       </head>
       <body className="relative bg-paper text-ink antialiased">
-        <Providers cartPromise={cartPromise}>{children}</Providers>
-        <Toaster position="top-right" />
+        <PreviewNotice />
+        <Providers cartPromise={cartPromise}>
+          {children}
+          <CartDrawer />
+        </Providers>
+        <Toaster position="top-center" />
       </body>
     </html>
   );

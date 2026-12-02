@@ -1,20 +1,24 @@
 import { ReactNode } from 'react';
 
 import { retrieveCustomer } from '@/lib/data/customer';
+import { CHAT_APP_ID } from '@/lib/flow';
 
-import { TalkJsProvider } from './TalkJsProvider';
-
+/** Wraps children in a chat session, but only when chat is switched on and someone is signed in. */
 export async function CustomerTalkJsProvider({ children }: { children: ReactNode }) {
-  const appId = process.env.NEXT_PUBLIC_TALKJS_APP_ID;
+  if (!CHAT_APP_ID) {
+    return <>{children}</>;
+  }
   const user = await retrieveCustomer();
 
-  if (!appId || !user?.id || !user.email) {
+  if (!user?.id || !user.email) {
     return <>{children}</>;
   }
 
+  const { TalkJsProvider } = await import('./TalkJsProvider');
+
   return (
     <TalkJsProvider
-      appId={appId}
+      appId={CHAT_APP_ID}
       userId={user.id}
       userName={[user.first_name, user.last_name].filter(Boolean).join(' ') || 'User'}
       userEmail={user.email}

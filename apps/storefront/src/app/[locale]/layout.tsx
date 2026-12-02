@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation"
 
-import { CartDrawer } from "@/components/cells/CartDrawer/CartDrawer"
 import { LocaleProvider } from "@/components/providers/Locale/LocaleProvider"
 import { listCountryCodes } from "@/lib/data/regions"
 
@@ -26,7 +25,6 @@ export default async function LocaleLayout({
   return (
     <LocaleProvider locale={locale}>
       {children}
-      <CartDrawer />
     </LocaleProvider>
   )
 }

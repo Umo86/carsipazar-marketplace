@@ -2,6 +2,7 @@ import { HttpTypes } from '@medusajs/types';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { PROTECTED_ROUTES } from './lib/constants';
+import { safeNextPath } from './lib/flow';
 import { isTokenExpired } from './lib/helpers/token';
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL;
@@ -16,6 +17,9 @@ const makeAuthRedirect = (
   const redirectUrl = new URL(`/${locale}/login`, req.url);
 
   redirectUrl.searchParams.set(reason, 'true');
+  const wanted = req.nextUrl.pathname + req.nextUrl.search;
+  const safe = safeNextPath(wanted);
+  if (safe) redirectUrl.searchParams.set('next', safe);
 
   const response = NextResponse.redirect(redirectUrl);
 
@@ -120,7 +124,42 @@ export async function proxy(request: NextRequest) {
   const urlSegment = pathname.split('/')[1];
   const looksLikeLocale = /^[a-z]{2}$/i.test(urlSegment || '');
 
+  // /GB/... -> /gb/...
+  if (looksLikeLocale && urlSegment !== urlSegment.toLowerCase()) {
+    const fixed = request.nextUrl.clone();
+    fixed.pathname = pathname.replace(/^\/[^/]+/, `/${urlSegment.toLowerCase()}`);
+    return NextResponse.redirect(fixed, 308);
+  }
+
   const pathnameWithoutLocale = looksLikeLocale ? pathname.replace(/^\/[^/]+/, '') : pathname;
+
+  // Order pages: look the order up before anything streams, so an unknown id is a real 404.
+  const orderMatch = pathname.match(/^\/([a-z]{2})\/(?:order\/([^/]+)\/confirmed|user\/orders\/([^/]+))\/?$/);
+  const orderId = orderMatch ? orderMatch[2] || orderMatch[3] : null;
+  if (orderMatch && orderId) {
+    const jwt = request.cookies.get('_medusa_jwt')?.value;
+    if (!(!jwt && pathname.includes('/user/'))) {
+      let known = false;
+      if (/^og_[A-Za-z0-9]+$/.test(orderId)) {
+        try {
+          const snap = request.cookies.get('_cp_last_order')?.value;
+          if (snap && JSON.parse(snap).id === orderId) known = true;
+        } catch {}
+        if (!known && jwt) {
+          try {
+            const r = await fetch(`${BACKEND_URL}/store/order-groups/${orderId}`, {
+              headers: { 'x-publishable-api-key': PUBLISHABLE_API_KEY!, authorization: `Bearer ${jwt}` },
+              cache: 'no-store'
+            });
+            known = r.ok;
+          } catch {}
+        }
+      }
+      if (!known) {
+        return NextResponse.rewrite(new URL(`/${orderMatch[1]}/page-not-found`, request.url));
+      }
+    }
+  }
 
   const isProtectedRoute = PROTECTED_ROUTES.some(route => pathnameWithoutLocale.startsWith(route));
 
