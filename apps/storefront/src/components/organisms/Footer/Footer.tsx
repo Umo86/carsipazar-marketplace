@@ -1,68 +1,84 @@
-import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
-import footerLinks from "@/data/footerLinks"
+import Link from 'next/link';
 
-export function Footer() {
+import { Wordmark } from '@/components/atoms/Wordmark/Wordmark';
+import { getNavTree } from '@/lib/data/categories';
+import { SITE_NAME, VENDOR_URL } from '@/lib/site';
+
+async function getYear() {
+  'use cache';
+  return new Date().getFullYear();
+}
+
+export async function Footer({ locale }: { locale: string }) {
+  const [tree, year] = await Promise.all([getNavTree(), getYear()]);
+  const to = (path: string) => `/${locale}${path}`;
+
+  const columns: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
+    {
+      title: 'Help',
+      links: [
+        { label: 'Help centre', href: to('/help') },
+        { label: 'Delivery', href: to('/help/delivery') },
+        { label: 'Returns and refunds', href: to('/help/returns') },
+        { label: 'Contact us', href: to('/contact') }
+      ]
+    },
+    {
+      title: 'Shopping with us',
+      links: [
+        { label: `How ${SITE_NAME} works`, href: to('/help/how-it-works') },
+        { label: 'Shops', href: to('/sellers') },
+        { label: 'Sale', href: to('/sale') },
+        { label: 'Terms', href: to('/legal/terms') },
+        { label: 'Privacy', href: to('/legal/privacy') },
+        { label: 'Cookies', href: to('/legal/cookies') }
+      ]
+    },
+    {
+      title: 'Departments',
+      links: tree.map((d) => ({ label: d.name, href: to(`/categories/${d.handle}`) }))
+    },
+    {
+      title: 'Sell',
+      links: [
+        { label: `Sell on ${SITE_NAME}`, href: VENDOR_URL, external: true },
+        { label: 'Seller sign in', href: VENDOR_URL, external: true }
+      ]
+    }
+  ];
+
   return (
-    <footer className="bg-primary container" data-testid="footer">
-      <div className="grid grid-cols-1 lg:grid-cols-3">
-        <div className="p-6 border rounded-sm" data-testid="footer-customer-services">
-          <h2 className="heading-sm text-primary mb-3 uppercase">
-            Customer services
-          </h2>
-          <nav className="space-y-3" aria-label="Customer services navigation">
-            {footerLinks.customerServices.map(({ label, path }) => (
-              <LocalizedClientLink
-                key={label}
-                href={path}
-                className="block label-md"
-                data-testid={`footer-link-${label.toLowerCase().replace(/\s+/g, '-')}`}
-              >
-                {label}
-              </LocalizedClientLink>
-            ))}
+    <footer className="bg-mist text-ink" data-testid="footer">
+      <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:grid-cols-4 lg:py-16">
+        {columns.map((col) => (
+          <nav key={col.title} aria-label={col.title} className={col.title === 'Departments' ? 'col-span-2 md:col-span-1 lg:col-span-1' : ''}>
+            <h2 className="mb-4 text-[15px] font-semibold">{col.title}</h2>
+            <ul className={col.title === 'Departments' ? 'text-[14px] lg:columns-2 lg:gap-8 [&>li]:mb-2.5' : 'space-y-2.5 text-[14px]'}>
+              {col.links.map((l) => (
+                <li key={l.label}>
+                  {l.external ? (
+                    <a href={l.href} className="inline-block py-0.5 hover:underline">
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link href={l.href} prefetch={false} className="inline-block py-0.5 hover:underline">
+                      {l.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
           </nav>
-        </div>
-
-        <div className="p-6 border rounded-sm" data-testid="footer-about">
-          <h2 className="heading-sm text-primary mb-3 uppercase">About</h2>
-          <nav className="space-y-3" aria-label="About navigation">
-            {footerLinks.about.map(({ label, path }) => (
-              <LocalizedClientLink
-                key={label}
-                href={path}
-                className="block label-md"
-                data-testid={`footer-link-${label.toLowerCase().replace(/\s+/g, '-')}`}
-              >
-                {label}
-              </LocalizedClientLink>
-            ))}
-          </nav>
-        </div>
-
-        <div className="p-6 border rounded-sm" data-testid="footer-connect">
-          <h2 className="heading-sm text-primary mb-3 uppercase">connect</h2>
-          <nav className="space-y-3" aria-label="Social media navigation">
-            {footerLinks.connect.map(({ label, path }) => (
-              <a
-                aria-label={`Go to ${label} page`}
-                title={`Go to ${label} page`}
-                key={label}
-                href={path}
-                className="block label-md"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid={`footer-link-${label.toLowerCase().replace(/\s+/g, '-')}`}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-        </div>
+        ))}
       </div>
-
-      <div className="py-6 border rounded-sm " data-testid="footer-copyright">
-        <p className="text-md text-secondary text-center ">© 2026 Fleek</p>
+      <div className="border-t border-line-strong">
+        <div className="wrap flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <Wordmark className="text-[20px]" />
+          <p className="text-[13px] text-soft" data-testid="footer-copyright">
+            © {year} {SITE_NAME}
+          </p>
+        </div>
       </div>
     </footer>
-  )
+  );
 }

@@ -1,8 +1,5 @@
 import { ProductCard } from "./ProductCard/ProductCard"
 import { OfferCard } from "./OfferCard/OfferCard"
-import { BrandCard } from "./BrandCard/BrandCard"
-import { CategoryCard } from "./CategoryCard/CategoryCard"
-import { BlogCard } from "./BlogCard/BlogCard"
 import { ProductListingHeader } from "./ProductListingHeader/ProductListingHeader"
 import { ProductsList } from "./ProductsList/ProductsList"
 import { ProductsPagination } from "./ProductsPagination/ProductsPagination"
@@ -26,9 +23,6 @@ import { CartEmpty } from "./CartEmpty/CartEmpty"
 
 export {
   ProductCard,
-  BrandCard,
-  CategoryCard,
-  BlogCard,
   ProductListingHeader,
   ProductsList,
   ProductsPagination,

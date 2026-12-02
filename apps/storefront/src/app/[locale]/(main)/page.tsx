@@ -1,130 +1,86 @@
-import { BannerSection } from '@/components/sections/BannerSection/BannerSection';
-import { BlogSection } from '@/components/sections/BlogSection/BlogSection';
-import { Hero } from '@/components/sections/Hero/Hero';
-import { HomeCategories } from '@/components/sections/HomeCategories/HomeCategories';
-import { HomeProductSection } from '@/components/sections/HomeProductSection/HomeProductSection';
-import { ShopByStyleSection } from '@/components/sections/ShopByStyle/ShopByStyleSection';
+import type { Metadata } from 'next';
+import Script from 'next/script';
 
-import type { Metadata } from "next"
-import { getBaseUrl } from "@/lib/helpers/base-url"
-import Script from "next/script"
-import { listRegions } from "@/lib/data/regions"
-import {
-  buildHreflangAlternates,
-  getStorefrontLocales,
-  toHreflang,
-} from "@/lib/helpers/hreflang"
+import { DepartmentTiles } from '@/components/sections/Home/DepartmentTiles';
+import { HomeHero } from '@/components/sections/Home/HomeHero';
+import { PromoCard } from '@/components/sections/Home/PromoCard';
+import { ProductRow } from '@/components/sections/Home/ProductRows';
+import { RecentlyViewed } from '@/components/sections/Home/RecentlyViewed';
+import { ShopsStrip } from '@/components/sections/Home/ShopsStrip';
+import { home } from '@/data/home';
+import { getNavTree } from '@/lib/data/categories';
+import { listRegions } from '@/lib/data/regions';
+import { getBaseUrl } from '@/lib/helpers/base-url';
+import { buildHreflangAlternates, getStorefrontLocales, toHreflang } from '@/lib/helpers/hreflang';
+import imageLoader from '@/lib/image-loader';
+import { SITE_NAME } from '@/lib/site';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}): Promise<Metadata> {
-  const { locale } = await params
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const baseUrl = getBaseUrl();
 
-  const baseUrl = getBaseUrl()
-
-  let locales: string[] = []
+  let locales: string[] = [];
   try {
-    locales = getStorefrontLocales(await listRegions())
+    locales = getStorefrontLocales(await listRegions());
   } catch {
-    locales = [locale]
+    locales = [locale];
   }
-
-  const { canonical, languages } = buildHreflangAlternates({
-    baseUrl,
-    path: "",
-    locale,
-    locales,
-  })
-
-  const title = "Home"
-  const description =
-    "Welcome to Mercur B2C Demo! Create a modern marketplace that you own and customize in every aspect with high-performance, fully customizable storefront."
-  const ogImage = "/B2C_Storefront_Open_Graph.png"
+  const { canonical, languages } = buildHreflangAlternates({ baseUrl, path: '', locale, locales });
+  const { title, description } = home.meta;
+  const ogImage = `${baseUrl}/og.png`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     robots: {
       index: true,
       follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-video-preview": -1,
-        "max-snippet": -1,
-      },
+      googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-video-preview': -1, 'max-snippet': -1 }
     },
-    alternates: {
-      canonical,
-      languages,
-    },
+    alternates: { canonical, languages },
     openGraph: {
-      title: `${title} | ${
-        process.env.NEXT_PUBLIC_SITE_NAME ||
-        "Mercur B2C Demo - Marketplace Storefront"
-      }`,
-      description,
-      url: canonical,
-      siteName:
-        process.env.NEXT_PUBLIC_SITE_NAME ||
-        "Mercur B2C Demo - Marketplace Storefront",
-      type: "website",
-      images: [
-        {
-          url: ogImage.startsWith("http") ? ogImage : `${baseUrl}${ogImage}`,
-          width: 1200,
-          height: 630,
-          alt:
-            process.env.NEXT_PUBLIC_SITE_NAME ||
-            "Mercur B2C Demo - Marketplace Storefront",
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
       title,
       description,
-      images: [ogImage.startsWith("http") ? ogImage : `${baseUrl}${ogImage}`],
+      url: canonical,
+      siteName: SITE_NAME,
+      type: 'website',
+      images: [{ url: ogImage, width: 1200, height: 630, alt: SITE_NAME }]
     },
-  }
+    twitter: { card: 'summary_large_image', title, description, images: [ogImage] }
+  };
 }
 
-export default async function Home({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}) {
-  const { locale } = await params
-
-  const baseUrl = getBaseUrl()
-
-  const siteName =
-    process.env.NEXT_PUBLIC_SITE_NAME ||
-    "Mercur B2C Demo - Marketplace Storefront"
+export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const baseUrl = getBaseUrl();
+  const tree = await getNavTree();
+  const to = (path: string) => `/${locale}${path}`;
+  const posterSrcSet = [640, 1080, 1600, 2400]
+    .map((w) => `${imageLoader({ src: home.hero.poster.src, width: w })} ${w}w`)
+    .join(', ');
 
   return (
-    <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start text-primary">
+    <main className="text-ink">
+      {/* The hero poster is the largest image on the page: fetch it early. */}
       <link
         rel="preload"
         as="image"
-        href="/images/hero/Image.jpg"
-        imageSrcSet="/images/hero/Image.jpg 700w"
-        imageSizes="(min-width: 1024px) 50vw, 100vw"
+        href={imageLoader({ src: home.hero.poster.src, width: 1600 })}
+        imageSrcSet={posterSrcSet}
+        imageSizes="100vw"
+        fetchPriority="high"
       />
       <Script
         id="ld-org"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: siteName,
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: SITE_NAME,
             url: `${baseUrl}/${locale}`,
-            logo: `${baseUrl}/favicon.ico`,
-          }),
+            logo: `${baseUrl}/icon.svg`
+          })
         }}
       />
       <Script
@@ -132,38 +88,65 @@ export default async function Home({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: siteName,
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: SITE_NAME,
             url: `${baseUrl}/${locale}`,
-            inLanguage: toHreflang(locale),
-          }),
+            inLanguage: toHreflang(locale)
+          })
         }}
       />
 
-      <Hero
-        image="/images/hero/Image.jpg"
-        heading="Snag your style in a flash"
-        paragraph="Buy, sell, and discover pre-loved gems from the trendiest brands."
-        buttons={[
-          { label: "Buy now", path: "/categories" },
-          {
-            label: "Sell now",
-            path:
-              process.env.NEXT_PUBLIC_VENDOR_URL ||
-              "https://vendor.mercurjs.com",
-          },
-        ]}
+      <HomeHero hero={home.hero} href={to(home.hero.cta.href)} />
+
+      <section className="wrap section" aria-label="Featured collections">
+        <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+          {home.promos.map((promo) => (
+            <PromoCard
+              key={promo.heading}
+              promo={promo}
+              href={to(promo.cta.href)}
+              ratio="4 / 3"
+              sizes="(min-width: 1440px) 680px, (min-width: 768px) 46vw, 92vw"
+            />
+          ))}
+        </div>
+      </section>
+
+      <DepartmentTiles
+        heading={home.departments.heading}
+        tree={tree}
+        shopsTile={home.departments.shopsTile}
+        locale={locale}
       />
-      <div className="px-4 lg:px-8 w-full">
-        <HomeProductSection heading="trending listings" locale={locale} home />
-      </div>
-      <div className="px-4 lg:px-8 w-full">
-        <HomeCategories heading="SHOP BY CATEGORY" />
-      </div>
-      <BannerSection />
-      <ShopByStyleSection />
-      <BlogSection />
+
+      <ProductRow locale={locale} heading={home.newIn.heading} viewAll={home.newIn.viewAll} />
+
+      <section className="py-6 lg:py-9" aria-label="Featured jewellery">
+        <PromoCard
+          promo={home.editorial}
+          line={home.editorial.line}
+          href={to(home.editorial.cta.href)}
+          ratio={null}
+          pictureClassName="aspect-[4/5] md:aspect-[16/7]"
+          sizes="100vw"
+          bleed
+        />
+      </section>
+
+      {home.departmentCarousels.map((row) => (
+        <ProductRow
+          key={row.department}
+          locale={locale}
+          heading={row.heading}
+          viewAll={row.viewAll}
+          department={tree.find((d) => d.handle === row.department)}
+        />
+      ))}
+
+      <ShopsStrip heading={home.shops.heading} viewAll={home.shops.viewAll} locale={locale} />
+
+      <RecentlyViewed heading={home.recentlyViewed.heading} />
     </main>
-  )
+  );
 }

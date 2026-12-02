@@ -7,10 +7,7 @@ import { CartItemsHeader } from './CartItemsHeader/CartItemsHeader';
 import { CartItemsProducts } from './CartItemsProducts/CartItemsProducts';
 import { ColorFilter } from './ColorFilter/ColorFilter';
 import { ConditionFilter } from './ConditionFilter/ConditionFilter';
-import { HeadingCategories } from './HeadingCategories/HeadingCategories';
 import { LabeledInput } from './LabeledInput/LabeledInput';
-import { MobileNavbar } from './MobileNavbar/MobileNavbar';
-import { Navbar } from './Navbar/Navbar';
 import { OrderAddresses } from './OrderAddresses/OrderAddresses';
 import { OrderProductListItem } from './OrderProductListItem/OrderProductListItem';
 import { OrderTimeline } from './OrderTimeline/OrderTimeline';
@@ -30,7 +27,6 @@ import { SellerRatingFilter } from './SellerRatingFilter/SellerRatingFilter';
 import { SizeFilter } from './SizeFilter/SizeFilter';
 
 export {
-  Navbar,
   Carousel,
   Pagination,
   ProductFilter,
@@ -41,7 +37,6 @@ export {
   ColorFilter,
   SellerRatingFilter,
   ActiveFilterElement,
-  MobileNavbar,
   ProductDetailsHeader,
   ProductPageDetails,
   ProductDetailsMeasurements,
@@ -53,7 +48,6 @@ export {
   CartItemsHeader,
   CartItemsFooter,
   CartItemsProducts,
-  HeadingCategories,
   CartButton,
   LabeledInput,
   OrderAddresses,

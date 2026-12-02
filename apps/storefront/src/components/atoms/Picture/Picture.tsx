@@ -8,8 +8,9 @@ type PictureProps = {
   alt: string;
   /** Required: tells the browser how wide the picture is at each breakpoint. */
   sizes: string;
-  /** CSS aspect-ratio of the box, e.g. "3 / 4", "1 / 1", "16 / 7". Fixed so nothing shifts while loading. */
-  ratio?: string;
+  /** CSS aspect-ratio of the box, e.g. "3 / 4", "1 / 1", "16 / 7". Fixed so nothing shifts while loading.
+   * Pass `null` to set no inline ratio and give an `aspect-*` class in `className` instead (for ratios that change by breakpoint). */
+  ratio?: string | null;
   /** "cover" crops to fill the box (default), "contain" shows the whole picture. */
   fit?: 'cover' | 'contain';
   priority?: boolean;
@@ -40,7 +41,7 @@ export function Picture({
   return (
     <div
       className={cn('relative w-full overflow-hidden bg-mist', className)}
-      style={{ aspectRatio: ratio }}
+      style={ratio === null ? undefined : { aspectRatio: ratio }}
       data-testid={testId}
     >
       {src ? (

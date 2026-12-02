@@ -28,3 +28,25 @@ export const getSellerByHandle = async (
       return null;
     });
 };
+
+export type ShopSummary = Pick<SellerDTO, 'id' | 'name' | 'handle' | 'description' | 'logo' | 'banner'>;
+
+/** Shops for the home page strip and the shops index. */
+export const listSellers = async (limit = 12): Promise<ShopSummary[]> => {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag(CACHE_TAGS.sellers);
+
+  return (
+    sdk.store.sellers.query({
+      limit,
+      fields: 'id,name,handle,description,logo,banner',
+      fetchOptions: { cache: 'no-store' },
+    } as never) as unknown as Promise<{ sellers: ShopSummary[] }>
+  )
+    .then(({ sellers }) => sellers)
+    .catch(() => {
+      cacheFailedRead();
+      return [] as ShopSummary[];
+    });
+};

@@ -1,6 +1,5 @@
 "use client"
 
-import { Badge } from '@/components/atoms/Badge/Badge';
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
 import { CartIcon } from "@/icons"
@@ -15,16 +14,22 @@ export const CartButton = () => {
     <button
       type="button"
       onClick={openDrawer}
-      className="relative flex cursor-pointer items-center justify-center"
-      aria-label="Open cart"
+      className="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 px-2.5"
+      aria-label={count > 0 ? `Open bag, ${count} ${count === 1 ? "item" : "items"}` : "Open bag"}
       data-testid="header-cart-button"
     >
-      <CartIcon size={20} />
-      {count > 0 && (
-        <Badge className="absolute -top-2 -right-2 w-4 h-4 p-0" data-testid="header-cart-count">
-          {count}
-        </Badge>
-      )}
+      <span className="relative flex">
+        <CartIcon size={22} />
+        {count > 0 && (
+          <span
+            className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center bg-ink px-1 text-[12px] font-medium leading-none text-paper"
+            data-testid="header-cart-count"
+          >
+            {count}
+          </span>
+        )}
+      </span>
+      <span className="hidden text-[14px] font-medium lg:inline">Bag</span>
     </button>
   )
 }

@@ -26,19 +26,25 @@ export const UserDropdown = ({
       onMouseOver={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false)
+      }}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
       <LocalizedClientLink
         href={isLoggedIn ? "/user" : "/login"}
-        className="relative"
-        aria-label="Go to user profile"
+        className="relative flex h-11 min-w-11 items-center justify-center gap-2 px-2.5"
+        aria-label={isLoggedIn ? "Your account" : "Sign in"}
+        data-testid="header-account-link"
       >
-        <ProfileIcon size={20} />
+        <ProfileIcon size={22} />
+        <span className="hidden text-[14px] font-medium lg:inline">Account</span>
       </LocalizedClientLink>
       <Dropdown show={open}>
         {isLoggedIn ? (
           <div className="p-1">
             <div className="lg:w-[200px]">
-              <h3 className="uppercase heading-xs border-b p-4">
+              <h3 className="heading-xs border-b p-4">
                 Your account
               </h3>
             </div>
@@ -59,7 +65,7 @@ export const UserDropdown = ({
           </div>
         ) : (
           <div className="p-1">
-            <NavigationItem href="/login">Login</NavigationItem>
+            <NavigationItem href="/login">Sign in</NavigationItem>
             <NavigationItem href="/register">Register</NavigationItem>
           </div>
         )}
