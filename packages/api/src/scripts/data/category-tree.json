@@ -1,0 +1,2127 @@
+[
+  {
+    "name": "Women",
+    "handle": "women",
+    "children": [
+      {
+        "name": "Clothing",
+        "handle": "women-clothing",
+        "children": [
+          {
+            "name": "New in",
+            "handle": "women-new-in",
+            "children": []
+          },
+          {
+            "name": "Dresses",
+            "handle": "women-dresses",
+            "children": []
+          },
+          {
+            "name": "Tops and t-shirts",
+            "handle": "women-tops-and-t-shirts",
+            "children": []
+          },
+          {
+            "name": "Shirts and blouses",
+            "handle": "women-shirts-and-blouses",
+            "children": []
+          },
+          {
+            "name": "Knitwear",
+            "handle": "women-knitwear",
+            "children": []
+          },
+          {
+            "name": "Cardigans",
+            "handle": "women-cardigans",
+            "children": []
+          },
+          {
+            "name": "Coats and jackets",
+            "handle": "women-coats-and-jackets",
+            "children": []
+          },
+          {
+            "name": "Jeans",
+            "handle": "women-jeans",
+            "children": []
+          },
+          {
+            "name": "Trousers",
+            "handle": "women-trousers",
+            "children": []
+          },
+          {
+            "name": "Skirts",
+            "handle": "women-skirts",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Occasionwear",
+        "handle": "women-occasionwear",
+        "children": [
+          {
+            "name": "Wedding guest dresses",
+            "handle": "women-wedding-guest-dresses",
+            "children": []
+          },
+          {
+            "name": "Evening dresses",
+            "handle": "women-evening-dresses",
+            "children": []
+          },
+          {
+            "name": "Party dresses",
+            "handle": "women-party-dresses",
+            "children": []
+          },
+          {
+            "name": "Modest dresses",
+            "handle": "women-modest-dresses",
+            "children": []
+          },
+          {
+            "name": "Abayas and kaftans",
+            "handle": "women-abayas-and-kaftans",
+            "children": []
+          },
+          {
+            "name": "Jumpsuits",
+            "handle": "women-jumpsuits",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Footwear",
+        "handle": "women-footwear",
+        "children": [
+          {
+            "name": "Boots",
+            "handle": "women-boots",
+            "children": []
+          },
+          {
+            "name": "Flats",
+            "handle": "women-flats",
+            "children": []
+          },
+          {
+            "name": "Heels",
+            "handle": "women-heels",
+            "children": []
+          },
+          {
+            "name": "Sandals",
+            "handle": "women-sandals",
+            "children": []
+          },
+          {
+            "name": "Trainers",
+            "handle": "women-trainers",
+            "children": []
+          },
+          {
+            "name": "Slippers",
+            "handle": "women-slippers",
+            "children": []
+          },
+          {
+            "name": "Wedges and platforms",
+            "handle": "women-wedges-and-platforms",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Nightwear and lingerie",
+        "handle": "women-nightwear-and-lingerie",
+        "children": [
+          {
+            "name": "Pyjamas",
+            "handle": "women-pyjamas",
+            "children": []
+          },
+          {
+            "name": "Dressing gowns",
+            "handle": "women-dressing-gowns",
+            "children": []
+          },
+          {
+            "name": "Nightdresses",
+            "handle": "women-nightdresses",
+            "children": []
+          },
+          {
+            "name": "Loungewear",
+            "handle": "women-loungewear",
+            "children": []
+          },
+          {
+            "name": "Bras",
+            "handle": "women-bras",
+            "children": []
+          },
+          {
+            "name": "Knickers",
+            "handle": "women-knickers",
+            "children": []
+          },
+          {
+            "name": "Socks and tights",
+            "handle": "women-socks-and-tights",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Accessories",
+        "handle": "women-accessories",
+        "children": [
+          {
+            "name": "Handbags",
+            "handle": "women-handbags",
+            "children": []
+          },
+          {
+            "name": "Purses and wallets",
+            "handle": "women-purses-and-wallets",
+            "children": []
+          },
+          {
+            "name": "Scarves and shawls",
+            "handle": "women-scarves-and-shawls",
+            "children": []
+          },
+          {
+            "name": "Headscarves and hijabs",
+            "handle": "women-headscarves-and-hijabs",
+            "children": []
+          },
+          {
+            "name": "Hats",
+            "handle": "women-hats",
+            "children": []
+          },
+          {
+            "name": "Belts",
+            "handle": "women-belts",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Men",
+    "handle": "men",
+    "children": [
+      {
+        "name": "Clothing",
+        "handle": "men-clothing",
+        "children": [
+          {
+            "name": "New in",
+            "handle": "men-new-in",
+            "children": []
+          },
+          {
+            "name": "T-shirts and polos",
+            "handle": "men-t-shirts-and-polos",
+            "children": []
+          },
+          {
+            "name": "Shirts",
+            "handle": "men-shirts",
+            "children": []
+          },
+          {
+            "name": "Jumpers and knitwear",
+            "handle": "men-jumpers-and-knitwear",
+            "children": []
+          },
+          {
+            "name": "Hoodies and sweatshirts",
+            "handle": "men-hoodies-and-sweatshirts",
+            "children": []
+          },
+          {
+            "name": "Coats and jackets",
+            "handle": "men-coats-and-jackets",
+            "children": []
+          },
+          {
+            "name": "Jeans",
+            "handle": "men-jeans",
+            "children": []
+          },
+          {
+            "name": "Trousers and chinos",
+            "handle": "men-trousers-and-chinos",
+            "children": []
+          },
+          {
+            "name": "Shorts",
+            "handle": "men-shorts",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Suits and tailoring",
+        "handle": "men-suits-and-tailoring",
+        "children": [
+          {
+            "name": "Suits",
+            "handle": "men-suits",
+            "children": []
+          },
+          {
+            "name": "Blazers",
+            "handle": "men-blazers",
+            "children": []
+          },
+          {
+            "name": "Waistcoats",
+            "handle": "men-waistcoats",
+            "children": []
+          },
+          {
+            "name": "Smart shirts",
+            "handle": "men-smart-shirts",
+            "children": []
+          },
+          {
+            "name": "Smart trousers",
+            "handle": "men-smart-trousers",
+            "children": []
+          },
+          {
+            "name": "Wedding wear",
+            "handle": "men-wedding-wear",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Footwear",
+        "handle": "men-footwear",
+        "children": [
+          {
+            "name": "Shoes",
+            "handle": "men-shoes",
+            "children": []
+          },
+          {
+            "name": "Boots",
+            "handle": "men-boots",
+            "children": []
+          },
+          {
+            "name": "Trainers",
+            "handle": "men-trainers",
+            "children": []
+          },
+          {
+            "name": "Smart shoes",
+            "handle": "men-smart-shoes",
+            "children": []
+          },
+          {
+            "name": "Slippers",
+            "handle": "men-slippers",
+            "children": []
+          },
+          {
+            "name": "Sandals",
+            "handle": "men-sandals",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Nightwear and underwear",
+        "handle": "men-nightwear-and-underwear",
+        "children": [
+          {
+            "name": "Pyjamas",
+            "handle": "men-pyjamas",
+            "children": []
+          },
+          {
+            "name": "Loungewear",
+            "handle": "men-loungewear",
+            "children": []
+          },
+          {
+            "name": "Dressing gowns",
+            "handle": "men-dressing-gowns",
+            "children": []
+          },
+          {
+            "name": "Underwear",
+            "handle": "men-underwear",
+            "children": []
+          },
+          {
+            "name": "Socks",
+            "handle": "men-socks",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Accessories",
+        "handle": "men-accessories",
+        "children": [
+          {
+            "name": "Bags and luggage",
+            "handle": "men-bags-and-luggage",
+            "children": []
+          },
+          {
+            "name": "Belts",
+            "handle": "men-belts",
+            "children": []
+          },
+          {
+            "name": "Ties and pocket squares",
+            "handle": "men-ties-and-pocket-squares",
+            "children": []
+          },
+          {
+            "name": "Cufflinks and tie clips",
+            "handle": "men-cufflinks-and-tie-clips",
+            "children": []
+          },
+          {
+            "name": "Hats",
+            "handle": "men-hats",
+            "children": []
+          },
+          {
+            "name": "Scarves and gloves",
+            "handle": "men-scarves-and-gloves",
+            "children": []
+          },
+          {
+            "name": "Wallets",
+            "handle": "men-wallets",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Boys",
+    "handle": "boys",
+    "children": [
+      {
+        "name": "Shop by age",
+        "handle": "boys-shop-by-age",
+        "children": [
+          {
+            "name": "Baby boys 0 to 2 years",
+            "handle": "boys-baby-boys-0-to-2-years",
+            "children": []
+          },
+          {
+            "name": "2 to 4 years",
+            "handle": "boys-2-to-4-years",
+            "children": []
+          },
+          {
+            "name": "5 to 7 years",
+            "handle": "boys-5-to-7-years",
+            "children": []
+          },
+          {
+            "name": "8 to 10 years",
+            "handle": "boys-8-to-10-years",
+            "children": []
+          },
+          {
+            "name": "11 to 14 years",
+            "handle": "boys-11-to-14-years",
+            "children": []
+          },
+          {
+            "name": "15 years and over",
+            "handle": "boys-15-years-and-over",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Clothing",
+        "handle": "boys-clothing",
+        "children": [
+          {
+            "name": "T-shirts and tops",
+            "handle": "boys-t-shirts-and-tops",
+            "children": []
+          },
+          {
+            "name": "Shirts",
+            "handle": "boys-shirts",
+            "children": []
+          },
+          {
+            "name": "Jumpers and knitwear",
+            "handle": "boys-jumpers-and-knitwear",
+            "children": []
+          },
+          {
+            "name": "Hoodies and sweatshirts",
+            "handle": "boys-hoodies-and-sweatshirts",
+            "children": []
+          },
+          {
+            "name": "Coats and jackets",
+            "handle": "boys-coats-and-jackets",
+            "children": []
+          },
+          {
+            "name": "Jeans",
+            "handle": "boys-jeans",
+            "children": []
+          },
+          {
+            "name": "Trousers",
+            "handle": "boys-trousers",
+            "children": []
+          },
+          {
+            "name": "Shorts",
+            "handle": "boys-shorts",
+            "children": []
+          },
+          {
+            "name": "Sets and outfits",
+            "handle": "boys-sets-and-outfits",
+            "children": []
+          },
+          {
+            "name": "Swimwear",
+            "handle": "boys-swimwear",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Occasionwear",
+        "handle": "boys-occasionwear",
+        "children": [
+          {
+            "name": "Suits and waistcoats",
+            "handle": "boys-suits-and-waistcoats",
+            "children": []
+          },
+          {
+            "name": "Smart shirts",
+            "handle": "boys-smart-shirts",
+            "children": []
+          },
+          {
+            "name": "Eid and festive outfits",
+            "handle": "boys-eid-and-festive-outfits",
+            "children": []
+          },
+          {
+            "name": "Party wear",
+            "handle": "boys-party-wear",
+            "children": []
+          },
+          {
+            "name": "Traditional outfits",
+            "handle": "boys-traditional-outfits",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Footwear",
+        "handle": "boys-footwear",
+        "children": [
+          {
+            "name": "Boots",
+            "handle": "boys-boots",
+            "children": []
+          },
+          {
+            "name": "Trainers",
+            "handle": "boys-trainers",
+            "children": []
+          },
+          {
+            "name": "Shoes",
+            "handle": "boys-shoes",
+            "children": []
+          },
+          {
+            "name": "Sandals",
+            "handle": "boys-sandals",
+            "children": []
+          },
+          {
+            "name": "Slippers",
+            "handle": "boys-slippers",
+            "children": []
+          },
+          {
+            "name": "Wellies",
+            "handle": "boys-wellies",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Schoolwear",
+        "handle": "boys-schoolwear",
+        "children": [
+          {
+            "name": "School trousers",
+            "handle": "boys-school-trousers",
+            "children": []
+          },
+          {
+            "name": "School shirts",
+            "handle": "boys-school-shirts",
+            "children": []
+          },
+          {
+            "name": "School jumpers",
+            "handle": "boys-school-jumpers",
+            "children": []
+          },
+          {
+            "name": "PE kit",
+            "handle": "boys-pe-kit",
+            "children": []
+          },
+          {
+            "name": "School bags",
+            "handle": "boys-school-bags",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Girls",
+    "handle": "girls",
+    "children": [
+      {
+        "name": "Shop by age",
+        "handle": "girls-shop-by-age",
+        "children": [
+          {
+            "name": "Baby girls 0 to 2 years",
+            "handle": "girls-baby-girls-0-to-2-years",
+            "children": []
+          },
+          {
+            "name": "2 to 4 years",
+            "handle": "girls-2-to-4-years",
+            "children": []
+          },
+          {
+            "name": "5 to 7 years",
+            "handle": "girls-5-to-7-years",
+            "children": []
+          },
+          {
+            "name": "8 to 10 years",
+            "handle": "girls-8-to-10-years",
+            "children": []
+          },
+          {
+            "name": "11 to 14 years",
+            "handle": "girls-11-to-14-years",
+            "children": []
+          },
+          {
+            "name": "15 years and over",
+            "handle": "girls-15-years-and-over",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Clothing",
+        "handle": "girls-clothing",
+        "children": [
+          {
+            "name": "Dresses",
+            "handle": "girls-dresses",
+            "children": []
+          },
+          {
+            "name": "Tops and t-shirts",
+            "handle": "girls-tops-and-t-shirts",
+            "children": []
+          },
+          {
+            "name": "Jumpers and knitwear",
+            "handle": "girls-jumpers-and-knitwear",
+            "children": []
+          },
+          {
+            "name": "Hoodies and sweatshirts",
+            "handle": "girls-hoodies-and-sweatshirts",
+            "children": []
+          },
+          {
+            "name": "Coats and jackets",
+            "handle": "girls-coats-and-jackets",
+            "children": []
+          },
+          {
+            "name": "Jeans",
+            "handle": "girls-jeans",
+            "children": []
+          },
+          {
+            "name": "Trousers and leggings",
+            "handle": "girls-trousers-and-leggings",
+            "children": []
+          },
+          {
+            "name": "Skirts",
+            "handle": "girls-skirts",
+            "children": []
+          },
+          {
+            "name": "Sets and outfits",
+            "handle": "girls-sets-and-outfits",
+            "children": []
+          },
+          {
+            "name": "Swimwear",
+            "handle": "girls-swimwear",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Occasionwear",
+        "handle": "girls-occasionwear",
+        "children": [
+          {
+            "name": "Party dresses",
+            "handle": "girls-party-dresses",
+            "children": []
+          },
+          {
+            "name": "Eid and festive outfits",
+            "handle": "girls-eid-and-festive-outfits",
+            "children": []
+          },
+          {
+            "name": "Traditional outfits",
+            "handle": "girls-traditional-outfits",
+            "children": []
+          },
+          {
+            "name": "Bridesmaid dresses",
+            "handle": "girls-bridesmaid-dresses",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Footwear",
+        "handle": "girls-footwear",
+        "children": [
+          {
+            "name": "Boots",
+            "handle": "girls-boots",
+            "children": []
+          },
+          {
+            "name": "Trainers",
+            "handle": "girls-trainers",
+            "children": []
+          },
+          {
+            "name": "Shoes",
+            "handle": "girls-shoes",
+            "children": []
+          },
+          {
+            "name": "Sandals",
+            "handle": "girls-sandals",
+            "children": []
+          },
+          {
+            "name": "Slippers",
+            "handle": "girls-slippers",
+            "children": []
+          },
+          {
+            "name": "Wellies",
+            "handle": "girls-wellies",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Accessories and schoolwear",
+        "handle": "girls-accessories-and-schoolwear",
+        "children": [
+          {
+            "name": "Bags",
+            "handle": "girls-bags",
+            "children": []
+          },
+          {
+            "name": "Hair accessories",
+            "handle": "girls-hair-accessories",
+            "children": []
+          },
+          {
+            "name": "Hats and scarves",
+            "handle": "girls-hats-and-scarves",
+            "children": []
+          },
+          {
+            "name": "School dresses and skirts",
+            "handle": "girls-school-dresses-and-skirts",
+            "children": []
+          },
+          {
+            "name": "School shirts and blouses",
+            "handle": "girls-school-shirts-and-blouses",
+            "children": []
+          },
+          {
+            "name": "PE kit",
+            "handle": "girls-pe-kit",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Baby",
+    "handle": "baby",
+    "children": [
+      {
+        "name": "Shop by age",
+        "handle": "baby-shop-by-age",
+        "children": [
+          {
+            "name": "Newborn",
+            "handle": "baby-newborn",
+            "children": []
+          },
+          {
+            "name": "0 to 3 months",
+            "handle": "baby-0-to-3-months",
+            "children": []
+          },
+          {
+            "name": "3 to 6 months",
+            "handle": "baby-3-to-6-months",
+            "children": []
+          },
+          {
+            "name": "6 to 12 months",
+            "handle": "baby-6-to-12-months",
+            "children": []
+          },
+          {
+            "name": "12 to 24 months",
+            "handle": "baby-12-to-24-months",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Clothing",
+        "handle": "baby-clothing",
+        "children": [
+          {
+            "name": "Sleepsuits",
+            "handle": "baby-sleepsuits",
+            "children": []
+          },
+          {
+            "name": "Bodysuits",
+            "handle": "baby-bodysuits",
+            "children": []
+          },
+          {
+            "name": "Rompers",
+            "handle": "baby-rompers",
+            "children": []
+          },
+          {
+            "name": "Sets and outfits",
+            "handle": "baby-sets-and-outfits",
+            "children": []
+          },
+          {
+            "name": "Dresses",
+            "handle": "baby-dresses",
+            "children": []
+          },
+          {
+            "name": "Tops and trousers",
+            "handle": "baby-tops-and-trousers",
+            "children": []
+          },
+          {
+            "name": "Knitwear",
+            "handle": "baby-knitwear",
+            "children": []
+          },
+          {
+            "name": "Coats and pramsuits",
+            "handle": "baby-coats-and-pramsuits",
+            "children": []
+          },
+          {
+            "name": "Socks and tights",
+            "handle": "baby-socks-and-tights",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Nursery",
+        "handle": "baby-nursery",
+        "children": [
+          {
+            "name": "Cots and cribs",
+            "handle": "baby-cots-and-cribs",
+            "children": []
+          },
+          {
+            "name": "Bedding",
+            "handle": "baby-bedding",
+            "children": []
+          },
+          {
+            "name": "Blankets and throws",
+            "handle": "baby-blankets-and-throws",
+            "children": []
+          },
+          {
+            "name": "Muslins",
+            "handle": "baby-muslins",
+            "children": []
+          },
+          {
+            "name": "Sleeping bags",
+            "handle": "baby-sleeping-bags",
+            "children": []
+          },
+          {
+            "name": "Nursery decor",
+            "handle": "baby-nursery-decor",
+            "children": []
+          },
+          {
+            "name": "Changing",
+            "handle": "baby-changing",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Feeding and travel",
+        "handle": "baby-feeding-and-travel",
+        "children": [
+          {
+            "name": "Bibs",
+            "handle": "baby-bibs",
+            "children": []
+          },
+          {
+            "name": "Feeding and weaning",
+            "handle": "baby-feeding-and-weaning",
+            "children": []
+          },
+          {
+            "name": "Highchairs",
+            "handle": "baby-highchairs",
+            "children": []
+          },
+          {
+            "name": "Pushchairs",
+            "handle": "baby-pushchairs",
+            "children": []
+          },
+          {
+            "name": "Car seats",
+            "handle": "baby-car-seats",
+            "children": []
+          },
+          {
+            "name": "Baby carriers",
+            "handle": "baby-baby-carriers",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Toys and gifts",
+        "handle": "baby-toys-and-gifts",
+        "children": [
+          {
+            "name": "Soft toys",
+            "handle": "baby-soft-toys",
+            "children": []
+          },
+          {
+            "name": "Rattles and teethers",
+            "handle": "baby-rattles-and-teethers",
+            "children": []
+          },
+          {
+            "name": "Play mats",
+            "handle": "baby-play-mats",
+            "children": []
+          },
+          {
+            "name": "New baby gifts",
+            "handle": "baby-new-baby-gifts",
+            "children": []
+          },
+          {
+            "name": "Keepsakes",
+            "handle": "baby-keepsakes",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Home",
+    "handle": "home",
+    "children": [
+      {
+        "name": "Home decor",
+        "handle": "home-home-decor",
+        "children": [
+          {
+            "name": "Candles and diffusers",
+            "handle": "home-candles-and-diffusers",
+            "children": []
+          },
+          {
+            "name": "Cushions",
+            "handle": "home-cushions",
+            "children": []
+          },
+          {
+            "name": "Throws",
+            "handle": "home-throws",
+            "children": []
+          },
+          {
+            "name": "Mirrors",
+            "handle": "home-mirrors",
+            "children": []
+          },
+          {
+            "name": "Vases",
+            "handle": "home-vases",
+            "children": []
+          },
+          {
+            "name": "Wall art",
+            "handle": "home-wall-art",
+            "children": []
+          },
+          {
+            "name": "Photo frames",
+            "handle": "home-photo-frames",
+            "children": []
+          },
+          {
+            "name": "Rugs",
+            "handle": "home-rugs",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Kitchen and dining",
+        "handle": "home-kitchen-and-dining",
+        "children": [
+          {
+            "name": "Cookware",
+            "handle": "home-cookware",
+            "children": []
+          },
+          {
+            "name": "Cutlery",
+            "handle": "home-cutlery",
+            "children": []
+          },
+          {
+            "name": "Dinner sets",
+            "handle": "home-dinner-sets",
+            "children": []
+          },
+          {
+            "name": "Glasses",
+            "handle": "home-glasses",
+            "children": []
+          },
+          {
+            "name": "Mugs and cups",
+            "handle": "home-mugs-and-cups",
+            "children": []
+          },
+          {
+            "name": "Serveware",
+            "handle": "home-serveware",
+            "children": []
+          },
+          {
+            "name": "Tea and coffee sets",
+            "handle": "home-tea-and-coffee-sets",
+            "children": []
+          },
+          {
+            "name": "Table linen",
+            "handle": "home-table-linen",
+            "children": []
+          },
+          {
+            "name": "Kitchen storage",
+            "handle": "home-kitchen-storage",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Bedding and bathroom",
+        "handle": "home-bedding-and-bathroom",
+        "children": [
+          {
+            "name": "Duvet sets",
+            "handle": "home-duvet-sets",
+            "children": []
+          },
+          {
+            "name": "Sheets",
+            "handle": "home-sheets",
+            "children": []
+          },
+          {
+            "name": "Pillows",
+            "handle": "home-pillows",
+            "children": []
+          },
+          {
+            "name": "Duvets",
+            "handle": "home-duvets",
+            "children": []
+          },
+          {
+            "name": "Towels",
+            "handle": "home-towels",
+            "children": []
+          },
+          {
+            "name": "Bath mats",
+            "handle": "home-bath-mats",
+            "children": []
+          },
+          {
+            "name": "Bathroom accessories",
+            "handle": "home-bathroom-accessories",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Curtains and lighting",
+        "handle": "home-curtains-and-lighting",
+        "children": [
+          {
+            "name": "Curtains",
+            "handle": "home-curtains",
+            "children": []
+          },
+          {
+            "name": "Blinds",
+            "handle": "home-blinds",
+            "children": []
+          },
+          {
+            "name": "Table lamps",
+            "handle": "home-table-lamps",
+            "children": []
+          },
+          {
+            "name": "Floor lamps",
+            "handle": "home-floor-lamps",
+            "children": []
+          },
+          {
+            "name": "Ceiling lights",
+            "handle": "home-ceiling-lights",
+            "children": []
+          },
+          {
+            "name": "Wall lights",
+            "handle": "home-wall-lights",
+            "children": []
+          },
+          {
+            "name": "Lanterns",
+            "handle": "home-lanterns",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Garden and outdoor",
+        "handle": "home-garden-and-outdoor",
+        "children": [
+          {
+            "name": "Garden furniture",
+            "handle": "home-garden-furniture",
+            "children": []
+          },
+          {
+            "name": "Planters",
+            "handle": "home-planters",
+            "children": []
+          },
+          {
+            "name": "Garden lighting",
+            "handle": "home-garden-lighting",
+            "children": []
+          },
+          {
+            "name": "Barbecue and outdoor dining",
+            "handle": "home-barbecue-and-outdoor-dining",
+            "children": []
+          },
+          {
+            "name": "Outdoor cushions",
+            "handle": "home-outdoor-cushions",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Furniture",
+    "handle": "furniture",
+    "children": [
+      {
+        "name": "Sofas and chairs",
+        "handle": "furniture-sofas-and-chairs",
+        "children": [
+          {
+            "name": "Sofas",
+            "handle": "furniture-sofas",
+            "children": []
+          },
+          {
+            "name": "Corner sofas",
+            "handle": "furniture-corner-sofas",
+            "children": []
+          },
+          {
+            "name": "Sofa beds",
+            "handle": "furniture-sofa-beds",
+            "children": []
+          },
+          {
+            "name": "Armchairs",
+            "handle": "furniture-armchairs",
+            "children": []
+          },
+          {
+            "name": "Footstools",
+            "handle": "furniture-footstools",
+            "children": []
+          },
+          {
+            "name": "Pouffes",
+            "handle": "furniture-pouffes",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Living room",
+        "handle": "furniture-living-room",
+        "children": [
+          {
+            "name": "Coffee tables",
+            "handle": "furniture-coffee-tables",
+            "children": []
+          },
+          {
+            "name": "Side tables",
+            "handle": "furniture-side-tables",
+            "children": []
+          },
+          {
+            "name": "Console tables",
+            "handle": "furniture-console-tables",
+            "children": []
+          },
+          {
+            "name": "TV units",
+            "handle": "furniture-tv-units",
+            "children": []
+          },
+          {
+            "name": "Sideboards",
+            "handle": "furniture-sideboards",
+            "children": []
+          },
+          {
+            "name": "Shelves and bookcases",
+            "handle": "furniture-shelves-and-bookcases",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Dining room",
+        "handle": "furniture-dining-room",
+        "children": [
+          {
+            "name": "Dining tables",
+            "handle": "furniture-dining-tables",
+            "children": []
+          },
+          {
+            "name": "Dining chairs",
+            "handle": "furniture-dining-chairs",
+            "children": []
+          },
+          {
+            "name": "Dining sets",
+            "handle": "furniture-dining-sets",
+            "children": []
+          },
+          {
+            "name": "Bar stools",
+            "handle": "furniture-bar-stools",
+            "children": []
+          },
+          {
+            "name": "Benches",
+            "handle": "furniture-benches",
+            "children": []
+          },
+          {
+            "name": "Drinks cabinets",
+            "handle": "furniture-drinks-cabinets",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Bedroom",
+        "handle": "furniture-bedroom",
+        "children": [
+          {
+            "name": "Beds",
+            "handle": "furniture-beds",
+            "children": []
+          },
+          {
+            "name": "Mattresses",
+            "handle": "furniture-mattresses",
+            "children": []
+          },
+          {
+            "name": "Bedside tables",
+            "handle": "furniture-bedside-tables",
+            "children": []
+          },
+          {
+            "name": "Chests of drawers",
+            "handle": "furniture-chests-of-drawers",
+            "children": []
+          },
+          {
+            "name": "Wardrobes",
+            "handle": "furniture-wardrobes",
+            "children": []
+          },
+          {
+            "name": "Dressing tables",
+            "handle": "furniture-dressing-tables",
+            "children": []
+          },
+          {
+            "name": "Headboards",
+            "handle": "furniture-headboards",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Home office and kids",
+        "handle": "furniture-home-office-and-kids",
+        "children": [
+          {
+            "name": "Desks",
+            "handle": "furniture-desks",
+            "children": []
+          },
+          {
+            "name": "Office chairs",
+            "handle": "furniture-office-chairs",
+            "children": []
+          },
+          {
+            "name": "Filing and storage",
+            "handle": "furniture-filing-and-storage",
+            "children": []
+          },
+          {
+            "name": "Kids beds",
+            "handle": "furniture-kids-beds",
+            "children": []
+          },
+          {
+            "name": "Kids storage",
+            "handle": "furniture-kids-storage",
+            "children": []
+          },
+          {
+            "name": "Nursery furniture",
+            "handle": "furniture-nursery-furniture",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Beauty",
+    "handle": "beauty",
+    "children": [
+      {
+        "name": "Skincare",
+        "handle": "beauty-skincare",
+        "children": [
+          {
+            "name": "Moisturisers",
+            "handle": "beauty-moisturisers",
+            "children": []
+          },
+          {
+            "name": "Cleansers",
+            "handle": "beauty-cleansers",
+            "children": []
+          },
+          {
+            "name": "Serums",
+            "handle": "beauty-serums",
+            "children": []
+          },
+          {
+            "name": "Face masks",
+            "handle": "beauty-face-masks",
+            "children": []
+          },
+          {
+            "name": "Eye care",
+            "handle": "beauty-eye-care",
+            "children": []
+          },
+          {
+            "name": "Sun care",
+            "handle": "beauty-sun-care",
+            "children": []
+          },
+          {
+            "name": "Lip care",
+            "handle": "beauty-lip-care",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Make-up",
+        "handle": "beauty-make-up",
+        "children": [
+          {
+            "name": "Face",
+            "handle": "beauty-face",
+            "children": []
+          },
+          {
+            "name": "Eyes",
+            "handle": "beauty-eyes",
+            "children": []
+          },
+          {
+            "name": "Lips",
+            "handle": "beauty-lips",
+            "children": []
+          },
+          {
+            "name": "Nails",
+            "handle": "beauty-nails",
+            "children": []
+          },
+          {
+            "name": "Make-up brushes",
+            "handle": "beauty-make-up-brushes",
+            "children": []
+          },
+          {
+            "name": "Make-up bags",
+            "handle": "beauty-make-up-bags",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Fragrance",
+        "handle": "beauty-fragrance",
+        "children": [
+          {
+            "name": "Women's perfume",
+            "handle": "beauty-womens-perfume",
+            "children": []
+          },
+          {
+            "name": "Men's aftershave",
+            "handle": "beauty-mens-aftershave",
+            "children": []
+          },
+          {
+            "name": "Oud and attar",
+            "handle": "beauty-oud-and-attar",
+            "children": []
+          },
+          {
+            "name": "Body mists",
+            "handle": "beauty-body-mists",
+            "children": []
+          },
+          {
+            "name": "Gift sets",
+            "handle": "beauty-gift-sets",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Hair and body",
+        "handle": "beauty-hair-and-body",
+        "children": [
+          {
+            "name": "Shampoo and conditioner",
+            "handle": "beauty-shampoo-and-conditioner",
+            "children": []
+          },
+          {
+            "name": "Hair oils",
+            "handle": "beauty-hair-oils",
+            "children": []
+          },
+          {
+            "name": "Hair styling",
+            "handle": "beauty-hair-styling",
+            "children": []
+          },
+          {
+            "name": "Hair tools",
+            "handle": "beauty-hair-tools",
+            "children": []
+          },
+          {
+            "name": "Body care",
+            "handle": "beauty-body-care",
+            "children": []
+          },
+          {
+            "name": "Soaps and bath",
+            "handle": "beauty-soaps-and-bath",
+            "children": []
+          },
+          {
+            "name": "Henna and natural care",
+            "handle": "beauty-henna-and-natural-care",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Men's grooming",
+        "handle": "beauty-mens-grooming",
+        "children": [
+          {
+            "name": "Beard care",
+            "handle": "beauty-beard-care",
+            "children": []
+          },
+          {
+            "name": "Shaving",
+            "handle": "beauty-shaving",
+            "children": []
+          },
+          {
+            "name": "Men's skincare",
+            "handle": "beauty-mens-skincare",
+            "children": []
+          },
+          {
+            "name": "Grooming kits",
+            "handle": "beauty-grooming-kits",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Jewellery",
+    "handle": "jewellery",
+    "children": [
+      {
+        "name": "Women's jewellery",
+        "handle": "jewellery-womens-jewellery",
+        "children": [
+          {
+            "name": "Necklaces",
+            "handle": "jewellery-necklaces",
+            "children": []
+          },
+          {
+            "name": "Earrings",
+            "handle": "jewellery-earrings",
+            "children": []
+          },
+          {
+            "name": "Rings",
+            "handle": "jewellery-rings",
+            "children": []
+          },
+          {
+            "name": "Bracelets and bangles",
+            "handle": "jewellery-bracelets-and-bangles",
+            "children": []
+          },
+          {
+            "name": "Anklets",
+            "handle": "jewellery-anklets",
+            "children": []
+          },
+          {
+            "name": "Brooches",
+            "handle": "jewellery-brooches",
+            "children": []
+          },
+          {
+            "name": "Charms",
+            "handle": "jewellery-charms",
+            "children": []
+          },
+          {
+            "name": "Jewellery sets",
+            "handle": "jewellery-jewellery-sets",
+            "children": []
+          },
+          {
+            "name": "Body jewellery",
+            "handle": "jewellery-body-jewellery",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Men's jewellery",
+        "handle": "jewellery-mens-jewellery",
+        "children": [
+          {
+            "name": "Chains",
+            "handle": "jewellery-chains",
+            "children": []
+          },
+          {
+            "name": "Rings",
+            "handle": "jewellery-mens-jewellery-rings",
+            "children": []
+          },
+          {
+            "name": "Bracelets",
+            "handle": "jewellery-bracelets",
+            "children": []
+          },
+          {
+            "name": "Cufflinks",
+            "handle": "jewellery-cufflinks",
+            "children": []
+          },
+          {
+            "name": "Pendants",
+            "handle": "jewellery-pendants",
+            "children": []
+          },
+          {
+            "name": "Tie pins",
+            "handle": "jewellery-tie-pins",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Fine jewellery",
+        "handle": "jewellery-fine-jewellery",
+        "children": [
+          {
+            "name": "Gold",
+            "handle": "jewellery-gold",
+            "children": []
+          },
+          {
+            "name": "Silver",
+            "handle": "jewellery-silver",
+            "children": []
+          },
+          {
+            "name": "Diamond",
+            "handle": "jewellery-diamond",
+            "children": []
+          },
+          {
+            "name": "Gemstone",
+            "handle": "jewellery-gemstone",
+            "children": []
+          },
+          {
+            "name": "Pearl",
+            "handle": "jewellery-pearl",
+            "children": []
+          },
+          {
+            "name": "Engagement rings",
+            "handle": "jewellery-engagement-rings",
+            "children": []
+          },
+          {
+            "name": "Wedding bands",
+            "handle": "jewellery-wedding-bands",
+            "children": []
+          },
+          {
+            "name": "Bridal sets",
+            "handle": "jewellery-bridal-sets",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Watches",
+        "handle": "jewellery-watches",
+        "children": [
+          {
+            "name": "Women's watches",
+            "handle": "jewellery-womens-watches",
+            "children": []
+          },
+          {
+            "name": "Men's watches",
+            "handle": "jewellery-mens-watches",
+            "children": []
+          },
+          {
+            "name": "Smart watches",
+            "handle": "jewellery-smart-watches",
+            "children": []
+          },
+          {
+            "name": "Watch straps",
+            "handle": "jewellery-watch-straps",
+            "children": []
+          },
+          {
+            "name": "Watch boxes",
+            "handle": "jewellery-watch-boxes",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Jewellery care and storage",
+        "handle": "jewellery-jewellery-care-and-storage",
+        "children": [
+          {
+            "name": "Jewellery boxes",
+            "handle": "jewellery-jewellery-boxes",
+            "children": []
+          },
+          {
+            "name": "Jewellery stands",
+            "handle": "jewellery-jewellery-stands",
+            "children": []
+          },
+          {
+            "name": "Cleaning cloths",
+            "handle": "jewellery-cleaning-cloths",
+            "children": []
+          },
+          {
+            "name": "Gift packaging",
+            "handle": "jewellery-gift-packaging",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Gifts",
+    "handle": "gifts",
+    "children": [
+      {
+        "name": "Gifts by recipient",
+        "handle": "gifts-gifts-by-recipient",
+        "children": [
+          {
+            "name": "Gifts for her",
+            "handle": "gifts-gifts-for-her",
+            "children": []
+          },
+          {
+            "name": "Gifts for him",
+            "handle": "gifts-gifts-for-him",
+            "children": []
+          },
+          {
+            "name": "Gifts for kids",
+            "handle": "gifts-gifts-for-kids",
+            "children": []
+          },
+          {
+            "name": "Gifts for babies",
+            "handle": "gifts-gifts-for-babies",
+            "children": []
+          },
+          {
+            "name": "Gifts for the home",
+            "handle": "gifts-gifts-for-the-home",
+            "children": []
+          },
+          {
+            "name": "Gifts for couples",
+            "handle": "gifts-gifts-for-couples",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Gifts by occasion",
+        "handle": "gifts-gifts-by-occasion",
+        "children": [
+          {
+            "name": "Birthday",
+            "handle": "gifts-birthday",
+            "children": []
+          },
+          {
+            "name": "Wedding",
+            "handle": "gifts-wedding",
+            "children": []
+          },
+          {
+            "name": "New baby",
+            "handle": "gifts-new-baby",
+            "children": []
+          },
+          {
+            "name": "Eid",
+            "handle": "gifts-eid",
+            "children": []
+          },
+          {
+            "name": "Ramadan",
+            "handle": "gifts-ramadan",
+            "children": []
+          },
+          {
+            "name": "Christmas",
+            "handle": "gifts-christmas",
+            "children": []
+          },
+          {
+            "name": "New home",
+            "handle": "gifts-new-home",
+            "children": []
+          },
+          {
+            "name": "Thank you",
+            "handle": "gifts-thank-you",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Gifts by price",
+        "handle": "gifts-gifts-by-price",
+        "children": [
+          {
+            "name": "Under 10 pounds",
+            "handle": "gifts-under-10-pounds",
+            "children": []
+          },
+          {
+            "name": "Under 20 pounds",
+            "handle": "gifts-under-20-pounds",
+            "children": []
+          },
+          {
+            "name": "20 to 50 pounds",
+            "handle": "gifts-20-to-50-pounds",
+            "children": []
+          },
+          {
+            "name": "50 to 100 pounds",
+            "handle": "gifts-50-to-100-pounds",
+            "children": []
+          },
+          {
+            "name": "Over 100 pounds",
+            "handle": "gifts-over-100-pounds",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Gifts by type",
+        "handle": "gifts-gifts-by-type",
+        "children": [
+          {
+            "name": "Personalised gifts",
+            "handle": "gifts-personalised-gifts",
+            "children": []
+          },
+          {
+            "name": "Food and drink gifts",
+            "handle": "gifts-food-and-drink-gifts",
+            "children": []
+          },
+          {
+            "name": "Turkish delight and sweets",
+            "handle": "gifts-turkish-delight-and-sweets",
+            "children": []
+          },
+          {
+            "name": "Gift sets and hampers",
+            "handle": "gifts-gift-sets-and-hampers",
+            "children": []
+          },
+          {
+            "name": "Cards and wrap",
+            "handle": "gifts-cards-and-wrap",
+            "children": []
+          },
+          {
+            "name": "Books and stationery",
+            "handle": "gifts-books-and-stationery",
+            "children": []
+          },
+          {
+            "name": "Evil eye gifts",
+            "handle": "gifts-evil-eye-gifts",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Sports",
+    "handle": "sports",
+    "children": [
+      {
+        "name": "Women's sportswear",
+        "handle": "sports-womens-sportswear",
+        "children": [
+          {
+            "name": "Leggings",
+            "handle": "sports-leggings",
+            "children": []
+          },
+          {
+            "name": "Sports bras",
+            "handle": "sports-sports-bras",
+            "children": []
+          },
+          {
+            "name": "Tops",
+            "handle": "sports-tops",
+            "children": []
+          },
+          {
+            "name": "Jackets",
+            "handle": "sports-jackets",
+            "children": []
+          },
+          {
+            "name": "Tracksuits",
+            "handle": "sports-tracksuits",
+            "children": []
+          },
+          {
+            "name": "Swimwear",
+            "handle": "sports-swimwear",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Men's sportswear",
+        "handle": "sports-mens-sportswear",
+        "children": [
+          {
+            "name": "Tops",
+            "handle": "sports-mens-sportswear-tops",
+            "children": []
+          },
+          {
+            "name": "Shorts",
+            "handle": "sports-shorts",
+            "children": []
+          },
+          {
+            "name": "Joggers",
+            "handle": "sports-joggers",
+            "children": []
+          },
+          {
+            "name": "Tracksuits",
+            "handle": "sports-mens-sportswear-tracksuits",
+            "children": []
+          },
+          {
+            "name": "Jackets",
+            "handle": "sports-mens-sportswear-jackets",
+            "children": []
+          },
+          {
+            "name": "Swimwear",
+            "handle": "sports-mens-sportswear-swimwear",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Sports footwear",
+        "handle": "sports-sports-footwear",
+        "children": [
+          {
+            "name": "Running shoes",
+            "handle": "sports-running-shoes",
+            "children": []
+          },
+          {
+            "name": "Training shoes",
+            "handle": "sports-training-shoes",
+            "children": []
+          },
+          {
+            "name": "Football boots",
+            "handle": "sports-football-boots",
+            "children": []
+          },
+          {
+            "name": "Walking shoes",
+            "handle": "sports-walking-shoes",
+            "children": []
+          },
+          {
+            "name": "Sliders",
+            "handle": "sports-sliders",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Equipment",
+        "handle": "sports-equipment",
+        "children": [
+          {
+            "name": "Gym equipment",
+            "handle": "sports-gym-equipment",
+            "children": []
+          },
+          {
+            "name": "Yoga and pilates",
+            "handle": "sports-yoga-and-pilates",
+            "children": []
+          },
+          {
+            "name": "Football",
+            "handle": "sports-football",
+            "children": []
+          },
+          {
+            "name": "Cycling",
+            "handle": "sports-cycling",
+            "children": []
+          },
+          {
+            "name": "Camping and outdoor",
+            "handle": "sports-camping-and-outdoor",
+            "children": []
+          },
+          {
+            "name": "Fitness accessories",
+            "handle": "sports-fitness-accessories",
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Sports accessories",
+        "handle": "sports-sports-accessories",
+        "children": [
+          {
+            "name": "Bags",
+            "handle": "sports-bags",
+            "children": []
+          },
+          {
+            "name": "Water bottles",
+            "handle": "sports-water-bottles",
+            "children": []
+          },
+          {
+            "name": "Caps and headwear",
+            "handle": "sports-caps-and-headwear",
+            "children": []
+          },
+          {
+            "name": "Gloves",
+            "handle": "sports-gloves",
+            "children": []
+          },
+          {
+            "name": "Supports and guards",
+            "handle": "sports-supports-and-guards",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]
