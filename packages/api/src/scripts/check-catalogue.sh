@@ -95,7 +95,7 @@ done
 OFFER_Q="/store/offers?region_id=$REGION_ID&fields=%2Bcalculated_price,%2Binventory_quantity,%2Bin_stock,%2Bseller.name,%2Bproduct.id"
 list_all "$OFFER_Q" offers 100 "$TMP/offers.json"; OFFERS=$(cat "$TMP/offers.json")
 N_OFFERS=$(echo "$OFFERS" | jq length)
-[ "$N_OFFERS" -gt 0 ]; check "store lists offers" $? "got $N_OFFERS (if 0 or stale: POST /admin/index/sync {\"strategy\":\"full\"} then restart the API)"
+[ "$N_OFFERS" -gt 0 ]; check "store lists offers" $? "got $N_OFFERS (if 0 or stale: re-run catalogue.ts, which empties the index, then restart the API)"
 N_NOPRICE=$(echo "$OFFERS" | jq '[.[] | select(.calculated_price.calculated_amount == null or .calculated_price.currency_code != "gbp")] | length')
 [ "$N_NOPRICE" = 0 ]; check "every offer has a GBP calculated_price" $? "$N_NOPRICE without"
 N_NOSTOCK=$(echo "$OFFERS" | jq '[.[] | select((.inventory_quantity // 0) <= 0 or .in_stock != true)] | length')

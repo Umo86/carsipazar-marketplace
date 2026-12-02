@@ -789,14 +789,18 @@ export default async function catalogue({ container }: ExecArgs) {
   summary.sale_prices_created = salePricesCreated
 
   /* ===================================================== 8b. index engine */
-  // The store lists offers through the Index module, which is kept current by
-  // events. `medusa exec` has its own in-process event bus, so a running API on a
-  // setup without a shared event bus (the local stack) never sees them and its
-  // index goes stale. Calling indexModule.sync() from here does NOT help (it only
-  // emits an event, after truncating the index), so it is deliberately not done.
-  // Instead the summary tells the operator how to rebuild it through the API.
-  summary.index_sync_note =
-    'If /store/offers is empty or stale after this run, rebuild the index through the running API: POST /admin/index/sync with {"strategy":"full"} (admin token). check-catalogue.sh tests for this.'
+  // The store lists offers through the Index module. `medusa exec` runs in its own
+  // process, so a running API does not see this run's changes and keeps serving the
+  // old index (on a database that held the demo data: 244 demo offers with no GBP
+  // price, and none of the new ones). POST /admin/index/sync does not rebuild it on
+  // a single-process server (it only looks for configuration changes), so the index
+  // tables are emptied here; the API rebuilds them from the database when it starts.
+  try {
+    await knex.raw("truncate table index_data, index_relation, index_metadata, index_sync cascade")
+    summary.index = "Index tables emptied. RESTART THE API NOW: it rebuilds the index on start (a few seconds). Until then the store lists no offers."
+  } catch (e: any) {
+    summary.index = `Could not empty the index tables (${e.message}). If /store/offers is empty or stale, empty index_data, index_relation, index_metadata and index_sync by hand and restart the API.`
+  }
 
   /* ======================================================== 9. revalidation */
   log("Step 9: storefront revalidation")
