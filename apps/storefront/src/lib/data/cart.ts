@@ -4,6 +4,7 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { PREVIEW_CHECKOUT_EXTRA, PREVIEW_MODE, PREVIEW_SENTENCE, normalisePostcode, validPhone } from '@/lib/flow';
 import medusaError from '@/lib/helpers/medusa-error';
 import { parseVariantIdsFromError } from '@/lib/helpers/parse-variant-error';
 
@@ -16,6 +17,10 @@ import {
   removeCartId,
   setCartId
 } from './cookies';
+import { cookies as nextCookies } from 'next/headers';
+
+import { retrieveCustomer } from './customer';
+import { listCartShippingMethods } from './fulfillment';
 import { getRegion } from './regions';
 
 export async function retrieveCart(cartId?: string) {
@@ -38,7 +43,26 @@ export async function retrieveCart(cartId?: string) {
         '',
       fetchOptions: { headers, cache: 'no-cache' }
     })
-    .then(({ cart }) => cart)
+    .then(async ({ cart }) => {
+      // Mercur only reports stock on the offers route: attach it to each line as `stock`.
+      try {
+        const ids = Array.from(new Set((cart?.items ?? []).map((i: any) => i.metadata?.offer_id).filter(Boolean)));
+        if (ids.length) {
+          const r = (await sdk.store.offers.query({
+            id: ids,
+            fields: 'id,+inventory_quantity',
+            limit: ids.length,
+            fetchOptions: { headers, cache: 'no-cache' }
+          } as never)) as unknown as { offers: Array<{ id: string; inventory_quantity?: number | null }> };
+          const stock = new Map((r.offers ?? []).map(o => [o.id, o.inventory_quantity]));
+          for (const item of (cart?.items ?? []) as any[]) {
+            const q = stock.get(item.metadata?.offer_id);
+            if (typeof q === 'number') item.stock = q;
+          }
+        }
+      } catch {}
+      return cart;
+    })
     .catch(error => {
       console.error('Failed to retrieve cart', error);
       return null;
@@ -346,51 +370,132 @@ export async function deletePromotionCode(promoId: string) {
     .catch(medusaError);
 }
 
-export async function setAddresses(currentState: unknown, formData: FormData) {
+export type AddressResult = { ok: boolean; errors?: Record<string, string>; message?: string };
+
+/** Saves the delivery address (also used as the billing address). Validates again on the server. */
+export async function saveCheckoutAddress(formData: FormData): Promise<AddressResult> {
+  const cartId = await getCartId();
+  if (!cartId) return { ok: false, message: 'Your bag could not be found. Add something to your bag and try again.' };
+
+  const get = (k: string) => String(formData.get(k) ?? '').trim();
+  const errors: Record<string, string> = {};
+
+  const first_name = get('shipping_address.first_name');
+  const last_name = get('shipping_address.last_name');
+  const address_1 = get('shipping_address.address_1');
+  const city = get('shipping_address.city');
+  const company = get('shipping_address.company');
+  const province = get('shipping_address.province');
+  const phone = get('shipping_address.phone');
+  const country_code = (get('shipping_address.country_code') || 'gb').toLowerCase();
+
+  if (!first_name) errors['shipping_address.first_name'] = 'Enter your first name';
+  if (!last_name) errors['shipping_address.last_name'] = 'Enter your last name';
+  if (!address_1) errors['shipping_address.address_1'] = 'Enter your address';
+  if (!city) errors['shipping_address.city'] = 'Enter your town or city';
+
+  const postal_code = normalisePostcode(get('shipping_address.postal_code'));
+  if (!postal_code) errors['shipping_address.postal_code'] = 'Enter a valid UK postcode, for example SW1A 1AA';
+
+  if (!phone) errors['shipping_address.phone'] = 'Enter a phone number';
+  else if (!validPhone(phone)) errors['shipping_address.phone'] = 'Enter a phone number with 10 to 15 digits, for example 07700 900123';
+
+  // A signed-in customer always orders under their account email.
+  const customer = await retrieveCustomer();
+  let email = customer?.email || get('email');
+  if (!customer) {
+    if (!email) errors['email'] = 'Enter your email';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors['email'] = 'Enter a valid email address';
+  }
+
+  if (Object.keys(errors).length) return { ok: false, errors };
+
+  const address = { first_name, last_name, address_1, address_2: '', company, postal_code, city, country_code, province, phone };
+
   try {
-    if (!formData) {
-      throw new Error('No form data found when setting addresses');
-    }
-    const cartId = getCartId();
-    if (!cartId) {
-      throw new Error('No existing cart found when setting addresses');
-    }
-
-    const data = {
-      shipping_address: {
-        first_name: formData.get('shipping_address.first_name'),
-        last_name: formData.get('shipping_address.last_name'),
-        address_1: formData.get('shipping_address.address_1'),
-        address_2: '',
-        company: formData.get('shipping_address.company'),
-        postal_code: formData.get('shipping_address.postal_code'),
-        city: formData.get('shipping_address.city'),
-        country_code: formData.get('shipping_address.country_code'),
-        province: formData.get('shipping_address.province'),
-        phone: formData.get('shipping_address.phone')
-      },
-      email: formData.get('email')
-    } as any;
-
-    data.billing_address = data.shipping_address;
-
-    await updateCart(data);
+    await updateCart({ shipping_address: address, billing_address: address, email } as any);
     await revalidatePath('/cart');
+    return { ok: true };
   } catch (e: any) {
-    return e.message;
+    return { ok: false, message: String(e?.message || 'We could not save your address. Please try again.') };
   }
 }
 
-export async function placeOrder(cartId?: string) {
-  const id = cartId || (await getCartId());
+type OrderSnapshot = {
+  id: string;
+  email?: string | null;
+  address?: { name: string; lines: string; phone?: string | null };
+  shops: Array<{
+    name: string;
+    handle?: string;
+    orderNo?: number;
+    items: Array<{ t: string; o: string; q: number; p: number }>;
+    delivery?: { name: string; amount: number };
+  }>;
+  totals: { items: number; delivery: number; total: number; currency: string };
+};
+
+function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>): OrderSnapshot {
+  const bySeller = new Map<string, OrderSnapshot['shops'][number]>();
+  for (const it of cart.items ?? []) {
+    const seller = it.offer?.seller;
+    const key = seller?.id ?? 'x';
+    if (!bySeller.has(key)) bySeller.set(key, { name: seller?.name ?? 'Shop', handle: seller?.handle, items: [] });
+    bySeller.get(key)!.items.push({
+      t: String(it.product_title ?? it.title ?? '').slice(0, 70),
+      o: Object.values(it.variant_option_values ?? {}).join(', ').slice(0, 40),
+      q: it.quantity,
+      p: it.subtotal ?? 0
+    });
+  }
+  const shops = [...bySeller.values()];
+  for (const m of cart.shipping_methods ?? []) {
+    const sellerName = optionSeller.get(m.shipping_option_id);
+    const shop = shops.find(x => x.name === sellerName) ?? (shops.length === 1 ? shops[0] : undefined);
+    if (shop) shop.delivery = { name: String(m.name ?? 'Delivery'), amount: m.amount ?? 0 };
+  }
+  for (const o of group?.orders ?? []) {
+    const shop = shops.find(s => s.name === o.seller?.name);
+    if (shop) shop.orderNo = o.display_id;
+  }
+  const a = cart.shipping_address;
+  return {
+    id: group.id,
+    email: cart.email,
+    address: a
+      ? { name: `${a.first_name ?? ''} ${a.last_name ?? ''}`.trim(), lines: [a.address_1, a.city, a.postal_code].filter(Boolean).join(', '), phone: a.phone }
+      : undefined,
+    shops,
+    totals: {
+      items: cart.item_subtotal ?? 0,
+      delivery: cart.shipping_subtotal ?? 0,
+      total: cart.total ?? 0,
+      currency: cart.currency_code ?? 'gbp'
+    }
+  };
+}
+
+export async function placeOrder(countryCode?: string) {
+  if (PREVIEW_MODE) {
+    return { ok: false, error: { message: `${PREVIEW_SENTENCE} ${PREVIEW_CHECKOUT_EXTRA}` }, data: null as any };
+  }
+
+  const id = await getCartId();
 
   if (!id) {
-    throw new Error('No existing cart found when placing an order');
+    return { ok: false, error: { message: 'Your bag could not be found.' }, data: null as any };
   }
 
   const headers = {
     ...(await getAuthHeaders())
   };
+
+  const before = await retrieveCart(id).catch(() => null);
+  const optionSeller = new Map<string, string>();
+  try {
+    const opts = await listCartShippingMethods(id, false);
+    for (const o of (opts ?? []) as any[]) if (o.seller_name) optionSeller.set(o.id, o.seller_name);
+  } catch {}
 
   const res = await sdk.store.carts.$id.complete
     .mutate({ $id: id, fetchOptions: { headers } })
@@ -400,15 +505,29 @@ export async function placeOrder(cartId?: string) {
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag, { expire: 0 });
 
+  if (res.data?.type === 'cart' && res.data?.error) {
+    return { ok: false, error: { message: String(res.data.error.message || 'Payment did not go through.') }, data: null as any };
+  }
+
   if (res.data?.order_group) {
-    revalidatePath('/user/reviews');
+    const group = res.data.order_group;
     revalidatePath('/user/orders');
-    removeCartId();
-    // The completed cart splits into one order group (many per-seller orders).
-    // Send the shopper to the order-group detail page, which renders every
-    // child order + aggregated totals. `order_group.id` is always present;
-    // `orders[0].id` is not (the complete route omits `orders` from its fields).
-    redirect(`/user/orders/${res.data.order_group.id}`);
+    await removeCartId();
+    const locale = /^[a-z]{2}$/i.test(countryCode || '') ? countryCode!.toLowerCase() : process.env.NEXT_PUBLIC_DEFAULT_REGION || 'gb';
+    const signedIn = 'authorization' in headers;
+    if (before) {
+      try {
+        const jar = await nextCookies();
+        jar.set('_cp_last_order', JSON.stringify(snapshotOf(before, group, optionSeller)), {
+          maxAge: 60 * 60 * 6,
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+          secure: process.env.NODE_ENV === 'production'
+        });
+      } catch {}
+    }
+    redirect(signedIn ? `/${locale}/user/orders/${group.id}` : `/${locale}/order/${group.id}/confirmed`);
   }
 
   return res;

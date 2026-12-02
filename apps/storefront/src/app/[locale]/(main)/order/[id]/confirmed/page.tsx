@@ -1,37 +1,34 @@
-import { Suspense } from "react"
-import { RouteFallback } from "@/components/molecules/RouteFallback/RouteFallback"
-import { OrderConfirmedSection } from "@/components/sections/OrderConfirmedSection/OrderConfirmedSection"
-import { retrieveOrder } from "@/lib/data/orders"
-import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { Suspense } from 'react';
 
-type Props = {
-  params: Promise<{ id: string }>
-}
+import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallback';
+import { OrderConfirmedSection } from '@/components/sections/OrderConfirmedSection/OrderConfirmedSection';
+import { getOrderView } from '@/lib/data/order-view';
+
+type Props = { params: Promise<{ id: string; locale: string }> };
+
 export const metadata: Metadata = {
-  title: "Order Confirmed",
-  description: "You purchase was successful",
-}
+  title: 'Order placed',
+  robots: { index: false, follow: false }
+};
 
 export default function OrderConfirmedPage(props: Props) {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <OrderConfirmedPageContent {...props} />
+      <Content {...props} />
     </Suspense>
-  )
+  );
 }
 
-async function OrderConfirmedPageContent(props: Props) {
-  const params = await props.params
-  const order = await retrieveOrder(params.id).catch(() => null)
-
-  if (!order) {
-    return notFound()
-  }
-
+async function Content({ params }: Props) {
+  const { id, locale } = await params;
+  const order = await getOrderView(id);
+  if (!order) notFound();
   return (
-    <main className="container">
-      <OrderConfirmedSection order={order} />
+    <main className="wrap py-10 md:py-14">
+      <OrderConfirmedSection order={order} locale={locale} />
     </main>
-  )
+  );
 }

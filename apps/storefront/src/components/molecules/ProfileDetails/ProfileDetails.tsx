@@ -1,66 +1,45 @@
-"use client"
-import { Button } from '@/components/atoms/Button/Button';
-import { Card } from '@/components/atoms/Card/Card';
-import { HttpTypes } from "@medusajs/types"
-import { Modal } from "../Modal/Modal"
-import { useState } from "react"
-import { ProfileDetailsForm } from "../ProfileDetailsForm/ProfileDetailsForm"
-import { Divider, Heading } from "@medusajs/ui"
-import { PencilSquare } from "@medusajs/icons"
+'use client';
+
+import { useState } from 'react';
+
+import { HttpTypes } from '@medusajs/types';
+
+import { ProfileDetailsForm } from '../ProfileDetailsForm/ProfileDetailsForm';
 
 export const ProfileDetails = ({ user }: { user: HttpTypes.StoreCustomer }) => {
-  const [showForm, setShowForm] = useState(false)
+  const [editing, setEditing] = useState(false);
 
   return (
-    <>
-      <Card className="bg-secondary p-4 flex justify-between items-center" data-testid="profile-details-header">
-        <Heading level="h2" className="heading-sm " data-testid="profile-details-heading">
+    <section aria-labelledby="profile-details-heading" data-testid="profile-details-header">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="profile-details-heading" className="heading-sm" data-testid="profile-details-heading">
           Profile details
-        </Heading>
-        <Button
-          variant="tonal"
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 font-semibold"
-          data-testid="profile-edit-button"
-        >
-          <PencilSquare />
-          Edit details
-        </Button>
-      </Card>
-      <Card className="p-0" data-testid="profile-details-info">
-        <div className="p-4" data-testid="profile-name">
-          <p className="label-md text-secondary" data-testid="profile-name-label">Name</p>
-          <p className="label-lg text-primary" data-testid="profile-name-value">
-            {`${user.first_name} ${user.last_name}`}
-          </p>
-        </div>
-        <Divider />
-        <div className="p-4" data-testid="profile-email">
-          <p className="label-md text-secondary" data-testid="profile-email-label">Email</p>
-          <p className="label-lg text-primary" data-testid="profile-email-value">{user.email}</p>
-        </div>
-        <Divider />
-        <div className="p-4" data-testid="profile-phone">
-          <p className="label-md text-secondary" data-testid="profile-phone-label">Phone number</p>
-          <p className="label-lg text-primary" data-testid="profile-phone-value">{user.phone}</p>
-        </div>
-      </Card>
-      {showForm && (
-        <Modal
-          heading="Edit profile details"
-          onClose={() => setShowForm(false)}
-        >
-          <ProfileDetailsForm
-            handleClose={() => setShowForm(false)}
-            defaultValues={{
-              firstName: user.first_name || "",
-              lastName: user.last_name || "",
-              phone: user.phone || "",
-              email: user.email || "",
-            }}
-          />
-        </Modal>
+        </h2>
+        {!editing && (
+          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)} data-testid="profile-edit-button">
+            Edit details
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <ProfileDetailsForm
+          handleClose={() => setEditing(false)}
+          defaultValues={{ firstName: user.first_name || '', lastName: user.last_name || '', phone: user.phone || '', email: user.email || '' }}
+        />
+      ) : (
+        <dl className="mt-4 divide-y divide-line border-y border-line" data-testid="profile-details-info">
+          {[
+            ['Name', `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim(), 'name'],
+            ['Email', user.email, 'email'],
+            ['Phone', user.phone || 'Not added yet', 'phone']
+          ].map(([k, v, id]) => (
+            <div key={id} className="grid gap-1 py-4 sm:grid-cols-[180px_1fr]" data-testid={`profile-${id}`}>
+              <dt className="text-soft">{k}</dt>
+              <dd data-testid={`profile-${id}-value`}>{v}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </>
-  )
-}
+    </section>
+  );
+};

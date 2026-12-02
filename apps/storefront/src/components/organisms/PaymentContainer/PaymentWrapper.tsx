@@ -1,35 +1,35 @@
 "use client"
 
-import { loadStripe } from "@stripe/stripe-js"
-import React from "react"
+import React, { useMemo } from "react"
+
 import { HttpTypes } from "@medusajs/types"
+import { loadStripe } from "@stripe/stripe-js/pure"
+import { useSearchParams } from "next/navigation"
+
 import { isStripe } from "@/lib/constants"
+
 import StripeWrapper from "./StripeWrapper"
 
 type PaymentWrapperProps = {
   cart: HttpTypes.StoreCart
   children: React.ReactNode
+  /** True only when the cart's region offers a Stripe payment provider. */
+  stripeAvailable?: boolean
 }
 
 const stripeKey = process.env.NEXT_PUBLIC_STRIPE_KEY
-const stripePromise = stripeKey ? loadStripe(stripeKey) : null
 
-const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children }) => {
-  const paymentSession = cart.payment_collection?.payment_sessions?.find(
-    (s) => s.status === "pending"
-  )
+// Stripe's script is requested only on the payment step, and only when the region offers Stripe.
+const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children, stripeAvailable }) => {
+  const step = useSearchParams().get("step")
+  const wanted = !!stripeAvailable && !!stripeKey && (step === "payment" || step === "review")
+  const stripePromise = useMemo(() => (wanted ? loadStripe(stripeKey as string) : null), [wanted])
 
-  if (
-    isStripe(paymentSession?.provider_id) &&
-    paymentSession &&
-    stripePromise
-  ) {
+  const paymentSession = cart.payment_collection?.payment_sessions?.find((s) => s.status === "pending")
+
+  if (isStripe(paymentSession?.provider_id) && paymentSession && stripePromise) {
     return (
-      <StripeWrapper
-        paymentSession={paymentSession}
-        stripeKey={stripeKey}
-        stripePromise={stripePromise}
-      >
+      <StripeWrapper paymentSession={paymentSession} stripeKey={stripeKey} stripePromise={stripePromise}>
         {children}
       </StripeWrapper>
     )

@@ -1,17 +1,16 @@
-import { ForgotPasswordForm } from "@/components/molecules/ForgotPasswordForm/ForgotPasswordForm"
-import { Metadata } from "next"
+import { Metadata } from 'next';
+
+import { ForgotPasswordForm } from '@/components/molecules/ForgotPasswordForm/ForgotPasswordForm';
 
 export const metadata: Metadata = {
-  title: "Forgot password",
-  description: "Create a new password",
-  robots: { index: false, follow: false },
-}
+  title: 'Reset your password',
+  robots: { index: false, follow: false }
+};
 
 export default function ForgotPasswordPage() {
-
   return (
-    <main className="container">
+    <main className="wrap py-10 md:py-16">
       <ForgotPasswordForm />
     </main>
-  )
+  );
 }

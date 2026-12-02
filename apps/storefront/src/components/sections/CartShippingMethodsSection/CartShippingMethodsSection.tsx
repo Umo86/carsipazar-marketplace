@@ -1,32 +1,13 @@
 'use client';
 
-import { Fragment, useEffect, useState, useTransition, type FC } from 'react';
+import { useEffect, useMemo, useState, type FC } from 'react';
 
-import { Listbox, Transition } from '@headlessui/react';
-import { CheckCircleSolid, ChevronUpDown, Loader } from '@medusajs/icons';
 import type { HttpTypes } from '@medusajs/types';
-import { clx, Heading, Text } from '@medusajs/ui';
-import clsx from 'clsx';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { Button } from '@/components/atoms/Button/Button';
-import ErrorMessage from '@/components/molecules/ErrorMessage/ErrorMessage';
-import { removeShippingMethod, setShippingMethod } from '@/lib/data/cart';
+import { setShippingMethod } from '@/lib/data/cart';
 import { calculatePriceForShippingOption } from '@/lib/data/fulfillment';
 import { convertToLocale } from '@/lib/helpers/money';
-
-import { CartShippingMethodRow } from './CartShippingMethodRow';
-
-type ExtendedStoreProduct = HttpTypes.StoreProduct & {
-  seller?: {
-    id: string;
-    name: string;
-  };
-};
-
-type CartItem = {
-  product?: ExtendedStoreProduct;
-};
 
 export type StoreCardShippingMethod = HttpTypes.StoreCartShippingOption & {
   seller_id?: string;
@@ -38,317 +19,164 @@ export type StoreCardShippingMethod = HttpTypes.StoreCartShippingOption & {
   };
 };
 
+type Option = StoreCardShippingMethod & { rules?: any; price_type: string; id: string; amount?: number; type?: { label?: string; description?: string } };
+
 type ShippingProps = {
-  cart: Omit<HttpTypes.StoreCart, 'items'> & {
-    items?: CartItem[];
-  };
-  availableShippingMethods:
-    | (StoreCardShippingMethod &
-        {
-          rules: any;
-          seller_id: string;
-          price_type: string;
-          id: string;
-          amount?: number;
-        }[])
-    | null;
+  cart: any;
+  availableShippingMethods: Option[] | null;
 };
 
 const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShippingMethods }) => {
-  const [isLoadingPrices, setIsLoadingPrices] = useState(false);
-  const [calculatedPricesMap, setCalculatedPricesMap] = useState<Record<string, number>>({});
+  const [calculated, setCalculated] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPendingDeleteRow, startTransitionDeleteRow] = useTransition();
-
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-
   const isOpen = searchParams.get('step') === 'delivery';
+  const currency = cart.currency_code;
 
-  const _shippingMethods = availableShippingMethods?.filter(
-    sm => sm.rules?.find((rule: any) => rule.attribute === 'is_return')?.value !== 'true'
+  const options = useMemo(
+    () => (availableShippingMethods ?? []).filter(sm => sm.rules?.find((r: any) => r.attribute === 'is_return')?.value !== 'true'),
+    [availableShippingMethods]
   );
 
   useEffect(() => {
-    if (_shippingMethods?.length) {
-      const promises = _shippingMethods
-        .filter(sm => sm.price_type === 'calculated')
-        .map(sm => calculatePriceForShippingOption(sm.id, cart.id));
+    const calc = options.filter(o => o.price_type === 'calculated');
+    if (!calc.length) return;
+    Promise.allSettled(calc.map(o => calculatePriceForShippingOption(o.id, cart.id))).then(res => {
+      const map: Record<string, number> = {};
+      res.forEach(r => {
+        if (r.status === 'fulfilled' && r.value) map[r.value.id] = r.value.amount!;
+      });
+      setCalculated(map);
+    });
+  }, [options, cart.id]);
 
-      if (promises.length) {
-        Promise.allSettled(promises).then(res => {
-          const pricesMap: Record<string, number> = {};
-          res
-            .filter(r => r.status === 'fulfilled')
-            .forEach(p => (pricesMap[p.value?.id || ''] = p.value?.amount!));
+  const priceOf = (o: Option) => (o.price_type === 'flat' ? Number(o.amount) : calculated[o.id]);
 
-          setCalculatedPricesMap(pricesMap);
-          setIsLoadingPrices(false);
-        });
-      }
+  // Group by shop; each shop's options cheapest first.
+  const shops = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; options: Option[] }>();
+    for (const o of options) {
+      const price = priceOf(o);
+      if (price === undefined || isNaN(price)) continue;
+      const id = o.seller_id ?? 'x';
+      if (!map.has(id)) map.set(id, { id, name: o.seller_name ?? 'Shop', options: [] });
+      map.get(id)!.options.push(o);
     }
-  }, [availableShippingMethods, _shippingMethods, cart.id]);
+    for (const s of map.values()) s.options.sort((a, b) => priceOf(a) - priceOf(b));
+    return [...map.values()];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options, calculated]);
 
-  const handleSubmit = () => {
-    router.push(pathname + '?step=payment', { scroll: false });
+  const selectedFor = (shop: { options: Option[] }) => {
+    const ids = new Set(shop.options.map(o => o.id));
+    return (cart.shipping_methods ?? []).find((m: any) => m.shipping_option_id && ids.has(m.shipping_option_id));
   };
 
-  const handleSetShippingMethod = async (id: string | null) => {
-    if (!id) {
-      return;
-    }
+  const allChosen = shops.length > 0 && shops.every(s => !!selectedFor(s));
+  const hasAddress = !!cart.shipping_address?.address_1;
+  const chosenAny = (cart.shipping_methods?.length ?? 0) > 0;
 
+  const choose = async (optionId: string) => {
+    setError(null);
+    setBusy(optionId);
     try {
-      setError(null);
-      setIsLoadingPrices(true);
-      const res = await setShippingMethod({
-        cartId: cart.id,
-        shippingMethodId: id
-      });
-      if (!res.ok) {
-        return setError(res.error?.message);
-      }
-    } catch (error: any) {
-      setError(
-        error?.message?.replace('Error setting up the request: ', '') || 'An error occurred'
-      );
+      const res = await setShippingMethod({ cartId: cart.id, shippingMethodId: optionId });
+      if (!res.ok) setError((res.error as any)?.message || 'We could not set that delivery option.');
+    } catch (e: any) {
+      setError(e?.message?.replace('Error setting up the request: ', '') || 'We could not set that delivery option.');
     } finally {
-      setIsLoadingPrices(false);
+      setBusy(null);
       router.refresh();
     }
   };
 
-  const handleRemoveShippingMethod = (methodId: string) => {
-    startTransitionDeleteRow(async () => {
-      await removeShippingMethod(methodId);
-    });
-    router.refresh();
-  };
-
-  useEffect(() => {
-    setError(null);
-  }, [isOpen]);
-
-  const groupedBySellerId = _shippingMethods?.reduce((acc: any, method) => {
-    const sellerId = method.seller_id!;
-
-    if (!acc[sellerId]) {
-      acc[sellerId] = [];
-    }
-
-    const amount = Number(
-      method.price_type === 'flat' ? method.amount : calculatedPricesMap[method.id]
-    );
-
-    if (!isNaN(amount)) {
-      acc[sellerId]?.push(method);
-    }
-
-    return acc;
-  }, {});
-
-  const handleEdit = () => {
-    router.replace(pathname + '?step=delivery');
-  };
-  const isEditEnabled = !isOpen && !!cart?.shipping_methods?.length;
-
-  const filteredGroupedBySellerId = Object.keys(groupedBySellerId || {}).filter(
-    key => groupedBySellerId?.[key]?.[0]?.seller_name
-  );
-
-  // The shipping method a seller currently has selected in the cart, matched by
-  // the option ids that belong to that seller.
-  const getSelectedMethodForSeller = (key: string) => {
-    const optionIds = new Set<string>(
-      (groupedBySellerId?.[key] ?? []).map((o: any) => o.id)
-    );
-    return cart.shipping_methods?.find(
-      method =>
-        !!method.shipping_option_id && optionIds.has(method.shipping_option_id)
-    );
-  };
-
-  // Payment is only reachable once every seller in the cart has a method.
-  const allSellersHaveMethod =
-    filteredGroupedBySellerId.length > 0 &&
-    filteredGroupedBySellerId.every(key => !!getSelectedMethodForSeller(key));
-
-  // Map each selected method back to its seller name for the summary rows.
-  const sellerNameByOptionId = new Map<string, string | undefined>(
-    (_shippingMethods ?? []).map((option: any) => [option.id, option.seller_name])
-  );
+  const collapsedClass = isOpen ? '' : 'step-collapsed';
 
   return (
-    <div className="bg-ui-bg-interactive rounded-sm border p-4">
-      <div className="mb-6 flex flex-row items-center justify-between">
-        <Heading
-          level="h2"
-          className="text-3xl-regular flex flex-row items-baseline gap-x-2"
-        >
-          {!isOpen && (cart.shipping_methods?.length ?? 0) > 0 && <CheckCircleSolid />}
-          Delivery
-        </Heading>
-        {isEditEnabled && (
-          <Text>
-            <Button
-              onClick={handleEdit}
-              variant="tonal"
-            >
-              Edit
-            </Button>
-          </Text>
-        )}
+    <section className={`step ${collapsedClass}`} aria-labelledby="step-delivery" data-testid="checkout-step-delivery">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="step-delivery" className="step-title">
+          2. Delivery
+        </h2>
+        {!isOpen && chosenAny && hasAddress ? (
+          <button type="button" className="btn-link" onClick={() => router.replace(pathname + '?step=delivery')}>
+            Edit
+          </button>
+        ) : null}
       </div>
-      {isOpen ? (
-        <>
-          <div className="grid">
-            <div data-testid="delivery-options-container">
-              <div className="pb-8 pt-2 md:pt-0">
-                {filteredGroupedBySellerId.length === 0
-                  ? 'No shipping options available'
-                  : filteredGroupedBySellerId.map(key => {
-                      const selectedMethod = getSelectedMethodForSeller(key);
 
-                      return (
-                      <div
-                        key={key}
-                        className="mb-4"
-                      >
-                        <Heading
-                          level="h3"
-                          className="mb-2"
-                        >
-                          {groupedBySellerId[key][0].seller_name}
-                        </Heading>
-                        <Listbox
-                          value={selectedMethod?.shipping_option_id ?? null}
-                          onChange={value => {
-                            handleSetShippingMethod(value);
-                          }}
-                        >
-                          <div className="relative">
-                            <Listbox.Button
-                              className={clsx(
-                                'text-base-regular relative flex h-12 w-full cursor-default items-center justify-between rounded-lg border bg-component-secondary px-4 text-left focus:outline-none focus-visible:border-gray-300 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-300'
-                              )}
-                            >
-                              {({ open }) => (
-                                <>
-                                  <span className="block truncate">
-                                    {selectedMethod?.name ?? 'Choose delivery option'}
-                                  </span>
-                                  <ChevronUpDown
-                                    className={clx('transition-rotate duration-200', {
-                                      'rotate-180 transform': open
-                                    })}
-                                  />
-                                </>
-                              )}
-                            </Listbox.Button>
-                            <Transition
-                              as={Fragment}
-                              leave="transition ease-in duration-100"
-                              leaveFrom="opacity-100"
-                              leaveTo="opacity-0"
-                            >
-                              <Listbox.Options
-                                className="text-small-regular border-top-0 absolute z-20 max-h-60 w-full overflow-auto rounded-lg border bg-white focus:outline-none sm:text-sm"
-                                data-testid="shipping-address-options"
-                              >
-                                {groupedBySellerId[key].map((option: any) => (
-                                  <Listbox.Option
-                                    className="relative cursor-pointer select-none border-b py-4 pl-6 pr-10 hover:bg-gray-50"
-                                    value={option.id}
-                                    key={option.id}
-                                  >
-                                    {option.name}
-                                    {' - '}
-                                    {option.price_type === 'flat' ? (
-                                      convertToLocale({
-                                        amount: option.amount!,
-                                        currency_code: cart?.currency_code
-                                      })
-                                    ) : calculatedPricesMap[option.id] ? (
-                                      convertToLocale({
-                                        amount: calculatedPricesMap[option.id],
-                                        currency_code: cart?.currency_code
-                                      })
-                                    ) : isLoadingPrices ? (
-                                      <Loader />
-                                    ) : (
-                                      '-'
-                                    )}
-                                  </Listbox.Option>
-                                ))}
-                              </Listbox.Options>
-                            </Transition>
-                          </div>
-                        </Listbox>
-                      </div>
-                      );
-                    })}
-                {!!cart?.shipping_methods?.length && (
-                  <div className="flex flex-col">
-                    {cart.shipping_methods?.map(method => (
-                      <CartShippingMethodRow
-                        key={method.id}
-                        method={method}
-                        sellerName={
-                          method.shipping_option_id
-                            ? sellerNameByOptionId.get(method.shipping_option_id)
-                            : undefined
-                        }
-                        currency_code={cart.currency_code}
-                        onRemoveShippingMethod={handleRemoveShippingMethod}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          <div>
-            <ErrorMessage
-              error={error}
-              data-testid="delivery-option-error-message"
-            />
-            <Button
-              onClick={handleSubmit}
-              variant="tonal"
-              disabled={!allSellersHaveMethod || isPendingDeleteRow}
-              loading={isLoadingPrices}
-            >
-              Continue to payment
-            </Button>
-          </div>
-        </>
-      ) : (
-        <div>
-          <div className="text-small-regular">
-            {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
-              <div className="flex flex-col">
-                {cart.shipping_methods?.map(method => (
-                  <div
-                    key={method.id}
-                    className="mb-4 rounded-md border p-4"
-                  >
-                    <Text className="txt-medium-plus text-ui-fg-base mb-1">Method</Text>
-                    <Text className="txt-medium text-ui-fg-subtle">
-                      {method.name}{' '}
-                      {convertToLocale({
-                        amount: method.amount!,
-                        currency_code: cart?.currency_code
+      {isOpen ? (
+        <div className="mt-5" data-testid="delivery-options-container">
+          {shops.length === 0 ? (
+            <p className="text-soft">There are no delivery options for this address.</p>
+          ) : (
+            <div className="space-y-6">
+              {shops.map(shop => {
+                const sel = selectedFor(shop);
+                return (
+                  <fieldset key={shop.id} data-testid="delivery-shop">
+                    <legend className="heading-xs mb-2">Delivery from {shop.name}</legend>
+                    <div className="space-y-2">
+                      {shop.options.map(o => {
+                        const checked = sel?.shipping_option_id === o.id;
+                        return (
+                          <label
+                            key={o.id}
+                            className={`flex min-h-[44px] cursor-pointer items-center gap-3 border px-4 py-3 ${checked ? 'border-ink' : 'border-line-strong'}`}
+                          >
+                            <input
+                              type="radio"
+                              name={`delivery-${shop.id}`}
+                              checked={checked}
+                              disabled={busy !== null}
+                              onChange={() => choose(o.id)}
+                              className="h-4 w-4 accent-[#111]"
+                              data-testid="delivery-option"
+                            />
+                            <span className="flex-1">
+                              <span className="block">{o.name}</span>
+                              {o.type?.description ? <span className="block text-[13px] text-soft">{o.type.description}</span> : null}
+                            </span>
+                            <span className="price">{convertToLocale({ amount: priceOf(o), currency_code: currency })}</span>
+                          </label>
+                        );
                       })}
-                    </Text>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                    </div>
+                  </fieldset>
+                );
+              })}
+            </div>
+          )}
+          <div role="alert">{error ? <p className="alert-line alert-error mt-4" data-testid="delivery-option-error-message">{error}</p> : null}</div>
+          <button
+            type="button"
+            className="btn btn-primary mt-6"
+            disabled={!allChosen || busy !== null}
+            onClick={() => router.push(pathname + '?step=payment', { scroll: false })}
+            data-testid="continue-to-payment"
+          >
+            Continue to payment
+          </button>
         </div>
+      ) : chosenAny ? (
+        <ul className="mt-3 space-y-1 text-soft" data-testid="delivery-summary">
+          {shops.map(shop => {
+            const sel = selectedFor(shop);
+            if (!sel) return null;
+            return (
+              <li key={shop.id}>
+                <span className="text-ink">{shop.name}:</span> {sel.name}, {convertToLocale({ amount: sel.amount ?? 0, currency_code: currency })}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="step-hint mt-1">{hasAddress ? 'Choose a delivery option for each shop.' : 'Choose a delivery option for each shop once your address is saved.'}</p>
       )}
-    </div>
+    </section>
   );
 };
 

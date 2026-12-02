@@ -1,21 +1,20 @@
-import { z } from "zod"
+import { z } from 'zod';
+
+import { normalisePostcode, validPhone } from '@/lib/flow';
 
 export const addressSchema = z.object({
   addressId: z.string().optional(),
-  addressName: z.string().nonempty("Address name is required"),
-  firstName: z.string().nonempty("First name is required"),
-  lastName: z.string().nonempty("Last name is required"),
-  address: z.string().nonempty("Address is required"),
-  city: z.string().nonempty("City is required"),
-  countryCode: z.string().nonempty("Country is required"),
-  postalCode: z.string().nonempty("Postal code is required"),
+  addressName: z.string().trim().min(1, 'Give this address a name, for example Home'),
+  firstName: z.string().trim().min(1, 'Enter a first name'),
+  lastName: z.string().trim().min(1, 'Enter a last name'),
+  address: z.string().trim().min(1, 'Enter the address'),
+  city: z.string().trim().min(1, 'Enter the town or city'),
+  countryCode: z.string().min(1, 'Choose a country'),
+  postalCode: z.string().trim().min(1, 'Enter the postcode').refine(v => !!normalisePostcode(v), 'Enter a valid UK postcode, for example SW1A 1AA'),
   company: z.string().optional(),
   province: z.string().optional(),
-  phone: z
-    .string()
-    .nonempty("Phone number is required")
-    .regex(/^\+?[0-9\s\-()]+$/, "Invalid phone number format"),
-  metadata: z.record(z.string(), z.any()).optional(),
-})
+  phone: z.string().trim().min(1, 'Enter a phone number').refine(validPhone, 'Enter a phone number with 10 to 15 digits'),
+  metadata: z.record(z.string(), z.any()).optional()
+});
 
-export type AddressFormData = z.infer<typeof addressSchema>
+export type AddressFormData = z.infer<typeof addressSchema>;

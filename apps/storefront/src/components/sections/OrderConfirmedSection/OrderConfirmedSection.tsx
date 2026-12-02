@@ -1,44 +1,49 @@
-import OrderDetails from "@/components/organisms/OrderDefails/OrderDetails"
-import OrderShipping from "@/components/organisms/OrderDefails/OrderShipping"
-import OrderTotals from "@/components/organisms/OrderDefails/OrderTotals"
-import OrderItems from "@/components/organisms/OrderItems/OrderItems"
-import { HttpTypes } from "@medusajs/types"
-import { Heading, Text } from "@medusajs/ui"
+import Link from 'next/link';
 
-export const OrderConfirmedSection = ({
-  order,
-}: {
-  order: HttpTypes.StoreOrder
-}) => {
+import { OrderBreakdown } from '@/components/flow/OrderBreakdown';
+import type { OrderView } from '@/lib/data/order-view';
+import { EMAIL_ENABLED } from '@/lib/flow';
+
+export const OrderConfirmedSection = ({ order, locale }: { order: OrderView; locale: string }) => {
+  const numbers = order.shops.map(s => s.orderNo).filter(Boolean);
   return (
-    <div className="py-6">
-      <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full mx-auto">
-        <div
-          className="flex flex-col gap-4 max-w-4xl h-full bg-white w-full py-10"
-          data-testid="order-complete-container"
-        >
-          <div className="text-center w-full">
-            <Heading
-              level="h1"
-              className="flex flex-col gap-y-3 text-ui-fg-base text-3xl mb-4"
-            >
-              <span>Thank you!</span>
-              <span>Your order was placed successfully.</span>
-            </Heading>
-
-            <Text>
-              We have sent the order confirmation details to{" "}
-              <span
-                className="text-ui-fg-medium-plus font-semibold"
-                data-testid="order-email"
-              >
-                {order.email}
-              </span>
-              .
-            </Text>
-          </div>
-        </div>
+    <div className="mx-auto max-w-3xl" data-testid="order-complete-container">
+      <h1 className="heading-lg">Thank you, your order is placed</h1>
+      <p className="mt-3 text-soft">
+        {numbers.length ? `Order number${numbers.length > 1 ? 's' : ''} ${numbers.join(', ')}. ` : ''}
+        {EMAIL_ENABLED && order.email ? (
+          <>
+            We have sent the details to <span data-testid="order-email">{order.email}</span>.
+          </>
+        ) : order.fromAccount ? (
+          <>You can see this order any time in your account.</>
+        ) : (
+          <>Keep a note of your order number. It is shown here, and it is the only copy we show to guests.</>
+        )}
+      </p>
+      {order.address ? (
+        <section className="mt-8" aria-labelledby="deliver-to">
+          <h2 id="deliver-to" className="heading-sm">
+            Delivery address
+          </h2>
+          <p className="mt-2 text-soft" data-testid="order-address">
+            {order.address.name}, {order.address.lines}
+            {order.address.phone ? `, ${order.address.phone}` : ''}
+          </p>
+        </section>
+      ) : null}
+      <h2 className="heading-sm mb-4 mt-10">Your order</h2>
+      <OrderBreakdown order={order} locale={locale} />
+      <div className="mt-10 flex flex-wrap gap-3">
+        <Link href={`/${locale}`} className="btn btn-primary">
+          Continue shopping
+        </Link>
+        {order.fromAccount ? (
+          <Link href={`/${locale}/user/orders`} className="btn btn-secondary">
+            View your orders
+          </Link>
+        ) : null}
       </div>
     </div>
-  )
-}
+  );
+};

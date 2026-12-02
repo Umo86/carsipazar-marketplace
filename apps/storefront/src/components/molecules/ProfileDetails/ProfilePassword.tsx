@@ -1,67 +1,39 @@
-"use client"
+'use client';
 
-import { Button } from '@/components/atoms/Button/Button';
-import { Card } from "@/components/atoms/Card/Card"
-import { InfoIcon } from "@/icons"
-import { Divider, Heading } from "@medusajs/ui"
-import { useState } from "react"
-import { Modal } from "../Modal/Modal"
-import { HttpTypes } from "@medusajs/types"
-import { sendResetPasswordEmail } from "@/lib/data/customer"
+import { useState } from 'react';
 
-export const ProfilePassword = ({
-  user,
-}: {
-  user: HttpTypes.StoreCustomer
-}) => {
-  const [showForm, setShowForm] = useState(false)
+import { HttpTypes } from '@medusajs/types';
 
-  const handleSendResetPasswordEmail = async () => {
-    const res = await sendResetPasswordEmail(user.email)
-    if (res.success) {
-      setShowForm(false)
-    }
-  }
+import { sendResetPasswordEmail } from '@/lib/data/customer';
+import { EMAIL_ENABLED } from '@/lib/flow';
+
+export const ProfilePassword = ({ user }: { user: HttpTypes.StoreCustomer }) => {
+  const [state, setState] = useState<'idle' | 'sent' | 'failed'>('idle');
 
   return (
-    <>
-      <Card className="bg-secondary p-4 flex justify-between items-center mt-8">
-        <Heading level="h2" className="heading-sm ">
-          Password
-        </Heading>
-        <Button
-          variant="tonal"
-          className="flex items-center gap-2 font-semibold"
-          onClick={() => setShowForm(true)}
-        >
-          Change password
-        </Button>
-      </Card>
-      <Card className="p-0">
-        <div className="p-4">
-          <p className="label-md text-secondary">Current password</p>
-          <p className="label-lg text-primary">****************</p>
-        </div>
-        <Divider />
-        <div className="p-4">
-          <p className="label-md text-secondary flex items-center gap-4">
-            <InfoIcon size={18} className="text-secondary" />
-            Always remember to choose a unique password to protect your account.
-          </p>
-        </div>
-      </Card>
-      {showForm && (
-        <Modal heading="Change password" onClose={() => setShowForm(false)}>
-          <div className="flex p-4 justify-center">
-            <Button
-              className="py-3 px-6 !font-semibold"
-              onClick={handleSendResetPasswordEmail}
-            >
-              Send reset password email
-            </Button>
+    <section className="mt-12" aria-labelledby="password-heading">
+      <h2 id="password-heading" className="heading-sm">
+        Password
+      </h2>
+      {EMAIL_ENABLED ? (
+        <div className="mt-4">
+          <p className="text-soft">We will email you a link to choose a new password.</p>
+          <button
+            type="button"
+            className="btn btn-secondary mt-4"
+            onClick={async () => setState((await sendResetPasswordEmail(user.email)).success ? 'sent' : 'failed')}
+          >
+            Send me a reset link
+          </button>
+          <div role="status" className="mt-3 text-[14px]">
+            {state === 'sent' ? 'A reset link is on its way.' : state === 'failed' ? 'We could not send the link. Please try again.' : null}
           </div>
-        </Modal>
+        </div>
+      ) : (
+        <p className="alert-line mt-4" data-testid="password-change-off">
+          Password reset by email is not switched on yet.
+        </p>
       )}
-    </>
-  )
-}
+    </section>
+  );
+};

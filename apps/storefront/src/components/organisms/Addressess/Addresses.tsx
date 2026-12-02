@@ -1,184 +1,125 @@
-"use client"
-import { Button } from '@/components/atoms/Button/Button';
-import { Card } from '@/components/atoms/Card/Card';
-import { AddressForm } from '@/components/molecules/AddressForm/AddressForm';
-import { Modal } from '@/components/molecules/Modal/Modal';
-import { emptyDefaultAddressValues } from "@/components/molecules/AddressForm/AddressForm"
-import { AddressFormData } from "@/components/molecules/AddressForm/schema"
-import { deleteCustomerAddress } from "@/lib/data/customer"
-import { cn } from "@/lib/utils"
-import { HttpTypes } from "@medusajs/types"
-import { isEmpty } from "lodash"
-import { useState } from "react"
+'use client';
 
-export const Addresses = ({
-  user,
-  regions,
-}: {
-  user: HttpTypes.StoreCustomer
-  regions: HttpTypes.StoreRegion[]
-}) => {
-  const [showForm, setShowForm] = useState(false)
-  const [deleteAddress, setDeleteAddress] = useState<string | null>(null)
+import { useState } from 'react';
 
-  const [defaultValues, setDefaultValues] = useState<AddressFormData | null>(
-    null
-  )
+import { HttpTypes } from '@medusajs/types';
+import { useRouter } from 'next/navigation';
 
-  const countries = regions.flatMap((region) => region.countries)
+import { AddressForm, emptyDefaultAddressValues } from '@/components/molecules/AddressForm/AddressForm';
+import { AddressFormData } from '@/components/molecules/AddressForm/schema';
+import { deleteCustomerAddress } from '@/lib/data/customer';
 
-  const handleEdit = (addressId: string) => {
-    const address = user.addresses.find((address) => address.id === addressId)
-    if (address) {
-      setDefaultValues({
-        addressId: addressId,
-        addressName: address.address_name || "",
-        firstName: address.first_name || "",
-        lastName: address.last_name || "",
-        address: address.address_1 || "",
-        city: address.city || "",
-        countryCode: address.country_code || "",
-        postalCode: address.postal_code || "",
-        company: address.company || "",
-        province: address.province || "",
-        phone: address.phone || user.phone || "",
-      })
-      setShowForm(true)
-    }
-  }
+export const Addresses = ({ user, regions }: { user: HttpTypes.StoreCustomer; regions: HttpTypes.StoreRegion[] }) => {
+  const [formOpen, setFormOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [values, setValues] = useState<AddressFormData | null>(null);
+  const router = useRouter();
+  const countries = regions.flatMap(r => r.countries);
+  const addresses = user.addresses ?? [];
 
-  const handleDelete = async (addressId: string) => {
-    await deleteCustomerAddress(addressId)
-    setDeleteAddress(null)
-  }
-
-  const handleAdd = () => {
-    setDefaultValues(emptyDefaultAddressValues)
-    setDeleteAddress(null)
-    setShowForm(true)
-  }
+  const edit = (id: string) => {
+    const a = addresses.find(x => x.id === id);
+    if (!a) return;
+    setValues({
+      addressId: id,
+      addressName: a.address_name || '',
+      firstName: a.first_name || '',
+      lastName: a.last_name || '',
+      address: a.address_1 || '',
+      city: a.city || '',
+      countryCode: a.country_code || 'gb',
+      postalCode: a.postal_code || '',
+      company: a.company || '',
+      province: a.province || '',
+      phone: a.phone || user.phone || ''
+    });
+    setFormOpen(true);
+  };
+  const add = () => {
+    setValues(emptyDefaultAddressValues);
+    setConfirmDelete(null);
+    setFormOpen(true);
+  };
+  const remove = async (id: string) => {
+    await deleteCustomerAddress(id);
+    setConfirmDelete(null);
+    router.refresh();
+  };
 
   return (
-    <>
-      <div
-        className={cn(
-          "md:col-span-3",
-          isEmpty(user.addresses) ? "space-y-8" : "space-y-4"
-        )}
-        data-testid="addresses-container"
-      >
-        <h1 className="heading-md " data-testid="addresses-heading">Addresses</h1>
-        {isEmpty(user.addresses) ? (
-          <div className="text-center" data-testid="addresses-empty-state">
-            <h3 className="heading-lg text-primary " data-testid="addresses-empty-heading">
-              No saved shipping addresses
-            </h3>
-            <p className="text-lg text-secondary mt-2" data-testid="addresses-empty-description">
-              You currently have no saved shipping addresses. <br />
-              Add an address to make your checkout process quicker and easier.
-            </p>
-            <Button onClick={handleAdd} className="mt-4" data-testid="addresses-add-button">
-              Add address
-            </Button>
-          </div>
-        ) : (
-          <>
-            <div data-testid="addresses-list">
-              {user.addresses.map((address) => (
-                <Card
-                  className="px-4 flex justify-between items-start gap-4 max-w-2xl"
-                  key={address.id}
-                  data-testid={`address-card-${address.id}`}
-                >
-                  <div className="flex flex-col ">
-                    <h4 className="label-md text-primary" data-testid={`address-${address.id}-name`}>
-                      {address.address_name}
-                    </h4>
-                    <p className="label-md text-secondary" data-testid={`address-${address.id}-full-name`}>
-                      {`${address.first_name} ${address.last_name}`}
-                    </p>
-                    {address.company && (
-                      <p className="label-md text-secondary" data-testid={`address-${address.id}-company`}>{address.company}</p>
-                    )}
-                    <p className="label-md text-secondary" data-testid={`address-${address.id}-full-address`}>
-                      {`${address.address_1}, ${address.postal_code} ${
-                        address.city
-                      }${address.province ? `, ${address.province}` : ""}${`, ${
-                        countries.find(
-                          (country) =>
-                            country && country.iso_2 === address.country_code
-                        )?.display_name || address.country_code?.toUpperCase()
-                      }`}`}
-                    </p>
-                    <p className="label-md text-secondary" data-testid={`address-${address.id}-contact`}>
-                      {`${user.email}, ${address.phone || user.phone}`}
-                    </p>
-                  </div>
-                  <div className="flex gap-2 sm:gap-4 flex-col-reverse sm:flex-row">
-                    <Button
-                      variant="tonal"
-                      className="text-negative"
-                      onClick={() => setDeleteAddress(address.id)}
-                      data-testid={`address-delete-button-${address.id}`}
-                    >
-                      Delete
-                    </Button>
-                    <Button
-                      variant="tonal"
-                      onClick={() => handleEdit(address.id)}
-                      data-testid={`address-edit-button-${address.id}`}
-                    >
-                      Edit
-                    </Button>
-                  </div>
-                </Card>
-              ))}
-            </div>
-            {user.addresses.length < 6 && (
-              <Button onClick={handleAdd} data-testid="addresses-add-button">Add address</Button>
-            )}
-          </>
-        )}
+    <div data-testid="addresses-container">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="heading-lg" data-testid="addresses-heading">
+          Addresses
+        </h1>
+        {addresses.length > 0 && addresses.length < 6 && !formOpen ? (
+          <button type="button" className="btn btn-secondary" onClick={add} data-testid="addresses-add-button">
+            Add address
+          </button>
+        ) : null}
       </div>
-      {showForm && (
-        <Modal
-          heading={
-            defaultValues?.addressId
-              ? `Edit address: ${defaultValues.addressName}`
-              : "Add address"
-          }
-          onClose={() => setShowForm(false)}
-        >
-          <AddressForm
-            regions={regions}
-            handleClose={() => setShowForm(false)}
-            defaultValues={defaultValues || emptyDefaultAddressValues}
-          />
-        </Modal>
+
+      {formOpen ? (
+        <section className="mt-8 max-w-[560px]" aria-labelledby="addr-form-title">
+          <h2 id="addr-form-title" className="heading-sm mb-4">
+            {values?.addressId ? `Edit ${values.addressName || 'address'}` : 'New address'}
+          </h2>
+          <AddressForm regions={regions} defaultValues={values || emptyDefaultAddressValues} handleClose={() => setFormOpen(false)} />
+        </section>
+      ) : addresses.length === 0 ? (
+        <div className="mt-8" data-testid="addresses-empty-state">
+          <p className="heading-sm" data-testid="addresses-empty-heading">
+            No saved addresses yet.
+          </p>
+          <p className="mt-2 text-soft" data-testid="addresses-empty-description">
+            Save an address to fill in your details faster at checkout.
+          </p>
+          <button type="button" className="btn btn-primary mt-6" onClick={add} data-testid="addresses-add-button">
+            Add address
+          </button>
+        </div>
+      ) : (
+        <ul className="mt-8 divide-y divide-line border-y border-line" data-testid="addresses-list">
+          {addresses.map(a => (
+            <li key={a.id} className="flex flex-wrap items-start justify-between gap-4 py-5" data-testid={`address-card-${a.id}`}>
+              <div>
+                <p className="heading-xs">{a.address_name}</p>
+                <p className="text-soft">
+                  {a.first_name} {a.last_name}
+                  {a.company ? `, ${a.company}` : ''}
+                </p>
+                <p className="text-soft">
+                  {a.address_1}, {a.city}
+                  {a.province ? `, ${a.province}` : ''}, {a.postal_code}, {countries.find(c => c?.iso_2 === a.country_code)?.display_name || a.country_code?.toUpperCase()}
+                </p>
+                <p className="text-soft">{a.phone || user.phone}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                {confirmDelete === a.id ? (
+                  <>
+                    <span className="text-[14px]">Delete this address?</span>
+                    <button type="button" className="btn btn-primary" onClick={() => remove(a.id)} data-testid="address-delete-confirm-button">
+                      Delete
+                    </button>
+                    <button type="button" className="btn btn-secondary" onClick={() => setConfirmDelete(null)}>
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn-secondary" onClick={() => edit(a.id)} data-testid={`address-edit-button-${a.id}`}>
+                      Edit
+                    </button>
+                    <button type="button" className="btn btn-secondary" onClick={() => setConfirmDelete(a.id)} data-testid={`address-delete-button-${a.id}`}>
+                      Delete
+                    </button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
-      {deleteAddress && (
-        <Modal
-          heading="Confirm your action"
-          onClose={() => setDeleteAddress(null)}
-          data-testid="address-delete-modal"
-        >
-          <div className="px-4 flex flex-col gap-4">
-            <p>Are you sure you want to delete this address?</p>
-            <div className="flex justify-end gap-4">
-              <Button variant="tonal" onClick={() => setDeleteAddress(null)} data-testid="address-delete-cancel-button">
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => handleDelete(deleteAddress)}
-                data-testid="address-delete-confirm-button"
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </>
-  )
-}
+    </div>
+  );
+};

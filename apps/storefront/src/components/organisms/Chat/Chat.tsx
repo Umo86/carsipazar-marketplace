@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { HttpTypes } from '@medusajs/types';
 
 import { Button } from '@/components/atoms/Button/Button';
-import { ChatBox } from '@/components/cells/ChatBox/ChatBox';
+import dynamic from 'next/dynamic';
+
+const ChatBox = dynamic(() => import('@/components/cells/ChatBox/ChatBox').then(m => m.ChatBox), { ssr: false });
 import { Modal } from '@/components/molecules/Modal/Modal';
 import { MessageIcon } from '@/icons';
 import { SellerDTO } from '@mercurjs/types';

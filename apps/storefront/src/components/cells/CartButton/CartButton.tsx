@@ -14,22 +14,24 @@ export const CartButton = () => {
     <button
       type="button"
       onClick={openDrawer}
-      className="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 px-2.5"
+      className="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-3 px-2.5"
       aria-label={count > 0 ? `Open bag, ${count} ${count === 1 ? "item" : "items"}` : "Open bag"}
+      aria-haspopup="dialog"
       data-testid="header-cart-button"
     >
       <span className="relative flex">
         <CartIcon size={22} />
         {count > 0 && (
           <span
-            className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center bg-ink px-1 text-[12px] font-medium leading-none text-paper"
+            className="absolute -right-2.5 -top-2.5 flex h-[18px] min-w-[18px] items-center justify-center bg-ink px-1 text-[12px] font-medium leading-none text-paper"
             data-testid="header-cart-count"
+            aria-hidden="true"
           >
             {count}
           </span>
         )}
       </span>
-      <span className="hidden text-[14px] font-medium lg:inline">Bag</span>
+      <span className="hidden pl-1.5 text-[14px] font-medium lg:inline">Bag</span>
     </button>
   )
 }

@@ -1,21 +1,10 @@
 "use client"
 
-import { Badge } from '@/components/atoms/Badge/Badge';
-import { MessageIcon } from "@/icons"
-import LocalizedClientLink from "../LocalizedLink/LocalizedLink"
-import { useUnreads } from "@talkjs/react"
+import dynamic from "next/dynamic"
 
-export const MessageButton = () => {
-  const unreads = useUnreads()
+import { CHAT_ENABLED } from "@/lib/flow"
 
-  return (
-    <LocalizedClientLink href="/user/messages" className="relative">
-      <MessageIcon size={20} />
-      {Boolean(unreads?.length) && (
-        <Badge className="absolute -top-2 -right-2 w-4 h-4 p-0">
-          {unreads?.length}
-        </Badge>
-      )}
-    </LocalizedClientLink>
-  )
-}
+const MessageButtonInner = dynamic(() => import("./MessageButtonInner"), { ssr: false })
+
+/** Shows the message link only when chat is switched on. The chat code is loaded only then. */
+export const MessageButton = () => (CHAT_ENABLED ? <MessageButtonInner /> : null)

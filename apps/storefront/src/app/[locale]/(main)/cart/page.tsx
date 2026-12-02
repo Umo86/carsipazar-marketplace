@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function CartPage({}) {
   return (
-    <main className='wrap grid grid-cols-12 py-6 md:py-10'>
+    <main className='wrap grid grid-cols-12 py-8 md:py-12'>
       <h1 className='col-span-12 heading-lg mb-6' data-testid='cart-title'>Your bag</h1>
-      <Suspense fallback={<>Loading...</>}>
+      <Suspense fallback={<p className="col-span-12 text-soft" role="status">Loading your bag</p>}>
         <Cart />
       </Suspense>
     </main>

@@ -21,12 +21,12 @@ export const LogoutButton: React.FC<LogoutButtonProps> = ({
     <button
       onClick={handleLogout}
       className={cn(
-        !unstyled && "label-md uppercase px-4 py-3 my-3 md:my-0",
+        !unstyled && "text-[15px] px-4 py-3 text-left",
         className
       )}
       data-testid={dataTestId}
     >
-      {children || "Logout"}
+      {children || "Log out"}
     </button>
   )
 }

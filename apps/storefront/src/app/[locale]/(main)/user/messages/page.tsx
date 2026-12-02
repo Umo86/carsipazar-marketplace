@@ -1,31 +1,43 @@
-import { Suspense } from "react"
-import { RouteFallback } from "@/components/molecules/RouteFallback/RouteFallback"
-import { LoginForm } from "@/components/molecules/LoginForm/LoginForm"
-import { UserNavigation } from "@/components/molecules/UserNavigation/UserNavigation"
-import { UserMessagesSection } from "@/components/sections/UserMessagesSection/UserMessagesSection"
-import { retrieveCustomer } from "@/lib/data/customer"
+import { Suspense } from 'react';
+
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+
+import { AccountShell } from '@/components/flow/AccountShell';
+import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallback';
+import { CustomerTalkJsProvider } from '@/components/providers/TalkJs/CustomerTalkJsProvider';
+import { UserMessagesSection } from '@/components/sections/UserMessagesSection/UserMessagesSection';
+import { retrieveCustomer } from '@/lib/data/customer';
+import { CHAT_ENABLED } from '@/lib/flow';
+
+export const metadata: Metadata = { title: 'Messages', robots: { index: false, follow: false } };
 
 export default function MessagesPage() {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <MessagesPageContent />
+      <Content />
     </Suspense>
-  )
+  );
 }
 
-async function MessagesPageContent() {
-  const user = await retrieveCustomer()
-
-  if (!user) return <LoginForm />
+async function Content() {
+  const user = await retrieveCustomer();
+  if (!user) redirect('/login?sessionRequired=true&next=%2Fuser%2Fmessages');
 
   return (
-    <main className="container">
-      <div className="grid grid-cols-1 md:grid-cols-4 mt-6 gap-5 md:gap-8">
-        <UserNavigation />
-        <div className="md:col-span-3 space-y-8">
-          <UserMessagesSection />
+    <AccountShell testId="messages-page">
+      <h1 className="heading-lg">Messages</h1>
+      {CHAT_ENABLED ? (
+        <div className="mt-6">
+          <CustomerTalkJsProvider>
+            <UserMessagesSection />
+          </CustomerTalkJsProvider>
         </div>
-      </div>
-    </main>
-  )
+      ) : (
+        <p className="alert-line mt-6" data-testid="messaging-off">
+          Messaging is not switched on yet. For now, please use the contact page to reach us.
+        </p>
+      )}
+    </AccountShell>
+  );
 }
