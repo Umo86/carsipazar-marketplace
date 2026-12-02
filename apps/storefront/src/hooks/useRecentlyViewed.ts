@@ -6,13 +6,12 @@ const KEY = 'carsipazar.recentlyViewed';
 const EVENT = 'carsipazar:recently-viewed';
 const MAX = 12;
 
-/** The few fields a product card needs, saved in the shopper's own browser (localStorage). */
+/** What identifies a product plus its title and picture, saved in the shopper's own browser (localStorage). No prices. */
 export type RecentProduct = {
   id: string;
   handle: string;
   title: string;
   thumbnail?: string | null;
-  variants?: { id: string; calculated_price?: unknown }[];
 };
 
 const EMPTY: RecentProduct[] = [];
@@ -30,7 +29,10 @@ function read(): RecentProduct[] {
   cachedRaw = raw;
   try {
     const parsed = raw ? JSON.parse(raw) : [];
-    cachedValue = Array.isArray(parsed) && parsed.length ? (parsed as RecentProduct[]) : EMPTY;
+    cachedValue =
+      Array.isArray(parsed) && parsed.length
+        ? (parsed as RecentProduct[]).map((p) => ({ id: p.id, handle: p.handle, title: p.title, thumbnail: p.thumbnail }))
+        : EMPTY;
   } catch {
     cachedValue = EMPTY;
   }

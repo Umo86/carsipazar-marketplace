@@ -14,6 +14,8 @@ type PictureProps = {
   /** "cover" crops to fill the box (default), "contain" shows the whole picture. */
   fit?: 'cover' | 'contain';
   priority?: boolean;
+  /** Load at once without the high-priority preload that `priority` adds (for pictures just below the first screen). */
+  eager?: boolean;
   className?: string;
   imgClassName?: string;
   /** CSS object-position, e.g. "50% 30%". */
@@ -33,6 +35,7 @@ export function Picture({
   ratio = '1 / 1',
   fit = 'cover',
   priority = false,
+  eager = false,
   className,
   imgClassName,
   position,
@@ -51,6 +54,7 @@ export function Picture({
           fill
           sizes={sizes}
           priority={priority}
+          loading={eager && !priority ? 'eager' : undefined}
           style={position ? { objectPosition: position } : undefined}
           className={cn(fit === 'cover' ? 'object-cover' : 'object-contain', imgClassName)}
         />

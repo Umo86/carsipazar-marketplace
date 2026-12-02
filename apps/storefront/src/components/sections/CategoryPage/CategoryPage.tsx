@@ -15,6 +15,7 @@ import {
   subtreeIds,
   type TreeCategory
 } from '@/lib/data/category-tree';
+import { HIDE_EMPTY, getCategoryStats, type CategoryStats } from '@/lib/data/category-counts';
 import { getNewest } from '@/lib/data/listing';
 import { getBaseUrl } from '@/lib/helpers/base-url';
 import { Suspense } from 'react';
@@ -23,12 +24,72 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const catPath = (c: TreeCategory) => `/categories/${c.handle}`;
 
+const POSSESSIVE: Record<string, string> = { women: "Women's", men: "Men's", boys: "Boys'", girls: "Girls'", baby: 'Baby' };
+const upFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** One plain sentence for a department banner, built from its group names (a description in the database wins). */
+const departmentIntro = (dept: TreeCategory, groups: TreeCategory[]) => {
+  if (dept.description) return dept.description;
+  const names = groups
+    .filter((g) => !/^shop by|^gifts by/i.test(g.name))
+    .slice(0, 3)
+    .map((g) => g.name.toLowerCase().replace(/ and /g, ' & '));
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || dept.name.toLowerCase();
+  const poss = POSSESSIVE[dept.name.toLowerCase()];
+  return `${poss ? `${poss} ${list}` : upFirst(list)} from independent shops, in one bag.`;
+};
+
+/** Where to go from a category with nothing in it. */
+const EmptyCategory = ({
+  tree,
+  category,
+  stats,
+  locale
+}: {
+  tree: TreeCategory[];
+  category: TreeCategory;
+  stats: CategoryStats;
+  locale: string;
+}) => {
+  const trail = pathTo(tree, category);
+  const parent = trail.length > 1 ? trail[trail.length - 2] : null;
+  const dept = trail[0];
+  const siblings = parent
+    ? childrenOf(tree, parent.id)
+        .filter((c) => c.id !== category.id && (stats.counts[c.id] ?? 0) > 0)
+        .slice(0, 8)
+    : [];
+  const links: { label: string; href: string; primary?: boolean }[] = [];
+  if (parent) links.push({ label: `See all ${parent.name}`, href: catPath(parent), primary: true });
+  if (dept && parent && dept.id !== parent.id) links.push({ label: dept.name, href: catPath(dept) });
+  for (const sib of siblings) links.push({ label: sib.name, href: catPath(sib) });
+  links.push({ label: 'Browse the sale', href: '/sale' });
+  return (
+    <div className="mx-auto mt-2 max-w-xl" data-testid="empty-links">
+      <p className="text-soft">No shop has listed anything in {category.name.toLowerCase()} yet. These might help.</p>
+      <ul className="mt-6 flex flex-wrap justify-center gap-2">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link
+              href={`/${locale}${l.href}`}
+              className={`btn ${l.primary ? 'btn-primary' : 'btn-secondary'}`}
+            >
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const jsonLd = (id: string, data: unknown) => (
   <script id={id} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
 );
 
 /** Category links shown in the filter rail: ancestors, the category itself, then what is below it (or its siblings). */
-const buildBranch = (tree: TreeCategory[], category: TreeCategory): BranchLink[] => {
+const buildBranch = (tree: TreeCategory[], category: TreeCategory, stats: CategoryStats): BranchLink[] => {
+  const visible = (c: TreeCategory) => !HIDE_EMPTY || (stats.counts[c.id] ?? 0) > 0;
   const trail = pathTo(tree, category);
   const links: BranchLink[] = trail.map((c, i) => ({
     label: c.id === category.id && i === 0 ? `All ${c.name}` : c.name,
@@ -38,13 +99,13 @@ const buildBranch = (tree: TreeCategory[], category: TreeCategory): BranchLink[]
   }));
   const kids = childrenOf(tree, category.id);
   if (kids.length) {
-    for (const k of kids) links.push({ label: k.name, path: catPath(k), indent: trail.length });
+    for (const k of kids.filter(visible)) links.push({ label: k.name, path: catPath(k), indent: trail.length });
   } else if (category.parent_category_id) {
     // Leaf: replace its own row with its siblings so the shopper can move sideways.
     const parent = tree.find((c) => c.id === category.parent_category_id);
     if (parent) {
       links.pop();
-      for (const s of childrenOf(tree, parent.id)) {
+      for (const s of childrenOf(tree, parent.id).filter((x) => x.id === category.id || visible(x))) {
         links.push({ label: s.name, path: catPath(s), current: s.id === category.id, indent: trail.length - 1 });
       }
     }
@@ -61,9 +122,11 @@ export async function CategoryPageContent({
   locale: string;
   searchParams: SearchParams;
 }) {
-  const tree = await getCategoryTree();
+  const [tree, stats] = await Promise.all([getCategoryTree(), getCategoryStats()]);
   const category = findCategory(tree, handle);
   if (!category) notFound();
+  const total = stats.counts[category.id] ?? 0;
+  const visible = (c: TreeCategory) => !HIDE_EMPTY || (stats.counts[c.id] ?? 0) > 0;
 
   const ids = subtreeIds(tree, category);
   const trail = pathTo(tree, category);
@@ -85,8 +148,10 @@ export async function CategoryPageContent({
 
   if (isDepartment(tree, category)) {
     const groups = childrenOf(tree, category.id);
+    const tileGroups = groups.filter((g) => (stats.counts[g.id] ?? 0) > 0);
     const banner = metaString(category, 'banner');
-    const newest = await getNewest({ countryCode: locale, categoryIds: ids }, 12);
+    // A "New in" row only makes sense when the grid below holds more than the row would show.
+    const newest = total >= 13 ? await getNewest({ countryCode: locale, categoryIds: ids }, 12) : null;
     return (
       <>
         {breadcrumbLd}
@@ -104,25 +169,22 @@ export async function CategoryPageContent({
                 <CountedTitle scope={{ countryCode: locale, categoryIds: ids }} searchParams={searchParams} title={category.name} className="display-sm" />
               </Suspense>
               <p className="mt-2 max-w-xl text-[17px] leading-[24px] text-soft">
-                {category.description || `Everything in ${category.name.toLowerCase()} from independent shops, in one basket.`}
+                {departmentIntro(category, groups)}
               </p>
             </div>
           </div>
 
           <div className="wrap">
-            {groups.length ? (
+            {tileGroups.length ? (
               <section aria-label={`Shop ${category.name} by type`} className="pb-8" data-testid="department-tiles">
-                <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
-                  {groups.map((group) => {
-                    const image = metaString(group, 'image');
+                <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] max-md:[&>li:last-child:nth-child(odd)]:col-span-2">
+                  {tileGroups.map((group) => {
+                    // A group with no picture of its own shows the newest product in it.
+                    const image = metaString(group, 'image') ?? stats.thumbs[group.id] ?? null;
                     return (
                       <li key={group.id}>
                         <Link href={`/${locale}${catPath(group)}`} className="group block" data-testid="department-tile">
-                          {image ? (
-                            <Picture src={image} alt="" ratio="4 / 5" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 46vw" />
-                          ) : (
-                            <div className="flex aspect-[4/5] w-full items-end bg-mist p-4" aria-hidden="true" />
-                          )}
+                          <Picture src={image} alt="" ratio="4 / 5" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 46vw" />
                           <span className="mt-3 block text-[15px] font-medium group-hover:underline underline-offset-4">{group.name}</span>
                         </Link>
                       </li>
@@ -132,7 +194,7 @@ export async function CategoryPageContent({
               </section>
             ) : null}
 
-            <ProductRail title={`New in ${category.name}`} products={newest.products} shops={newest.shops} />
+            {newest ? <ProductRail title={`New in ${category.name}`} products={newest.products} shops={newest.shops} /> : null}
 
             <section aria-labelledby="all-products" className="pt-8 pb-16">
               <h2 id="all-products" className="heading-md mb-5">
@@ -144,7 +206,9 @@ export async function CategoryPageContent({
                   searchParams={searchParams}
                   locale={locale}
                   path={catPath(category)}
-                  branch={buildBranch(tree, category)}
+                  branch={buildBranch(tree, category, stats)}
+                  railDesktopOnly
+                  emptyContent={<EmptyCategory tree={tree} category={category} stats={stats} locale={locale} />}
                 />
               </Suspense>
             </section>
@@ -154,7 +218,7 @@ export async function CategoryPageContent({
     );
   }
 
-  const kids = childrenOf(tree, category.id);
+  const kids = childrenOf(tree, category.id).filter(visible);
   return (
     <div className="wrap py-6 md:py-8" data-testid="category-page">
       {breadcrumbLd}
@@ -171,7 +235,9 @@ export async function CategoryPageContent({
           searchParams={searchParams}
           locale={locale}
           path={catPath(category)}
-          branch={buildBranch(tree, category)}
+          branch={buildBranch(tree, category, stats)}
+          railDesktopOnly
+          emptyContent={<EmptyCategory tree={tree} category={category} stats={stats} locale={locale} />}
         />
       </Suspense>
     </div>

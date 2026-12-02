@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function SalePage({ params, searchParams }: PageProps<'/[locale]/sale'>) {
   return (
-    <main className="wrap py-6 md:py-8">
+    <main id="main-content" className="wrap py-6 md:py-8">
       <Suspense fallback={<ListingFallback />}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>

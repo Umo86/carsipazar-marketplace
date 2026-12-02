@@ -11,7 +11,8 @@ import { SITE_NAME } from "@/lib/site"
 
 export const generateProductMetadata = async (
   product: HttpTypes.StoreProduct,
-  locale: string
+  locale: string,
+  shop?: string
 ): Promise<Metadata> => {
   const headersList = await headers()
   const host = headersList.get("host")
@@ -33,8 +34,8 @@ export const generateProductMetadata = async (
   })
 
   return {
-    title: product?.title,
-    description: `${product?.title} - ${SITE_NAME}`,
+    title: shop ? `${product?.title} | ${shop}` : product?.title,
+    description: `${product?.title}${shop ? ` from ${shop}` : ''} - ${SITE_NAME}`,
     robots: "index, follow",
     metadataBase: new URL(baseUrl),
     alternates: {

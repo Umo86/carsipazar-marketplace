@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 import { sdk } from '@/lib/client';
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
+import { categoryDisplayName } from '@/lib/helpers/display-name';
 
 interface CategoriesProps {
   query?: Record<string, unknown>;
@@ -99,6 +100,10 @@ export type NavNode = {
   image: string | null;
   /** Wide banner URL (departments: metadata.banner). */
   banner: string | null;
+  /** Products in this category and everything below it (filled by getNavTreeWithCounts). */
+  count?: number;
+  /** Thumbnail of the newest product below it, used when the category has no picture of its own. */
+  thumb?: string | null;
   children: NavNode[];
 };
 
@@ -141,7 +146,7 @@ export const getNavTree = async (): Promise<NavNode[]> => {
     nodes.set(c.id, {
       id: c.id,
       handle: c.handle,
-      name: c.name,
+      name: categoryDisplayName(c.name),
       rank: c.rank ?? 0,
       image: asUrl(c.metadata?.image),
       banner: asUrl(c.metadata?.banner),

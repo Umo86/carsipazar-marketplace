@@ -56,7 +56,10 @@ export function ListingShell({
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        openerRef.current?.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => {

@@ -34,20 +34,20 @@ export const TextPage = ({
   sections: TextSection[];
   crumb?: { label: string; path: string };
 }) => (
-  <main className="wrap py-6 md:py-10 print:py-0" data-testid="text-page">
+  <main id="main-content" className="wrap py-6 md:py-10 print:py-0" data-testid="text-page">
     <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-soft print:hidden">
       <ol className="flex flex-wrap gap-x-2">
-        <li>
-          <Link href={`/${locale}`} className="hover:underline underline-offset-4">Home</Link>
+        <li className="flex items-center gap-2">
+          <Link href={`/${locale}`} className="inline-flex min-h-[28px] items-center hover:underline underline-offset-4">Home</Link>
+          <span aria-hidden="true">/</span>
         </li>
         {crumb ? (
-          <li className="flex gap-2">
+          <li className="flex items-center gap-2">
+            <Link href={`/${locale}${crumb.path}`} className="inline-flex min-h-[28px] items-center hover:underline underline-offset-4">{crumb.label}</Link>
             <span aria-hidden="true">/</span>
-            <Link href={`/${locale}${crumb.path}`} className="hover:underline underline-offset-4">{crumb.label}</Link>
           </li>
         ) : null}
-        <li className="flex gap-2">
-          <span aria-hidden="true">/</span>
+        <li className="flex min-h-[28px] items-center">
           <span aria-current="page" className="text-ink">{title}</span>
         </li>
       </ol>

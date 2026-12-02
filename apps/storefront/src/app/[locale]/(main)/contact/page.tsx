@@ -17,12 +17,15 @@ export default async function Page({ params }: PageProps<'/[locale]/contact'>) {
           id: 'us',
           title: 'CarsiPazar',
           body: (
-            <ul>
+            <>
+              <p>We do not have a support email address yet. If your question is about an order, open the order in your account.</p>
+              <ul>
               <li>Email: <Biz field="contactEmail" /></li>
               <li>Business: <Biz field="legalName" /></li>
               <li>Address: <Biz field="registeredAddress" /></li>
               <li>Company number: <Biz field="companyNumber" /></li>
-            </ul>
+              </ul>
+            </>
           )
         },
         {

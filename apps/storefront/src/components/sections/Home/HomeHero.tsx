@@ -8,31 +8,50 @@ import imageLoader from '@/lib/image-loader';
 
 /**
  * Full-bleed hero (16:7 desktop, 4:5 mobile). The poster is a normal `poster` attribute
- * (preloaded by the page), the video is only attached on screens 768px or wider and when the
- * visitor has not asked for reduced motion. It is muted, loops, plays inline and has a pause button.
+ * (preloaded by the page); the video file is attached after the page has loaded, on screens 768px or wider,
+ * and not at all for visitors who asked for reduced motion until they press play. It is muted, loops, plays inline and has a pause button.
  */
 export function HomeHero({ hero, href }: { hero: HomeContent['hero']; href: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [canPlay, setCanPlay] = useState(false);
+  const [mode, setMode] = useState<'none' | 'auto' | 'manual'>('none');
   const poster = imageLoader({ src: hero.poster.src, width: 1600 });
 
+  // The file is attached only after the page has painted, only on screens 768px or wider, and never
+  // for visitors who asked for reduced motion (they can still press play).
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     const wide = window.matchMedia('(min-width: 768px)').matches;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setCanPlay(true);
     if (!wide) return;
-    video.src = hero.videoSrc;
-    if (reduce) return;
-    video.play().catch(() => setPlaying(false));
+    if (reduce) {
+      setMode('manual');
+      return;
+    }
+    setMode('auto');
+    let cancelled = false;
+    const attach = () => {
+      if (cancelled || video.src) return;
+      video.src = hero.videoSrc;
+      video.play().catch(() => setPlaying(false));
+    };
+    const start = () => {
+      if ('requestIdleCallback' in window) (window as unknown as { requestIdleCallback: (cb: () => void, o?: object) => void }).requestIdleCallback(attach, { timeout: 3000 });
+      else setTimeout(attach, 1500);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', start);
+    };
   }, [hero.videoSrc]);
 
   const toggle = () => {
     const video = videoRef.current;
     if (!video) return;
-    if (!video.src) video.src = hero.videoSrc;
+    if (!video.getAttribute('src')) video.src = hero.videoSrc;
     if (video.paused) void video.play().catch(() => undefined);
     else video.pause();
   };
@@ -55,9 +74,9 @@ export function HomeHero({ hero, href }: { hero: HomeContent['hero']; href: stri
           onPause={() => setPlaying(false)}
           data-testid="hero-video"
         />
-        <div className="absolute inset-0 bg-ink/45" aria-hidden="true" />
+        <div className="absolute inset-0 bg-ink/[0.62]" aria-hidden="true" data-testid="scrim" />
         <div className="wrap absolute inset-x-0 bottom-0 pb-8 md:pb-14">
-          <h1 className="display-md max-w-[16ch] text-paper" data-testid="home-h1">
+          <h1 className="font-display text-[32px] font-medium leading-[38px] tracking-[-0.01em] text-paper md:text-[44px] md:leading-[50px] lg:text-[60px] lg:leading-[64px] max-w-[16ch]" data-testid="home-h1">
             {hero.headline}
           </h1>
           <p className="mt-3 max-w-[44ch] text-[17px] leading-6 text-paper">{hero.line}</p>
@@ -65,7 +84,7 @@ export function HomeHero({ hero, href }: { hero: HomeContent['hero']; href: stri
             {hero.cta.label}
           </Link>
         </div>
-        {canPlay && (
+        {mode !== 'none' && (
           <button
             type="button"
             onClick={toggle}

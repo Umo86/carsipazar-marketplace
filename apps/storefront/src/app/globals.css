@@ -346,7 +346,7 @@ button:disabled svg path {
   text-decoration: underline;
 }
 
-@media (max-width: 1023.98px) {
+@media (max-width: 767.98px) {
   .dept-item,
   .dept-plain {
     border-bottom: 1px solid rgb(var(--line));
@@ -450,7 +450,11 @@ button:disabled svg path {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
+  .mega-panel,
+  .mega-tile {
+    display: none;
+  }
   .site-nav {
     position: static;
     z-index: auto;
@@ -497,6 +501,8 @@ button:disabled svg path {
   .dept-link-sale {
     color: rgb(var(--sale));
   }
+}
+@media (min-width: 1024px) {
   .mega-panel {
     display: none;
     position: absolute;
@@ -533,9 +539,6 @@ button:disabled svg path {
     font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-  .mega-col:not(:first-child) {
-    padding-top: 0;
   }
   .mega-group-link {
     display: block;

@@ -8,7 +8,7 @@ import { ProductRow } from '@/components/sections/Home/ProductRows';
 import { RecentlyViewed } from '@/components/sections/Home/RecentlyViewed';
 import { ShopsStrip } from '@/components/sections/Home/ShopsStrip';
 import { home } from '@/data/home';
-import { getNavTree } from '@/lib/data/categories';
+import { getNavTreeWithCounts } from '@/lib/data/category-counts';
 import { listRegions } from '@/lib/data/regions';
 import { getBaseUrl } from '@/lib/helpers/base-url';
 import { buildHreflangAlternates, getStorefrontLocales, toHreflang } from '@/lib/helpers/hreflang';
@@ -53,14 +53,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const baseUrl = getBaseUrl();
-  const tree = await getNavTree();
+  const tree = await getNavTreeWithCounts();
   const to = (path: string) => `/${locale}${path}`;
   const posterSrcSet = [640, 1080, 1600, 2400]
     .map((w) => `${imageLoader({ src: home.hero.poster.src, width: w })} ${w}w`)
     .join(', ');
 
   return (
-    <main className="text-ink">
+    <main id="main-content" className="text-ink">
       {/* The hero poster is the largest image on the page: fetch it early. */}
       <link
         rel="preload"
@@ -107,6 +107,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               promo={promo}
               href={to(promo.cta.href)}
               ratio="4 / 3"
+              eager
               sizes="(min-width: 1440px) 680px, (min-width: 768px) 46vw, 92vw"
             />
           ))}

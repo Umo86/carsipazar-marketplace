@@ -2,10 +2,12 @@ import { HttpTypes } from '@medusajs/types';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { sdk } from '@/lib/client';
-import { getCardPrice } from '@/lib/helpers/get-card-price';
 
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
+import { getOfferIndex, priceFromOffers, scopeOffers, cheapestOffer, type CardInfo } from './offer-index';
 import { getRegion } from './regions';
+
+export type { CardInfo } from './offer-index';
 
 /**
  * Listing data for every grid page (categories, search, shop, sale, collection).
@@ -52,7 +54,7 @@ export type ListingResult = {
   pages: number;
   facets: Facet[];
   priceBounds: { min: number; max: number } | null;
-  shops: Record<string, string>;
+  shops: Record<string, CardInfo>;
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -87,68 +89,35 @@ export const parseListingParams = (raw: RawParams): ListingParams => {
 /* ------------------------------------------------------------------ raw fetching */
 
 const LISTING_FIELDS =
-  'id,title,handle,thumbnail,created_at,*images,*variants.calculated_price,+variants.inventory_quantity,+variants.offer_id,*variants.options,*product_attribute_values,*product_attribute_values.attribute';
-
-type ShopRef = { id: string; name: string; handle: string };
-
-/** Offers carry the seller; products do not. One lean read gives product -> shops. */
-const getShopIndex = async (): Promise<{ byOffer: Record<string, ShopRef>; byProduct: Record<string, ShopRef[]> }> => {
-  'use cache';
-  cacheLife({ stale: 30, revalidate: 60, expire: 600 });
-  cacheTag(CACHE_TAGS.offers, CACHE_TAGS.sellers);
-
-  const byOffer: Record<string, ShopRef> = {};
-  const byProduct: Record<string, ShopRef[]> = {};
-  const limit = 500;
-  for (let offset = 0; offset < 10000; offset += limit) {
-    const res = await (
-      sdk.store.offers.query({
-        fields: 'id,product_id,seller_id,+seller.name,+seller.handle',
-        limit,
-        offset,
-        fetchOptions: { cache: 'no-store' }
-      } as never) as unknown as Promise<{
-        offers: { id: string; product_id: string; seller_id: string; seller?: { name?: string; handle?: string } }[];
-        count: number;
-      }>
-    ).catch(() => null);
-    if (!res) {
-      cacheFailedRead();
-      break;
-    }
-    for (const offer of res.offers) {
-      const shop = { id: offer.seller_id, name: offer.seller?.name ?? '', handle: offer.seller?.handle ?? '' };
-      byOffer[offer.id] = shop;
-      const list = (byProduct[offer.product_id] ??= []);
-      if (!list.some((s) => s.id === shop.id)) list.push(shop);
-    }
-    if (offset + limit >= res.count) break;
-  }
-  return { byOffer, byProduct };
-};
+  'id,title,handle,description,thumbnail,created_at,*images,*variants.options,*product_attribute_values,*product_attribute_values.attribute,+material';
 
 export const getProductIdsForSeller = async (sellerId: string): Promise<string[]> => {
-  const { byProduct } = await getShopIndex();
+  const { byProduct } = await getOfferIndex();
   return Object.entries(byProduct)
-    .filter(([, shops]) => shops.some((s) => s.id === sellerId))
+    .filter(([, offers]) => offers.some((o) => o.sellerId === sellerId))
     .map(([productId]) => productId);
 };
 
-/** product id -> shop name shown on the card (the shop with the cheapest offer, else the first). */
-export const withShops = async (products: HttpTypes.StoreProduct[]): Promise<Record<string, string>> => {
-  const { byOffer, byProduct } = await getShopIndex();
-  const result: Record<string, string> = {};
+/**
+ * product id -> what its card shows: shop, price (current and "was" from the same offer) and, on a
+ * shop's own list, the offer to link to. Only that shop's offers count when `sellerId` is given;
+ * only reduced offers count when `onlySale` is set.
+ */
+export const withShops = async (
+  products: HttpTypes.StoreProduct[],
+  opts: { sellerId?: string; onlySale?: boolean } = {}
+): Promise<Record<string, CardInfo>> => {
+  const { byProduct } = await getOfferIndex();
+  const result: Record<string, CardInfo> = {};
   for (const product of products) {
-    let best: { offerId?: string; amount: number } | null = null;
-    for (const variant of (product.variants ?? []) as (HttpTypes.StoreProductVariant & { offer_id?: string })[]) {
-      const calc = variant.calculated_price as { calculated_amount?: number } | undefined;
-      if (variant.offer_id && calc?.calculated_amount !== undefined && (!best || calc.calculated_amount < best.amount)) {
-        best = { offerId: variant.offer_id, amount: calc.calculated_amount };
-      }
-    }
-    const fromOffer = best?.offerId ? byOffer[best.offerId] : undefined;
-    const shop = fromOffer ?? byProduct[product.id]?.[0];
-    if (shop?.name) result[product.id] = shop.name;
+    const offers = scopeOffers(byProduct[product.id], opts);
+    if (!offers.length) continue;
+    const best = cheapestOffer(offers);
+    result[product.id] = {
+      shop: best?.shop || undefined,
+      offerId: opts.sellerId ? best?.id : undefined,
+      price: priceFromOffers(offers)
+    };
   }
   return result;
 };
@@ -169,7 +138,6 @@ const fetchAllProducts = async (scope: ListingScope): Promise<HttpTypes.StorePro
     region_id: region.id,
     order: '-created_at',
     limit,
-    ...(scope.query ? { q: scope.query } : {}),
     ...(scope.categoryIds?.length ? { category_id: scope.categoryIds } : {}),
     ...(scope.collectionId ? { collection_id: scope.collectionId } : {}),
     ...(productIds ? { id: productIds } : {}),
@@ -203,6 +171,59 @@ const getScopeProducts = async (scope: ListingScope): Promise<HttpTypes.StorePro
     return [];
   }
   return products;
+};
+
+/* ------------------------------------------------------------------ search */
+
+const escapeRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ');
+
+export const searchWords = (query: string) =>
+  Array.from(new Set(query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)));
+
+/** True when every search word appears as a whole word in the text. */
+const hasWords = (words: string[], text: string) =>
+  words.every((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}([^\\p{L}\\p{N}]|$)`, 'iu').test(text));
+
+/**
+ * Whole-word search. Title matches rank first, then description, colour, material and other attributes,
+ * then products sold by a shop whose name matches. Every word must match.
+ */
+const searchProducts = async (all: HttpTypes.StoreProduct[], query: string): Promise<{ product: HttpTypes.StoreProduct; rank: number }[]> => {
+  const words = searchWords(query);
+  if (!words.length) return all.map((product) => ({ product, rank: 0 }));
+  const { byProduct } = await getOfferIndex();
+  const out: { product: HttpTypes.StoreProduct; rank: number }[] = [];
+  for (const product of all) {
+    const title = product.title ?? '';
+    const attrs = ((product as unknown as { product_attribute_values?: { name?: string }[] }).product_attribute_values ?? [])
+      .map((v) => v.name ?? '')
+      .join(' ');
+    const options = (product.variants ?? []).flatMap((v) => (v.options ?? []).map((o) => o.value)).join(' ');
+    const material = String((product as unknown as { material?: string }).material ?? '');
+    const shops = (byProduct[product.id] ?? []).map((o) => o.shop).join(' ');
+    if (hasWords(words, title)) out.push({ product, rank: 0 });
+    else if (hasWords(words, `${title} ${stripTags(product.description ?? '')} ${attrs} ${options} ${material}`)) out.push({ product, rank: 1 });
+    else if (hasWords(words, `${title} ${shops}`)) out.push({ product, rank: 2 });
+  }
+  return out;
+};
+
+/** Products in a scope with their search rank (0 when there is no query). */
+const loadEntries = async (scope: ListingScope) => {
+  const { query, ...rest } = scope;
+  const all = await getScopeProducts(rest);
+  return query ? searchProducts(all, query) : all.map((product) => ({ product, rank: 0 }));
+};
+
+/** Shops whose name contains every search word as a whole word. */
+export const matchingShopIds = async (query: string): Promise<string[]> => {
+  const words = searchWords(query);
+  if (!words.length) return [];
+  const { byProduct } = await getOfferIndex();
+  const seen = new Map<string, string>();
+  for (const offers of Object.values(byProduct)) for (const o of offers) seen.set(o.sellerId, o.shop);
+  return [...seen].filter(([, name]) => hasWords(words, name)).map(([id]) => id);
 };
 
 /* ------------------------------------------------------------------ facets */
@@ -276,15 +297,18 @@ const matchesFilters = (
 /* ------------------------------------------------------------------ main entry */
 
 export const getListing = async (scope: ListingScope, params: ListingParams): Promise<ListingResult> => {
-  const [all, defs] = await Promise.all([getScopeProducts(scope), getFacetDefs()]);
+  const [loaded, defs, { byProduct }] = await Promise.all([loadEntries(scope), getFacetDefs(), getOfferIndex()]);
+  const offerOpts = { sellerId: scope.sellerId, onlySale: scope.onlySale };
 
-  const entries = all.map((product) => ({
+  const entries = loaded.map(({ product, rank }) => ({
     product,
-    price: getCardPrice(product),
+    rank,
+    price: priceFromOffers(scopeOffers(byProduct[product.id], offerOpts)),
+    hasOffer: scopeOffers(byProduct[product.id], offerOpts).length > 0,
     values: productAttributeValues(product)
   }));
 
-  const inScope = scope.onlySale ? entries.filter((e) => e.price.onSale) : entries;
+  const inScope = scope.onlySale ? entries.filter((e) => e.hasOffer) : entries;
 
   const inPrice = (e: (typeof entries)[number]) =>
     (params.minPrice === null || (e.price.amount !== null && e.price.amount >= params.minPrice)) &&
@@ -327,7 +351,11 @@ export const getListing = async (scope: ListingScope, params: ListingParams): Pr
       return (x - y) * dir;
     });
   } else {
-    sorted.sort((a, b) => new Date(b.product.created_at as string).getTime() - new Date(a.product.created_at as string).getTime());
+    sorted.sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        new Date(b.product.created_at as string).getTime() - new Date(a.product.created_at as string).getTime()
+    );
   }
 
   const count = sorted.length;
@@ -338,25 +366,28 @@ export const getListing = async (scope: ListingScope, params: ListingParams): Pr
   const amounts = inScope.map((e) => e.price.amount).filter((a): a is number => a !== null);
   const priceBounds = amounts.length ? { min: Math.floor(Math.min(...amounts)), max: Math.ceil(Math.max(...amounts)) } : null;
 
-  return { products: slice, count, page, pages, facets, priceBounds, shops: await withShops(slice) };
+  return { products: slice, count, page, pages, facets, priceBounds, shops: await withShops(slice, offerOpts) };
 };
 
 /** Newest products in a scope, for carousels. */
 export const getNewest = async (scope: ListingScope, limit = 12) => {
-  const all = await getScopeProducts(scope);
-  const products = [...all]
+  const loaded = await loadEntries(scope);
+  const products = loaded
+    .map((e) => e.product)
     .sort((a, b) => new Date(b.created_at as string).getTime() - new Date(a.created_at as string).getTime())
     .slice(0, limit);
-  return { products, shops: await withShops(products) };
+  return { products, shops: await withShops(products, { sellerId: scope.sellerId, onlySale: scope.onlySale }) };
 };
 
 /** Number of products matching the scope and the active filters (for headings). */
 export const countListing = async (scope: ListingScope, params: ListingParams) => {
-  const all = await getScopeProducts(scope);
+  const [loaded, { byProduct }] = await Promise.all([loadEntries(scope), getOfferIndex()]);
+  const offerOpts = { sellerId: scope.sellerId, onlySale: scope.onlySale };
   let count = 0;
-  for (const product of all) {
-    const price = getCardPrice(product);
-    if (scope.onlySale && !price.onSale) continue;
+  for (const { product } of loaded) {
+    const offers = scopeOffers(byProduct[product.id], offerOpts);
+    if (scope.onlySale && !offers.length) continue;
+    const price = priceFromOffers(offers);
     if (params.minPrice !== null && (price.amount === null || price.amount < params.minPrice)) continue;
     if (params.maxPrice !== null && (price.amount === null || price.amount > params.maxPrice)) continue;
     if (!matchesFilters(productAttributeValues(product), params.filters)) continue;

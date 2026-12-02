@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { HttpTypes } from '@medusajs/types';
 import { SellerDTO } from '@mercurjs/types';
@@ -16,7 +16,8 @@ import {
   getBuyboxWinner,
   getOfferStock,
   getVariantOffers,
-  isPurchasable
+  isPurchasable,
+  rankOffers
 } from '@/lib/helpers/buybox';
 import { colourHex, isMultiColour } from '@/lib/helpers/colours';
 import { formatMoney, getOfferPrice, readCalc } from '@/lib/helpers/get-card-price';
@@ -39,52 +40,66 @@ type Props = {
   children?: ReactNode;
 };
 
-const startingSelection = (product: HttpTypes.StoreProduct, offers: StoreOffer[]): Selection => {
-  const variants = product.variants ?? [];
-  const options = optionChoices(product);
-  // Address first (shared links), then the cheapest buyable variant, then the first variant.
-  let fromUrl: Selection = {};
-  if (typeof window !== 'undefined') {
-    const sp = new URLSearchParams(window.location.search);
-    for (const o of options) {
-      const v = sp.get(o.key);
-      if (v && o.values.includes(v)) fromUrl[o.key] = v;
-    }
-  }
-  if (Object.keys(fromUrl).length && findVariant(product, fromUrl)) {
-    const match = findVariant(product, fromUrl)!;
-    return { ...variantSelection(match), ...fromUrl };
-  }
-  fromUrl = {};
-  const buyable = variants
-    .map((variant) => ({ variant, winner: getBuyboxWinner(getVariantOffers(offers, variant.id)) }))
-    .filter((entry) => entry.winner && isPurchasable(entry.winner))
-    .sort((a, b) => (a.winner!.calculated_price?.calculated_amount ?? 0) - (b.winner!.calculated_price?.calculated_amount ?? 0));
-  const pick = buyable[0]?.variant ?? variants[0];
-  return pick ? variantSelection(pick) : {};
-};
+/** Options with exactly one value ("One size") are chosen for the shopper; the rest start empty. */
+const startingSelection = (options: ReturnType<typeof optionChoices>): Selection =>
+  Object.fromEntries(options.filter((o) => o.values.length === 1).map((o) => [o.key, o.values[0]]));
+
+const choiceLabel = (key: string, title: string) => (key === 'color' ? 'colour' : title.toLowerCase());
 
 export function ProductBuy({ product, offers, locale, user, children }: Props) {
   const { addToCart, cart, isAddingItem } = useCartContext();
   const { openDrawer } = useCartDrawer();
   const options = useMemo(() => optionChoices(product), [product]);
-  const [selection, setSelection] = useState<Selection>(() => startingSelection(product, offers));
+  const [selection, setSelection] = useState<Selection>(() => startingSelection(optionChoices(product)));
+  const [offerId, setOfferId] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [compareOpen, setCompareOpen] = useState(false);
+  const fieldsets = useRef<Record<string, HTMLFieldSetElement | null>>({});
 
-  const variant = findVariant(product, selection) ?? product.variants?.[0];
+  // A shared address restores the chosen options and shop. Read after mount so the first render matches the server.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const fromUrl: Selection = {};
+    for (const o of options) {
+      const v = sp.get(o.key);
+      if (v && o.values.includes(v)) fromUrl[o.key] = v;
+    }
+    const wanted = sp.get('offer');
+    const offer = wanted ? offers.find((o) => o.id === wanted) : undefined;
+    const offerVariant = offer ? (product.variants ?? []).find((v) => v.id === offer.variant_id) : undefined;
+    if (offerVariant) {
+      setSelection((s) => ({ ...s, ...variantSelection(offerVariant), ...fromUrl }));
+      setOfferId(offer!.id);
+    } else if (Object.keys(fromUrl).length) {
+      const match = findVariant(product, fromUrl);
+      setSelection((s) => ({ ...s, ...(match ? variantSelection(match) : {}), ...fromUrl }));
+    }
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const complete = options.every((o) => selection[o.key]);
+  const variant = !options.length ? product.variants?.[0] : complete ? findVariant(product, selection) : undefined;
   const variantOffers = variant ? getVariantOffers(offers, variant.id) : [];
-  const winner = getBuyboxWinner(variantOffers);
+  const winner = variantOffers.find((o) => o.id === offerId) ?? getBuyboxWinner(variantOffers);
+
+  // Before every option is chosen, show the lowest price over all shops with "From" when prices differ.
+  const allRanked = rankOffers(offers).filter((o) => o.calculated_price?.calculated_amount !== undefined && o.calculated_price?.calculated_amount !== null);
+  const cheapest = allRanked[0];
+  const spread = new Set(allRanked.map((o) => o.calculated_price?.calculated_amount)).size > 1;
+  const showFrom = !variant && spread;
   const stock = winner ? getOfferStock(winner) : 0;
-  const offerPrice = winner ? getOfferPrice(winner.calculated_price) : null;
+  const offerPrice = winner ? getOfferPrice(winner.calculated_price) : !variant && cheapest ? getOfferPrice(cheapest.calculated_price) : null;
   const fallback = readCalc(variant?.calculated_price as never);
   const amount = offerPrice?.amount ?? fallback?.amount ?? null;
   const original = offerPrice?.amount !== null && offerPrice?.amount !== undefined ? offerPrice.originalAmount : fallback && fallback.original > fallback.amount ? fallback.original : null;
   const currency = offerPrice?.currency ?? fallback?.currency ?? 'GBP';
-  const seller = winner?.seller as (SellerDTO & { handle?: string }) | undefined;
+  const seller = (winner ?? (!variant ? cheapest : undefined))?.seller as (SellerDTO & { handle?: string }) | undefined;
 
   const inBag = cart?.items?.find((item) => item.metadata?.offer_id === winner?.id)?.quantity ?? 0;
   const canBuy = !!winner && isPurchasable(winner) && inBag < stock;
+  const needsChoice = !variant && options.length > 0;
   const maxQuantity = Math.max(1, Math.min(99, stock - inBag));
   const chosenQuantity = Math.min(quantity, maxQuantity);
   const otherOffers = Math.max(variantOffers.length - 1, 0);
@@ -101,6 +116,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
       if (candidate) next = variantSelection(candidate);
     }
     setSelection(next);
+    setMissing([]);
     setQuantity(1);
     const url = new URL(window.location.href);
     for (const [k, v] of Object.entries(next)) url.searchParams.set(k, v);
@@ -108,6 +124,12 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
   };
 
   const handleAdd = async () => {
+    if (needsChoice) {
+      const todo = options.filter((o) => !selection[o.key]);
+      setMissing(todo.map((o) => o.key));
+      fieldsets.current[todo[0].key]?.querySelector<HTMLInputElement>('input')?.focus();
+      return;
+    }
     if (!winner || !variant || !canBuy) return;
     const total = winner.calculated_price?.calculated_amount ?? 0;
     const subtotal = winner.calculated_price?.calculated_amount_without_tax ?? total;
@@ -139,7 +161,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
     }
   };
 
-  const label = !variant ? 'Not available' : !winner || !isPurchasable(winner) ? 'Sold out' : inBag >= stock ? 'All of them are in your bag' : 'Add to bag';
+  const label = needsChoice ? 'Add to bag' : !variant ? 'Not available' : !winner || !isPurchasable(winner) ? 'Sold out' : inBag >= stock ? 'All of them are in your bag' : 'Add to bag';
 
   return (
     <div data-testid="product-buy">
@@ -160,6 +182,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
             <>
               <span className="text-[20px] font-semibold text-sale tabular-nums" data-testid="product-price-current">
                 <span className="sr-only">Now </span>
+                {showFrom ? 'From ' : ''}
                 {formatMoney(amount, currency)}
               </span>
               <span className="text-[15px] text-soft line-through tabular-nums" data-testid="product-price-original">
@@ -172,6 +195,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
             </>
           ) : (
             <span className="text-[20px] font-semibold tabular-nums" data-testid="product-price-current">
+              {showFrom ? <span className="font-normal text-soft">From </span> : null}
               {formatMoney(amount, currency)}
             </span>
           )
@@ -187,7 +211,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
           {options.map((option) => {
             const isColour = option.key === 'color' || option.key === 'colour';
             const showLabel = option.key === 'color' ? 'Colour' : option.title;
-            if (option.values.length === 1 && option.key !== 'size') {
+            if (option.values.length === 1) {
               return (
                 <p key={option.key} className="text-[14px]" data-testid={`product-variant-${option.key}`}>
                   <span className="text-soft">{showLabel}: </span>
@@ -196,13 +220,25 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
               );
             }
             return (
-              <fieldset key={option.key} data-testid={`product-variant-${option.key}`}>
+              <fieldset
+                key={option.key}
+                ref={(el) => {
+                  fieldsets.current[option.key] = el;
+                }}
+                aria-describedby={missing.includes(option.key) ? `choose-${option.key}` : undefined}
+                data-testid={`product-variant-${option.key}`}
+              >
                 <legend className="mb-2 text-[14px]">
                   <span className="text-soft">{showLabel}: </span>
                   <span className="font-medium" data-testid={`product-variant-selected-${option.key}`}>
-                    {selection[option.key]}
+                    {selection[option.key] ?? ''}
                   </span>
                 </legend>
+                {missing.includes(option.key) ? (
+                  <p id={`choose-${option.key}`} role="alert" className="mb-2 text-[14px] text-sale" data-testid={`product-choose-${option.key}`}>
+                    {`Choose a ${choiceLabel(option.key, option.title)}`}
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   {option.values.map((value) => {
                     const selected = selection[option.key] === value;
@@ -290,7 +326,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
       <button
         type="button"
         onClick={handleAdd}
-        disabled={!canBuy || isAddingItem}
+        disabled={(!needsChoice && !canBuy) || isAddingItem}
         className="btn btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:bg-line disabled:text-soft"
         data-testid="product-add-to-cart-button"
       >
@@ -318,7 +354,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
             {seller.name}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            <Link href={`/${locale}/sellers/${seller.handle}`} className="text-[14px] underline underline-offset-4" data-testid="sold-by-link">
+            <Link href={`/${locale}/sellers/${seller.handle}`} className="inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4" data-testid="sold-by-link">
               View shop
             </Link>
             {user ? <Chat user={user} seller={seller} product={product} variant="tonal" buttonClassNames="min-h-[44px]" /> : null}
