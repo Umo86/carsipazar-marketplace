@@ -1,0 +1,41 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+
+import { Biz, TextPage } from '@/components/sections/TextPage/TextPage';
+
+export const metadata: Metadata = { title: 'Contact us' };
+
+export default async function Page({ params }: PageProps<'/[locale]/contact'>) {
+  const { locale } = await params;
+  return (
+    <TextPage
+      locale={locale}
+      title="Contact us"
+      intro={<p>For questions about your account, the site, or an order.</p>}
+      sections={[
+        {
+          id: 'us',
+          title: 'CarsiPazar',
+          body: (
+            <ul>
+              <li>Email: <Biz field="contactEmail" /></li>
+              <li>Business: <Biz field="legalName" /></li>
+              <li>Address: <Biz field="registeredAddress" /></li>
+              <li>Company number: <Biz field="companyNumber" /></li>
+            </ul>
+          )
+        },
+        {
+          id: 'order',
+          title: 'About an order',
+          body: (
+            <p>
+              Please give your order number. You can find it in your <Link href={`/${locale}/user/orders`}>orders</Link> once signed in. For
+              returns, read <Link href={`/${locale}/help/returns`}>Returns and refunds</Link> first.
+            </p>
+          )
+        }
+      ]}
+    />
+  );
+}

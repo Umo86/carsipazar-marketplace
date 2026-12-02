@@ -36,7 +36,7 @@ export const ProductVariants = ({
                   <Chip
                     key={id}
                     selected={selectedVariant[title.toLowerCase()] === value}
-                    color={title === "Color"}
+                    color={title === "Color" || title === "Colour"}
                     value={value}
                     onSelect={() =>
                       setOptionValue(title.toLowerCase(), value || "")

@@ -1,101 +1,117 @@
-"use client"
+import Image from 'next/image';
 
-import Image from "next/image"
-import { Button } from '@/components/atoms/Button/Button';
-import { HttpTypes } from "@medusajs/types"
-import { cn } from "@/lib/utils"
-import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
-import { getProductPrice } from "@/lib/helpers/get-product-price"
-import { Product } from "@/types/product"
+import { HttpTypes } from '@medusajs/types';
 
+import { Picture } from '@/components/atoms/Picture/Picture';
+import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
+import { formatMoney, getCardPrice } from '@/lib/helpers/get-card-price';
+import { cn } from '@/lib/utils';
+import { Product } from '@/types/product';
+
+type CardProduct = (HttpTypes.StoreProduct | Product) & {
+  /** Name of the shop selling it, attached by `withShops()` in lib/data/listing. */
+  shop_name?: string | null;
+};
+
+export const CARD_SIZES = '(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw';
+
+/**
+ * Product card: one link around a 3:4 picture, the shop, a two-line title and the price.
+ * The old `Product` mock type is still accepted for the home page; everything else is a store product.
+ */
 export const ProductCard = ({
   product,
   className,
+  shopName,
+  priority = false,
+  sizes = CARD_SIZES
 }: {
-  product: HttpTypes.StoreProduct | Product,
-  className?: string
+  product: CardProduct;
+  className?: string;
+  shopName?: string | null;
+  priority?: boolean;
+  sizes?: string;
 }) => {
-  if (!product) {
-    return null
-  }
+  if (!product) return null;
 
-  const { cheapestPrice } = getProductPrice({ product: product as HttpTypes.StoreProduct })
-
-  const productName = String(product.title || "Product")
+  const storeProduct = product as HttpTypes.StoreProduct;
+  const price = getCardPrice(storeProduct);
+  const title = String(product.title || 'Product');
+  const shop = shopName ?? (product as CardProduct).shop_name ?? null;
+  const images = (storeProduct.images ?? []) as { url: string }[];
+  const first = product.thumbnail || images[0]?.url || null;
+  const second = images.find((image) => image.url && image.url !== first)?.url ?? null;
 
   return (
-    <div
-      className={cn(
-        "relative group border rounded-sm flex flex-col justify-between p-1 w-full lg:w-[calc(25%-1rem)] min-w-[250px]",
-        className
-      )}
+    <LocalizedClientLink
+      href={`/products/${product.handle}`}
+      className={cn('group relative block', className)}
       data-testid="product-card"
       data-product-handle={product.handle}
     >
-      <div className="relative w-full h-full bg-primary aspect-square" data-testid="product-card-image-container">
-        <LocalizedClientLink
-          href={`/products/${product.handle}`}
-          aria-label={`View ${productName}`}
-          title={`View ${productName}`}
-          data-testid="product-card-link"
-        >
-          <div className="overflow-hidden rounded-sm w-full h-full flex justify-center align-center ">
-            {product.thumbnail ? (
-              <Image
-                priority
-                fetchPriority="high"
-                src={decodeURIComponent(product.thumbnail)}
-                alt={`${productName} image`}
-                width={100}
-                height={100}
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                className="object-contain aspect-square w-full object-center h-full lg:group-hover:-mt-14 transition-all duration-300 rounded-xs"
-                data-testid="product-card-image"
-              />
-            ) : (
-              <Image
-                priority
-                fetchPriority="high"
-                src="/images/placeholder.svg"
-                alt={`${productName} image placeholder`}
-                width={100}
-                height={100}
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                data-testid="product-card-placeholder-image"
-              />
-            )}
-          </div>
-        </LocalizedClientLink>
-        <LocalizedClientLink
-          href={`/products/${product.handle}`}
-          aria-label={`See more about ${productName}`}
-          title={`See more about ${productName}`}
-        >
-          <Button className="absolute rounded-sm bg-action text-action-on-primary h-auto lg:h-[48px] lg:group-hover:block hidden w-full uppercase bottom-1 z-10" data-testid="product-card-see-more-button">
-            See More
-          </Button>
-        </LocalizedClientLink>
+      <div className="relative" data-testid="product-card-image-container">
+        <Picture src={first} alt={title} ratio="3 / 4" sizes={sizes} priority={priority} />
+        {second ? (
+          <Image
+            src={second}
+            alt=""
+            fill
+            sizes={sizes}
+            loading="lazy"
+            className="absolute inset-0 hidden object-cover opacity-0 transition-opacity duration-150 motion-reduce:transition-none md:block md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
+            data-testid="product-card-second-image"
+          />
+        ) : null}
+        {price.soldOut ? (
+          <span className="absolute left-0 top-0 bg-ink px-2 py-1 text-[12px] leading-4 text-paper" data-testid="product-card-sold-out">
+            Sold out
+          </span>
+        ) : price.onSale ? (
+          <span className="absolute left-0 top-0 bg-sale px-2 py-1 text-[12px] leading-4 text-paper" data-testid="product-card-sale-badge">
+            Sale
+          </span>
+        ) : null}
       </div>
-      <LocalizedClientLink
-        href={`/products/${product.handle}`}
-        aria-label={`Go to ${productName} page`}
-        title={`Go to ${productName} page`}
-      >
-        <div className="flex justify-between p-4" data-testid="product-card-info">
-          <div className="w-full">
-            <h3 className="heading-sm truncate" data-testid="product-card-title">{product.title}</h3>
-            <div className="flex items-center gap-2 mt-2" data-testid="product-card-price">
-              <p className="font-medium" data-testid="product-card-current-price">{cheapestPrice?.calculated_price}</p>
-              {cheapestPrice?.calculated_price !==
-                cheapestPrice?.original_price && (
-                <p className="text-sm text-gray-500 line-through" data-testid="product-card-original-price">
-                  {cheapestPrice?.original_price}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </LocalizedClientLink>
-    </div>
-  )
-}
+      <div className="mt-3" data-testid="product-card-info">
+        {shop ? (
+          <p className="text-sm text-soft truncate" data-testid="product-card-shop">
+            {shop}
+          </p>
+        ) : null}
+        <h3 className="mt-0.5 line-clamp-2 text-[14px] font-normal leading-[19px]" data-testid="product-card-title">
+          {title}
+        </h3>
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2" data-testid="product-card-price">
+          {price.amount !== null ? (
+            price.onSale ? (
+              <>
+                <span className="price text-sale" data-testid="product-card-current-price">
+                  <span className="sr-only">Now </span>
+                  {formatMoney(price.amount, price.currency)}
+                </span>
+                <span className="text-sm text-soft line-through" data-testid="product-card-original-price">
+                  <span className="sr-only">Was </span>
+                  {formatMoney(price.originalAmount, price.currency)}
+                </span>
+              </>
+            ) : (
+              <span className="price" data-testid="product-card-current-price">
+                {price.isRange ? <span className="font-normal text-soft">From </span> : null}
+                {formatMoney(price.amount, price.currency)}
+              </span>
+            )
+          ) : null}
+        </p>
+      </div>
+    </LocalizedClientLink>
+  );
+};
+
+export const ProductCardSkeleton = () => (
+  <div aria-hidden="true" data-testid="product-card-skeleton">
+    <div className="aspect-[3/4] w-full animate-pulse bg-mist" />
+    <div className="mt-3 h-3 w-1/3 animate-pulse bg-mist" />
+    <div className="mt-2 h-4 w-4/5 animate-pulse bg-mist" />
+    <div className="mt-2 h-4 w-1/4 animate-pulse bg-mist" />
+  </div>
+);

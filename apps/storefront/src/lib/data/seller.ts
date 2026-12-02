@@ -31,22 +31,22 @@ export const getSellerByHandle = async (
 
 export type ShopSummary = Pick<SellerDTO, 'id' | 'name' | 'handle' | 'description' | 'logo' | 'banner'>;
 
-/** Shops for the home page strip and the shops index. */
-export const listSellers = async (limit = 12): Promise<ShopSummary[]> => {
+/** Open shops, sorted by name: the shops index (all) and the home page strip (first few). */
+export const listSellers = async (limit = 200): Promise<SellerDTO[]> => {
   'use cache';
   cacheLife('minutes');
   cacheTag(CACHE_TAGS.sellers);
 
   return (
     sdk.store.sellers.query({
-      limit,
-      fields: 'id,name,handle,description,logo,banner',
+      fields: SELLER_FIELDS,
+      limit: 200,
       fetchOptions: { cache: 'no-store' },
-    } as never) as unknown as Promise<{ sellers: ShopSummary[] }>
+    } as never) as unknown as Promise<{ sellers: SellerDTO[] }>
   )
-    .then(({ sellers }) => sellers)
+    .then(({ sellers }) => [...sellers].sort((a, b) => a.name.localeCompare(b.name)).slice(0, limit))
     .catch(() => {
       cacheFailedRead();
-      return [] as ShopSummary[];
+      return [] as SellerDTO[];
     });
 };

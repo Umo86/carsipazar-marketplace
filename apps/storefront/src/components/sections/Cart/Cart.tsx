@@ -21,7 +21,7 @@ export const Cart = () => {
       </div>
       <div className="lg:col-span-2"></div>
       <div className="col-span-12 lg:col-span-4">
-        <div className="h-fit rounded-sm border p-4">
+        <div className="h-fit border border-line p-5">
           <CartSummary
             item_total={cart?.item_subtotal || 0}
             shipping_total={cart?.shipping_subtotal || 0}
