@@ -27,20 +27,20 @@ export const CartDrawer = () => {
     <Dialog open={isDrawerOpen} onClose={closeDrawer} className="relative z-50">
       <DialogBackdrop
         transition
-        className="fixed inset-0 bg-black/20 transition-opacity duration-200 ease-out data-[closed]:opacity-0"
+        className="fixed inset-0 bg-ink/40 transition-opacity duration-200 ease-out data-[closed]:opacity-0"
       />
       <div className="fixed inset-y-0 right-0 flex w-full max-w-md">
         <DialogPanel
           transition
-          className="flex h-full w-full flex-col bg-primary shadow-lg transition-transform duration-300 ease-out data-[closed]:translate-x-full"
+          className="flex h-full w-full flex-col bg-primary shadow-menu transition-transform duration-300 ease-out data-[closed]:translate-x-full"
           data-testid="cart-drawer"
         >
           <div className="flex items-center justify-between border-b px-4 py-4">
-            <DialogTitle className="heading-md uppercase">Cart</DialogTitle>
+            <DialogTitle className="heading-md ">Bag</DialogTitle>
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close cart"
+              aria-label="Close bag"
               className="flex h-8 w-8 cursor-pointer items-center justify-center"
               data-testid="cart-drawer-close"
             >
@@ -54,7 +54,7 @@ export const CartDrawer = () => {
                 className="flex flex-1 items-center justify-center gap-2 label-md text-secondary"
                 role="status"
               >
-                <Spinner /> Loading cart…
+                <Spinner /> Loading your bag…
               </div>
             }
           >
@@ -71,7 +71,7 @@ const CartDrawerContent = () => {
   const { closeDrawer } = useCartDrawer()
 
   const items = filterValidCartItems(cart?.items) as CartLine[]
-  const currencyCode = cart?.currency_code || "eur"
+  const currencyCode = cart?.currency_code || "gbp"
 
   if (!items.length) {
     return (
@@ -79,7 +79,7 @@ const CartDrawerContent = () => {
         className="flex flex-1 flex-col items-center justify-center gap-6 px-8 text-center"
         data-testid="cart-drawer-empty"
       >
-        <h3 className="heading-md uppercase">Your cart is empty</h3>
+        <h3 className="heading-md ">Your bag is empty</h3>
         <LocalizedClientLink href="/categories" onClick={closeDrawer}>
           <Button className="px-8 py-3" data-testid="cart-drawer-continue-shopping">
             Continue shopping
@@ -142,7 +142,7 @@ const CartDrawerContent = () => {
           className="label-md text-center underline"
           data-testid="cart-drawer-view-cart"
         >
-          View cart
+          View bag
         </LocalizedClientLink>
       </footer>
     </div>
@@ -204,7 +204,7 @@ const CartDrawerLine = ({
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="heading-xs truncate uppercase">{item.product_title}</h3>
+            <h3 className="heading-xs truncate ">{item.product_title}</h3>
             <div className="label-sm text-secondary">
               {options.map(([title, value]) => (
                 <p key={title}>

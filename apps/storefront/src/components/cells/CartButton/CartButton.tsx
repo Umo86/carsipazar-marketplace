@@ -16,7 +16,7 @@ export const CartButton = () => {
       type="button"
       onClick={openDrawer}
       className="relative flex cursor-pointer items-center justify-center"
-      aria-label="Open cart"
+      aria-label="Open bag"
       data-testid="header-cart-button"
     >
       <CartIcon size={20} />

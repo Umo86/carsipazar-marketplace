@@ -20,7 +20,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseClasses =
-    "text-md button-text rounded-sm disabled:bg-disabled disabled:text-disabled dark:bg-action-tertiary dark:hover:bg-action-tertiary-hover dark:active:bg-action-tertiary-pressed dark:disabled:bg-disabled"
+    "text-[15px] font-medium leading-none min-h-[44px] button-text rounded-sm disabled:bg-disabled disabled:text-disabled dark:bg-action-tertiary dark:hover:bg-action-tertiary-hover dark:active:bg-action-tertiary-pressed dark:disabled:bg-disabled"
 
   const variantClasses = {
     filled: `bg-action text-action-on-primary hover:bg-action-hover active:bg-action-pressed ${
@@ -35,8 +35,8 @@ export function Button({
   }
 
   const sizeClasses = {
-    small: "px-[16px] py-[8px]",
-    large: "px-[24px] py-[8px]",
+    small: "px-[20px] py-[10px]",
+    large: "px-[24px] py-[10px]",
   }
 
   return (

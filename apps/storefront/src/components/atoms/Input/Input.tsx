@@ -54,7 +54,7 @@ export function Input({
 
   return (
     <div className="flex flex-col">
-      <label className="label-md">{label}</label>
+      <label className="text-[14px] font-medium">{label}</label>
       <div className="relative mt-2">
         {icon && onIconClick && (
           <button
@@ -75,7 +75,7 @@ export function Input({
 
         <input
           className={cn(
-            "w-full px-[16px] py-[12px] border rounded-sm bg-component-secondary focus:border-primary focus:outline-none focus:ring-0",
+            "w-full min-h-[44px] px-[16px] py-[10px] border border-line-strong rounded-sm bg-paper text-[15px] focus:border-ink focus:outline-none focus:ring-0",
             error && "border-negative focus:border-negative",
             props.disabled && "bg-disabled cursor-not-allowed",
             paddingY,

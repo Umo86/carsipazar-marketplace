@@ -13,8 +13,14 @@ export const convertToLocale = ({
   currency_code,
   minimumFractionDigits,
   maximumFractionDigits,
-  locale = "en-US",
+  locale = "en-GB",
 }: ConvertToLocaleParams) => {
+  // Whole pounds drop the pence (£1,250); otherwise two decimals (£12.50).
+  const whole = Math.abs(amount - Math.round(amount)) < 0.005
+  if (minimumFractionDigits === undefined && maximumFractionDigits === undefined) {
+    minimumFractionDigits = whole ? 0 : 2
+    maximumFractionDigits = whole ? 0 : 2
+  }
   return currency_code && !isEmpty(currency_code)
     ? new Intl.NumberFormat(locale, {
         style: "currency",

@@ -28,3 +28,23 @@ export const getSellerByHandle = async (
       return null;
     });
 };
+
+/** Every open shop, for the shops index. */
+export const listSellers = async (): Promise<SellerDTO[]> => {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag(CACHE_TAGS.sellers);
+
+  return (
+    sdk.store.sellers.query({
+      fields: SELLER_FIELDS,
+      limit: 200,
+      fetchOptions: { cache: 'no-store' },
+    } as never) as unknown as Promise<{ sellers: SellerDTO[] }>
+  )
+    .then(({ sellers }) => [...sellers].sort((a, b) => a.name.localeCompare(b.name)))
+    .catch(() => {
+      cacheFailedRead();
+      return [] as SellerDTO[];
+    });
+};

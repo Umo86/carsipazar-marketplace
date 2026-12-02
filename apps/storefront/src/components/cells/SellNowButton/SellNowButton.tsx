@@ -8,7 +8,7 @@ export const SellNowButton = () => {
     <Link
       href={VENDOR_URL}
     >
-      <Button className="group uppercase !font-bold pl-12 gap-1 flex items-center">
+      <Button className="group !font-bold pl-12 gap-1 flex items-center">
         Sell now
         <ArrowRightIcon
           color="white"
