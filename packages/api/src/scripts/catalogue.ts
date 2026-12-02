@@ -65,6 +65,7 @@ import { SHOPS, ShopSpec } from "./data/shops"
 import {
   COLOURS,
   DEPARTMENT_BANNERS,
+  GROUP_IMAGES,
   DEPARTMENT_CODES,
   MATERIALS,
   PRODUCTS,
@@ -359,7 +360,10 @@ export default async function catalogue({ container }: ExecArgs) {
       const [img, ban] = DEPARTMENT_BANNERS[handle as keyof typeof DEPARTMENT_BANNERS]
       return { level, image: px(img), banner: px(ban) }
     }
-    if (level === "group" && groupImage.has(handle)) return { level, image: groupImage.get(handle) }
+    if (level === "group") {
+      const image = groupImage.get(handle) ?? (GROUP_IMAGES[handle] ? px(GROUP_IMAGES[handle]) : undefined)
+      if (image) return { level, image }
+    }
     return { level }
   }
 
@@ -636,7 +640,7 @@ export default async function catalogue({ container }: ExecArgs) {
   const usedHandles = new Set<string>()
   type Planned = { spec: ProductSpec; handle: string }
   const planned: Planned[] = specs.map((spec) => {
-    const base = slug(spec.title)
+    const base = spec.handle ?? slug(spec.title)
     let handle = base
     let i = 2
     while (usedHandles.has(handle)) handle = `${base}-${i++}`

@@ -33,13 +33,13 @@ export type ShopSpec = {
 }
 
 const STD_EXPRESS = [
-  { name: "Standard delivery", label: "Standard", code: "standard", description: "Delivered in 2-4 working days.", amount: 3.95 },
-  { name: "Express delivery", label: "Express", code: "express", description: "Delivered next working day.", amount: 6.95 },
+  { name: "Standard delivery", label: "Standard", code: "standard", description: "Standard sample delivery option.", amount: 3.95 },
+  { name: "Express delivery", label: "Express", code: "express", description: "Express sample delivery option.", amount: 6.95 },
 ]
 
 const FURNITURE = [
-  { name: "Standard delivery", label: "Standard", code: "standard", description: "Delivered in 5-10 working days.", amount: 29 },
-  { name: "Express delivery", label: "Express", code: "express", description: "Delivered in 2-4 working days.", amount: 49 },
+  { name: "Standard delivery", label: "Standard", code: "standard", description: "Standard sample delivery option for large items.", amount: 29 },
+  { name: "Express delivery", label: "Express", code: "express", description: "Express sample delivery option for large items.", amount: 49 },
 ]
 
 export const SHOPS: ShopSpec[] = [
@@ -47,7 +47,7 @@ export const SHOPS: ShopSpec[] = [
     key: "women",
     email: "shop1@carsipazar.test",
     name: "Marlowe Lane Womenswear",
-    description: "Dresses, knitwear, coats and everyday accessories for women. Sample shop for demonstration.",
+    description: "Dresses, knitwear, coats and accessories for women. Sample shop for demonstration.",
     first_name: "Marlowe",
     last_name: "Lane",
     address: { address_1: "14 Chapel Market", city: "London", postal_code: "N1 9EZ", country_code: "gb" },
@@ -91,7 +91,7 @@ export const SHOPS: ShopSpec[] = [
     key: "furniture",
     email: "shop5@carsipazar.test",
     name: "Ketterley Furniture",
-    description: "Sofas, beds, tables, storage and office furniture, delivered to your door. Sample shop for demonstration.",
+    description: "Sofas, beds, tables, storage and desks for the home. Sample shop for demonstration.",
     first_name: "Ketterley",
     last_name: "Furniture",
     address: { address_1: "Unit 6, Hythe Road Trading Estate", city: "London", postal_code: "NW10 6RJ", country_code: "gb" },
@@ -113,7 +113,7 @@ export const SHOPS: ShopSpec[] = [
     key: "jewellery",
     email: "shop7@carsipazar.test",
     name: "Ashdown Jewellers",
-    description: "Necklaces, rings, bracelets, earrings and watches for everyday and special days. Sample shop for demonstration.",
+    description: "Necklaces, rings, bracelets, earrings and watches. Sample shop for demonstration.",
     first_name: "Ashdown",
     last_name: "Jewellers",
     address: { address_1: "3 Hatton Garden", city: "London", postal_code: "EC1N 8AN", country_code: "gb" },

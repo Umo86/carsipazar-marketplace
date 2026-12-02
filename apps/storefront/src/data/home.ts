@@ -68,7 +68,7 @@ export const home: HomeContent = {
     shopsTile: {
       label: 'Shops',
       href: '/sellers',
-      photo: { src: 'https://images.pexels.com/photos/11911863/pexels-photo-11911863.jpeg', alt: '' }
+      photo: { src: 'https://images.pexels.com/photos/9850405/pexels-photo-9850405.jpeg', alt: 'Wooden clothes hangers on a rail holding a polka-dot top and other garments' }
     }
   },
 

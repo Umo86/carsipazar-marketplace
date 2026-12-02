@@ -3,7 +3,7 @@
  *
  * Each entry describes one master product. Titles and descriptions are written
  * from what the photograph shows (right object, colour and material), in British
- * English, with no brand names and no claims that cannot be seen in the photo.
+ * English, with no brand names or logos visible in the photographs and no claims that cannot be seen in the photo.
  * Material values are indicative sample data for the listing filters, not
  * composition claims: no description states a fabric content.
  *
@@ -11,10 +11,9 @@
  * `sale` is the percentage taken off in the sample sale price list.
  * `second` adds a second offer from another shop so "compare offers" has data.
  *
- * To edit: change a value here and re-run `catalogue.ts`; products are looked up
- * by handle and offers by (seller, SKU), so existing rows are left alone and
- * only new products or offers are created. Changing the title of an existing
- * product does not rename it; delete the product first (or edit it in admin).
+ * To edit: change a value here and re-run `catalogue.ts`. Products are looked up
+ * by handle (`handle` if set, otherwise a slug of the title) and offers by
+ * (seller, SKU).
  */
 import type { ShopKey } from "./shops"
 
@@ -54,6 +53,8 @@ export const SIZE_SETS: Record<SizeSet, string[]> = {
 
 export type ProductSpec = {
   pexels_id: number
+  /** Optional fixed product handle. Defaults to a slug of the title; set when the title is reworded so the handle stays stable. */
+  handle?: string
   /** Position within the department, 1-10, used for the SKU: CP-<DEPT>-<nnn>-<size>. */
   n: number
   department: DepartmentHandle
@@ -176,10 +177,10 @@ export const DEPARTMENT_CODES: Record<DepartmentHandle, string> = {
 
 /** Banner photographs per department: [image, banner]. Plain Pexels URLs. */
 export const DEPARTMENT_BANNERS: Record<DepartmentHandle, [number, number]> = {
-  women: [10689371, 11911863],
-  men: [6050428, 18953509],
-  boys: [14763827, 3567681],
-  girls: [36873353, 36550173],
+  women: [10689371, 5490975],
+  men: [14642652, 18953509],
+  boys: [5693888, 5905436],
+  girls: [7988714, 28907988],
   baby: [20692469, 4887156],
   home: [8584020, 26546549],
   furniture: [39828916, 6438762],
@@ -187,6 +188,24 @@ export const DEPARTMENT_BANNERS: Record<DepartmentHandle, [number, number]> = {
   jewellery: [12184920, 7679447],
   gifts: [29463054, 14669206],
   sports: [39190400, 28821063],
+}
+
+/**
+ * Pictures for category groups that hold no products of their own (so the
+ * automatic "first product in the group" picture does not exist). Group handle
+ * -> Pexels photo id. The catalogue script falls back to these.
+ */
+export const GROUP_IMAGES: Record<string, number> = {
+  "women-occasionwear": 8619007,
+  "men-nightwear-and-underwear": 4440574,
+  "boys-occasionwear": 28919276,
+  "girls-occasionwear": 39256094,
+  "baby-shop-by-age": 34121887,
+  "home-garden-and-outdoor": 29666133,
+  "beauty-mens-grooming": 9201296,
+  "jewellery-jewellery-care-and-storage": 7585954,
+  "sports-womens-sportswear": 39190400,
+  "sports-mens-sportswear": 39190400,
 }
 
 export const PRODUCTS: Record<number, ProductSpec> = {
@@ -203,11 +222,11 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     description: "A red knitted jumper with a round neck and purple trim at the neck and cuffs. A warm layer for cooler days, shown on a wooden hanger.",
     colour: "Red", material: "Wool", sizes: "clothing", price: 42, weight: 450, shop: "women", sale: 20,
   },
-  31822922: {
-    pexels_id: 31822922, n: 3, department: "women", category: "women-coats-and-jackets",
-    title: "Brown belted trench coat",
-    description: "A long brown trench coat with a belted waist, shown in a shop window alongside a red coat and a yellow jacket. A smart outer layer for autumn and spring.",
-    colour: "Brown", material: "Leather", sizes: "clothing", price: 129, weight: 1400, shop: "women",
+  5424909: {
+    pexels_id: 5424909, n: 3, department: "women", category: "women-coats-and-jackets",
+    title: "Tan trench coat",
+    description: "A tan trench coat with a wide collar and storm-flap shoulders, shown buttoned on a black hanger. The shirt beneath it is for display and not included. A smart outer layer for autumn and spring.",
+    colour: "Beige", material: "Cotton", sizes: "clothing", price: 129, weight: 1400, shop: "women",
   },
   4109759: {
     pexels_id: 4109759, n: 4, department: "women", category: "women-jeans",
@@ -229,8 +248,9 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   },
   11324547: {
     pexels_id: 11324547, n: 7, department: "women", category: "women-trainers",
-    title: "White chunky lace-up trainers",
-    description: "A pair of white lace-up trainers with a thick, chunky sole. Plain and clean-looking, with no visible logos.",
+    handle: "white-chunky-lace-up-trainers",
+    title: "White and taupe chunky mesh trainers",
+    description: "A pair of lace-up trainers in white and pale grey mesh with taupe panels and a thick, chunky sole, shown on a red background.",
     colour: "White", material: "Fabric", sizes: "shoes-w", price: 49, weight: 900, shop: "women",
   },
   36367484: {
@@ -273,11 +293,11 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     description: "A chunky knitted jumper, shown folded in a stack in cream, caramel and beige tones. A thick, warm layer for colder weather.",
     colour: "Beige", material: "Wool", sizes: "clothing", price: 45, weight: 650, shop: "men",
   },
-  7679798: {
-    pexels_id: 7679798, n: 4, department: "men", category: "men-coats-and-jackets",
-    title: "Tan casual jacket",
-    description: "A tan casual jacket from a rack of men's coats and jackets in brown, tan and black. A practical layer for mild days.",
-    colour: "Brown", material: "Cotton", sizes: "clothing", price: 79, weight: 1000, shop: "men",
+  16008693: {
+    pexels_id: 16008693, n: 4, department: "men", category: "men-coats-and-jackets",
+    title: "Caramel brown textured coat",
+    description: "A caramel brown coat with a soft, textured finish, shown on a hanger on a black arched rail. A warm layer for cooler days.",
+    colour: "Brown", material: "Fabric", sizes: "clothing", price: 79, weight: 1000, shop: "men",
   },
   6924338: {
     pexels_id: 6924338, n: 5, department: "men", category: "men-jeans",
@@ -293,8 +313,9 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   },
   12739976: {
     pexels_id: 12739976, n: 7, department: "men", category: "men-trainers",
-    title: "White chunky trainers with pale blue detail",
-    description: "White chunky trainers with a pale blue detail, shown being worn outdoors. A comfortable pair for everyday walking.",
+    handle: "white-chunky-trainers-with-pale-blue-detail",
+    title: "White chunky trainers with pale blue stripe",
+    description: "White chunky trainers with a pale blue stripe along the side, shown being worn outdoors. A comfortable pair for everyday walking.",
     colour: "White", material: "Fabric", sizes: "shoes-m", price: 55, weight: 1000, shop: "men", sale: 20,
     second: { shop: "sports", price: 52 },
   },
@@ -327,8 +348,9 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   },
   13822967: {
     pexels_id: 13822967, n: 2, department: "boys", category: "boys-shoes",
-    title: "Tan leather children's lace-up shoes",
-    description: "A pair of tan leather lace-up shoes for children, with long cream laces. A smart everyday shoe.",
+    handle: "tan-leather-childrens-lace-up-shoes",
+    title: "Tan leather lace-up shoes with cream laces, children's",
+    description: "A pair of tan leather lace-up shoes for children with long cream laces, shown untied on a white surface. Only the toe caps and laces are in the picture.",
     colour: "Brown", material: "Leather", sizes: "kids-shoes", price: 28, weight: 500, shop: "kids",
   },
   8423383: {
@@ -364,9 +386,9 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   },
   10831693: {
     pexels_id: 10831693, n: 8, department: "boys", category: "boys-5-to-7-years",
-    title: "Wooden toy vehicles: police car, crane and fire engine",
-    description: "Three small wooden toy vehicles: a police car, a crane and a fire engine, shown on a dark wooden surface. Good for imaginative play.",
-    colour: "Multicolour", material: "Wood", sizes: "one", price: 16, weight: 300, shop: "kids",
+    title: "Yellow wooden toy crane truck",
+    description: "A single yellow wooden toy crane truck with a red CRANE label, a pale blue window and a pink siren light, shown on a dark wooden surface. Good for imaginative play.",
+    colour: "Yellow", material: "Wood", sizes: "one", price: 16, weight: 300, shop: "kids",
   },
   14007163: {
     pexels_id: 14007163, n: 9, department: "boys", category: "boys-2-to-4-years",
@@ -414,8 +436,8 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   },
   4887162: {
     pexels_id: 4887162, n: 6, department: "girls", category: "girls-2-to-4-years",
-    title: "Pink plush teddy bears",
-    description: "Two soft pink teddy bears, shown in a white cot with pink bedding. Cuddly companions for bedtime and play.",
+    title: "Pink plush teddy bear and lamb",
+    description: "A soft pink plush teddy bear and a pink plush lamb, shown sitting together in a white cot with pink bedding. Cuddly companions for bedtime and play.",
     colour: "Pink", material: "Fabric", sizes: "one", price: 14, weight: 250, shop: "kids",
   },
   27782856: {
@@ -487,22 +509,23 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     colour: "Grey", material: "Wool", sizes: "one", price: 13, weight: 150, shop: "kids",
     second: { shop: "home", price: 14.5 },
   },
-  15501373: {
-    pexels_id: 15501373, n: 8, department: "baby", category: "baby-pushchairs",
-    title: "Teal pushchair",
-    description: "A teal pushchair, shown standing on grass under a tree. A practical pram for walks in the park.",
-    colour: "Green", material: "Fabric", sizes: "one", price: 179, weight: 9000, shop: "kids",
+  11066654: {
+    pexels_id: 11066654, n: 8, department: "baby", category: "baby-pushchairs",
+    title: "Olive yellow pram-style pushchair",
+    description: "A pram-style pushchair with an olive yellow hood and carrycot-style seat, shown on grass in a park. A practical pushchair for walks.",
+    colour: "Yellow", material: "Fabric", sizes: "one", price: 179, weight: 9000, shop: "kids",
   },
   3958952: {
     pexels_id: 3958952, n: 9, department: "baby", category: "baby-cots-and-cribs",
-    title: "Brown wooden cot",
-    description: "A brown wooden baby cot, shown in a nursery with an armchair, a lamp and a patterned rug. A classic cot for the nursery.",
+    handle: "brown-wooden-cot",
+    title: "Brown wooden baby cot",
+    description: "A brown wooden baby cot with slatted sides, shown in a nursery. Shown with an armchair, a knitted pouffe, a rug and a ceiling light, which are not included.",
     colour: "Brown", material: "Wood", sizes: "one", price: 249, weight: 18000, shop: "kids",
   },
   3875085: {
     pexels_id: 3875085, n: 10, department: "baby", category: "baby-cots-and-cribs",
     title: "White wooden baby crib with colourful mobile",
-    description: "A white wooden baby crib with a colourful toy mobile hanging above it, shown in a bright room beside a bed.",
+    description: "A white wooden baby crib with a colourful toy mobile hanging above it, shown in a bright room. The bed beside it is not included.",
     colour: "White", material: "Wood", sizes: "one", price: 219, weight: 16000, shop: "kids",
   },
 
@@ -510,7 +533,7 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   29307065: {
     pexels_id: 29307065, n: 1, department: "home", category: "home-duvet-sets",
     title: "White bedding set with blue embroidered trim",
-    description: "White bedding with blue embroidered trim and white pillows, shown made up on a bed. A fresh, calm look for the bedroom.",
+    description: "White pillows and bedding with blue embroidered trim, shown on a bed. The white embroidered top lying on the bed is not included. A fresh, calm look for the bedroom.",
     colour: "White", material: "Cotton", sizes: "one", price: 49, weight: 1800, shop: "home",
   },
   37023122: {
@@ -572,50 +595,56 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   // ------------------------------------------------------------ Furniture
   6758245: {
     pexels_id: 6758245, n: 1, department: "furniture", category: "furniture-sofas",
-    title: "Grey three-seater sofa",
-    description: "A grey three-seater sofa with grey and patterned cushions, shown in a living room with a marble coffee table and botanical wallpaper.",
+    handle: "grey-three-seater-sofa",
+    title: "Grey three-seater sofa with cushions",
+    description: "A grey three-seater sofa with grey and patterned scatter cushions. Shown with a marble coffee table and botanical wallpaper, which are not included.",
     colour: "Grey", material: "Fabric", sizes: "one", price: 899, weight: 45000, shop: "furniture", sale: 15,
   },
   7195580: {
     pexels_id: 7195580, n: 2, department: "furniture", category: "furniture-armchairs",
-    title: "Cream upholstered armchair",
-    description: "A cream upholstered armchair, shown in a living room with a glass coffee table and a display cabinet. A comfortable corner seat.",
+    handle: "cream-upholstered-armchair",
+    title: "Cream upholstered armchair with wide arms",
+    description: "A cream upholstered armchair with wide arms and a thick seat cushion, a comfortable corner seat. Shown with a glass coffee table and a display cabinet, which are not included.",
     colour: "Beige", material: "Fabric", sizes: "one", price: 349, weight: 18000, shop: "furniture", sale: 20,
   },
   30336909: {
     pexels_id: 30336909, n: 3, department: "furniture", category: "furniture-dining-sets",
+    handle: "white-dining-table-with-four-beige-chairs",
     title: "White dining table with four beige chairs",
-    description: "A white dining table with wooden legs and four beige chairs, shown set with drinks. A neat set for a small dining room or kitchen.",
+    description: "A white dining table on wooden legs with four beige upholstered chairs. The table and the four chairs are the items for sale; the drinks and tableware in the picture are not included.",
     colour: "White", material: "Wood", sizes: "one", price: 549, weight: 38000, shop: "furniture",
   },
   8583606: {
     pexels_id: 8583606, n: 4, department: "furniture", category: "furniture-beds",
-    title: "White wooden double bed",
-    description: "A white wooden double bed with grey patterned bedding, shown with bedside tables and lamps in a blue-grey bedroom.",
+    handle: "white-wooden-double-bed",
+    title: "White double bed with panelled headboard",
+    description: "A white wooden double bed frame with a panelled headboard. Shown made up with grey patterned bedding, bedside tables and lamps, which are not included.",
     colour: "White", material: "Wood", sizes: "one", price: 459, weight: 40000, shop: "furniture",
   },
-  12277013: {
-    pexels_id: 12277013, n: 5, department: "furniture", category: "furniture-sideboards",
-    title: "Low brown wooden sideboard",
-    description: "A low brown wooden sideboard, shown with a white stool and a lamp against a cream wall. Storage and a display surface in one.",
+  11112749: {
+    pexels_id: 11112749, n: 5, department: "furniture", category: "furniture-sideboards",
+    title: "Wooden cabinet with slatted doors and wicker drawers",
+    description: "A wooden cabinet with two slatted doors and two wicker drawers underneath, standing on short square legs. Storage and a display surface for a living room or hallway.",
     colour: "Brown", material: "Wood", sizes: "one", price: 329, weight: 32000, shop: "furniture",
   },
   30440152: {
     pexels_id: 30440152, n: 6, department: "furniture", category: "furniture-coffee-tables",
-    title: "Dark wood coffee table",
-    description: "A dark wood coffee table, shown on a patterned rug in front of a cream sofa in a bright living room.",
+    handle: "dark-wood-coffee-table",
+    title: "Dark wood coffee table with angular black legs",
+    description: "A low dark wood coffee table with angular black metal legs. Shown on a patterned rug in front of a cream sofa with a tray, which are not included.",
     colour: "Brown", material: "Wood", sizes: "one", price: 189, weight: 15000, shop: "furniture",
   },
   10567168: {
     pexels_id: 10567168, n: 7, department: "furniture", category: "furniture-desks",
     title: "Light wood desk with white legs",
-    description: "A light wood desk with white legs, shown with a notebook, baskets and papers against a white wall. A simple desk for working from home.",
+    description: "A light wood desk with three drawers and slim white legs. Shown with a notebook, baskets and papers, which are not included. A simple desk for working from home.",
     colour: "Beige", material: "Wood", sizes: "one", price: 199, weight: 22000, shop: "furniture",
   },
   6135340: {
     pexels_id: 6135340, n: 8, department: "furniture", category: "furniture-shelves-and-bookcases",
-    title: "Dark blue built-in bookcase",
-    description: "A dark blue bookcase full of books, shown with a floor lamp on a patterned tile floor. Plenty of shelf space for books and ornaments.",
+    handle: "dark-blue-built-in-bookcase",
+    title: "Dark blue bookcase with cupboard base",
+    description: "A dark blue bookcase with open shelves above and panelled cupboards below. The books, floor lamp and tiled floor in the picture are not included.",
     colour: "Navy", material: "Wood", sizes: "one", price: 599, weight: 50000, shop: "furniture",
   },
   39247420: {
@@ -624,18 +653,18 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     description: "A tall wooden bar stool, shown in sunlight beside a black-framed window. A good height for a kitchen counter or breakfast bar.",
     colour: "Brown", material: "Wood", sizes: "one", price: 89, weight: 6000, shop: "furniture",
   },
-  19878531: {
-    pexels_id: 19878531, n: 10, department: "furniture", category: "furniture-wardrobes",
-    title: "Open oak-look wardrobe with shelves",
-    description: "An open wooden wardrobe with a hanging rail, shelves for shoes and a white vase on display. Open storage for a bedroom or dressing area.",
-    colour: "Brown", material: "Wood", sizes: "one", price: 429, weight: 42000, shop: "furniture",
+  6580394: {
+    pexels_id: 6580394, n: 10, department: "furniture", category: "furniture-wardrobes",
+    title: "Fitted wardrobe with hanging rails, shelves and drawers",
+    description: "A dark grey wardrobe interior with oak-coloured shelves, hanging rails and pull-out drawers, shown empty. Storage for a bedroom or dressing area.",
+    colour: "Grey", material: "Wood", sizes: "one", price: 429, weight: 42000, shop: "furniture",
   },
 
   // --------------------------------------------------------------- Beauty
   6621462: {
     pexels_id: 6621462, n: 1, department: "beauty", category: "beauty-serums",
     title: "Amber glass pump and dropper bottles, set of three",
-    description: "Three amber glass bottles in different sizes with pump and dropper tops, shown on a white textured surface. Plain, unbranded bottles.",
+    description: "Three amber glass bottles in different sizes with pump and dropper tops, shown on a white textured surface.",
     colour: "Brown", material: "Glass", sizes: "one", price: 12, weight: 200, shop: "beauty",
   },
   8100691: {
@@ -647,7 +676,7 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   4735929: {
     pexels_id: 4735929, n: 3, department: "beauty", category: "beauty-womens-perfume",
     title: "Square glass perfume bottle with dark red cap",
-    description: "A clear square glass perfume bottle with a dark red cap, shown on white marble. A plain, unbranded bottle.",
+    description: "A clear square glass perfume bottle with a dark red cap, shown on white marble.",
     colour: "Red", material: "Glass", sizes: "one", price: 38, weight: 250, shop: "beauty", sale: 25,
   },
   4735908: {
@@ -657,16 +686,17 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     colour: "Red", material: "Glass", sizes: "one", price: 52, weight: 500, shop: "beauty",
     second: { shop: "home", price: 54 },
   },
-  7256093: {
-    pexels_id: 7256093, n: 5, department: "beauty", category: "beauty-lips",
-    title: "Peach and coral lipsticks, set of three",
-    description: "Three lipsticks in peach and coral shades in black cases, shown on a pale background.",
-    colour: "Orange", material: "Plastic", sizes: "one", price: 19, weight: 100, shop: "beauty",
+  34321279: {
+    pexels_id: 34321279, n: 5, department: "beauty", category: "beauty-lips",
+    title: "Assorted lipsticks in pink, red, plum and purple shades",
+    description: "A group of lipsticks in black cases, in shades from pale pink and rose to red, magenta and purple, shown on a white background.",
+    colour: "Pink", material: "Plastic", sizes: "one", price: 19, weight: 100, shop: "beauty",
   },
-  205923: {
-    pexels_id: 205923, n: 6, department: "beauty", category: "beauty-make-up-brushes",
-    title: "Make-up brush set with wooden handles",
-    description: "Four make-up brushes with wooden handles: two powder brushes, an eyeshadow brush and a mascara spoolie, shown on a white background.",
+  1472098: {
+    pexels_id: 1472098, n: 6, department: "beauty", category: "beauty-make-up-brushes",
+    handle: "make-up-brush-set-with-wooden-handles",
+    title: "Make-up brush set with wooden handles in a glass jar",
+    description: "Make-up brushes with brown wooden handles, including a powder brush, a mascara spoolie and small detail brushes, shown standing in a glass jar.",
     colour: "Brown", material: "Wood", sizes: "one", price: 24, weight: 120, shop: "beauty",
   },
   7290613: {
@@ -734,11 +764,11 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     description: "Silver-coloured rings and a fine chain, shown on a pink surface with a shell.",
     colour: "Silver", material: "Metal", sizes: "one", price: 34, weight: 30, shop: "jewellery",
   },
-  33524465: {
-    pexels_id: 33524465, n: 7, department: "jewellery", category: "jewellery-womens-watches",
-    title: "Black strap analogue wristwatch with white dial",
-    description: "An analogue wristwatch with a black resin strap, a round black case and a white dial with numbers, shown on a light grey background.",
-    colour: "Black", material: "Plastic", sizes: "one", price: 35, weight: 60, shop: "jewellery",
+  5058216: {
+    pexels_id: 5058216, n: 7, department: "jewellery", category: "jewellery-womens-watches",
+    title: "Minimalist analogue watch with white dial and brown leather strap",
+    description: "A slim analogue wristwatch with a plain white dial, thin rose gold-coloured hands and a dark brown leather strap, shown on a wooden plank.",
+    colour: "Brown", material: "Leather", sizes: "one", price: 35, weight: 60, shop: "jewellery",
   },
   4155252: {
     pexels_id: 4155252, n: 8, department: "jewellery", category: "jewellery-jewellery-sets",
@@ -767,11 +797,11 @@ export const PRODUCTS: Record<number, ProductSpec> = {
     description: "A burgundy gift box tied with a white ribbon, shown on a wooden surface. Ready to fill and give.",
     colour: "Red", material: "Paper", sizes: "one", price: 6, weight: 200, shop: "home",
   },
-  29716035: {
-    pexels_id: 29716035, n: 2, department: "gifts", category: "gifts-cards-and-wrap",
-    title: "Small gift box wrapped in teal geometric paper",
-    description: "A small gift wrapped in teal geometric paper and tied with a white ribbon, shown on a white background.",
-    colour: "Blue", material: "Paper", sizes: "one", price: 8, weight: 150, shop: "home",
+  33629669: {
+    pexels_id: 33629669, n: 2, department: "gifts", category: "gifts-cards-and-wrap",
+    title: "Teal gift boxes with black ribbons, assorted sizes",
+    description: "A stack of teal gift boxes in assorted sizes, each tied with a black ribbon, shown on a dark background. Ready to fill and give.",
+    colour: "Blue", material: "Paper", sizes: "one", price: 14, weight: 150, shop: "home",
   },
   27393960: {
     pexels_id: 27393960, n: 3, department: "gifts", category: "gifts-gift-sets-and-hampers",
@@ -826,20 +856,20 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   5488660: {
     pexels_id: 5488660, n: 1, department: "sports", category: "sports-training-shoes",
     title: "Maroon canvas lace-up trainers",
-    description: "A pair of maroon canvas lace-up trainers with no visible logos, shown on a sports court surface. Light shoes for the gym or casual wear.",
+    description: "A pair of maroon canvas lace-up trainers with white laces and soles, shown on an orange and blue sports court surface. Light shoes for the gym or casual wear.",
     colour: "Red", material: "Canvas", sizes: "shoes-m", price: 44, weight: 800, shop: "sports", sale: 30,
   },
   6339731: {
     pexels_id: 6339731, n: 2, department: "sports", category: "sports-yoga-and-pilates",
     title: "Coral red yoga mat, rolled",
-    description: "A rolled yoga mat in coral red, shown on a grey floor with a pair of small red dumbbells. A cushioned base for yoga and floor exercises.",
+    description: "Rolled coral red exercise mats with black straps, shown on a grey floor with a pair of small red hand weights. Sold as one mat; the other mats and the weights are not included.",
     colour: "Red", material: "Plastic", sizes: "one", price: 22, weight: 1100, shop: "sports", sale: 20,
   },
-  6752177: {
-    pexels_id: 6752177, n: 3, department: "sports", category: "sports-yoga-and-pilates",
-    title: "Cork yoga block",
-    description: "A cork yoga block, shown on a dark yoga mat on a wooden floor. Helps with balance and reaching in poses.",
-    colour: "Brown", material: "Cork", sizes: "one", price: 12, weight: 350, shop: "sports",
+  6752163: {
+    pexels_id: 6752163, n: 3, department: "sports", category: "sports-yoga-and-pilates",
+    title: "Cork yoga blocks, set of two",
+    description: "Two cork yoga blocks in different sizes, stacked on a wooden deck in sunlight. Firm blocks that help with balance and reaching in poses.",
+    colour: "Brown", material: "Cork", sizes: "one", price: 18, weight: 350, shop: "sports",
   },
   3931367: {
     pexels_id: 3931367, n: 4, department: "sports", category: "sports-gym-equipment",
@@ -850,34 +880,36 @@ export const PRODUCTS: Record<number, ProductSpec> = {
   3737800: {
     pexels_id: 3737800, n: 5, department: "sports", category: "sports-water-bottles",
     title: "Aluminium sports water bottle with carabiner clip",
-    description: "A white and black aluminium water bottle with a carabiner clip, shown held in hands on a white sheet. Clips on to a bag.",
+    description: "A white aluminium water bottle with a carabiner clip, shown held in hands on a white sheet, with a second black bottle beside it. Clips on to a bag.",
     colour: "White", material: "Metal", sizes: "one", price: 14, weight: 200, shop: "sports",
     second: { shop: "men", price: 15.5 },
   },
-  9519554: {
-    pexels_id: 9519554, n: 6, department: "sports", category: "sports-football",
-    title: "White training football",
-    description: "White footballs scattered on a green grass pitch with an orange training cone. A ball for kickabouts and practice.",
+  21792470: {
+    pexels_id: 21792470, n: 6, department: "sports", category: "sports-football",
+    title: "Classic black and white football",
+    description: "A classic black and white football on a worn grass pitch, with a second ball behind it. A ball for kickabouts and practice.",
     colour: "White", material: "Plastic", sizes: "one", price: 16, weight: 430, shop: "sports",
   },
-  8224638: {
-    pexels_id: 8224638, n: 7, department: "sports", category: "sports-fitness-accessories",
-    title: "Tennis balls",
-    description: "Yellow tennis balls lying on a blue hard court by the net. Balls for practice and friendly games.",
+  5739230: {
+    pexels_id: 5739230, n: 7, department: "sports", category: "sports-fitness-accessories",
+    handle: "tennis-balls",
+    title: "Yellow tennis balls",
+    description: "A pile of yellow felt tennis balls, shown close up. Balls for practice and friendly games.",
     colour: "Yellow", material: "Fabric", sizes: "one", price: 6, weight: 180, shop: "sports",
   },
-  8555349: {
-    pexels_id: 8555349, n: 8, department: "sports", category: "sports-bags",
-    title: "Black sports duffel bag",
-    description: "A black sports duffel bag with carry handles, shown being carried up some stairs. Room for kit, shoes and a towel.",
-    colour: "Black", material: "Fabric", sizes: "one", price: 28, weight: 600, shop: "sports",
+  7869527: {
+    pexels_id: 7869527, n: 8, department: "sports", category: "sports-bags",
+    title: "Grey-blue zip-top duffel bag",
+    description: "A grey-blue duffel bag with a zip opening and carry handles, shown being unzipped. Room for kit, shoes and a towel.",
+    colour: "Grey", material: "Fabric", sizes: "one", price: 28, weight: 600, shop: "sports",
     second: { shop: "men", price: 30 },
   },
-  37625583: {
-    pexels_id: 37625583, n: 9, department: "sports", category: "sports-cycling",
-    title: "Cycling helmet",
-    description: "A cycling helmet with a vented shell, shown on a rail with others in red, white and silver finishes against a white wall.",
-    colour: "White", material: "Plastic", sizes: "one", price: 35, weight: 300, shop: "sports",
+  12956080: {
+    pexels_id: 12956080, n: 9, department: "sports", category: "sports-cycling",
+    handle: "cycling-helmet",
+    title: "Black and grey vented cycling helmet",
+    description: "A black and grey cycling helmet with a vented shell and chin strap, shown hanging from a bicycle handlebar. The other helmets in the picture are not included.",
+    colour: "Black", material: "Plastic", sizes: "one", price: 35, weight: 300, shop: "sports",
   },
   29266554: {
     pexels_id: 29266554, n: 10, department: "sports", category: "sports-fitness-accessories",
