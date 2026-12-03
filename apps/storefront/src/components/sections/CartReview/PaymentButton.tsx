@@ -10,20 +10,21 @@ import { isStripeConnector } from "@/components/flow/stripe/ids"
 import { StripeCardPay } from "@/components/flow/stripe/StripeCardPay"
 import { useT } from "@/components/providers/Locale/LocaleProvider"
 import { placeOrder } from "@/lib/data/cart"
-import { PREVIEW_MODE } from "@/lib/flow"
 
 import { isManual, isStripe } from "../../../lib/constants"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
   ready: boolean
+  /** Decided on the server (preview mode off, or this browser holds the checkout pass). */
+  checkoutOpen: boolean
   "data-testid": string
 }
 
-const PaymentButton: React.FC<PaymentButtonProps> = ({ cart, ready }) => {
+const PaymentButton: React.FC<PaymentButtonProps> = ({ cart, ready, checkoutOpen }) => {
   const { t } = useT()
-  // Preview: nothing can be submitted. The server refuses too.
-  if (PREVIEW_MODE) {
+  // Preview without the owner's pass: nothing can be submitted. The server action refuses too.
+  if (!checkoutOpen) {
     return (
       <div className="alert-line" data-testid="preview-checkout-off">
         <p>{t("preview.notice")}</p>

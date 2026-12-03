@@ -441,4 +441,14 @@ export const tr: Dict = {
   "order.deliveryAddress": "Teslimat adresi",
   "order.viewOrders": "Siparişlerinizi görüntüleyin",
   "common.close": "Kapat",
+
+  // Owner's private checkout pass and the card step (Stripe)
+  "preview.testAccess": "Test erişimi: ödeme yalnızca bu tarayıcıda açık.",
+  "stripe.cardTitle": "Kartla ödeme",
+  "stripe.unavailable": "Kartla ödeme şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+  "stripe.placeOrder": "Siparişi tamamla",
+  "stripe.placing": "Siparişiniz tamamlanıyor",
+  "stripe.cardDetails": "Kart bilgileri",
+  "stripe.paymentFailed": "Ödeme gerçekleşmedi.",
+  "stripe.orderFailed": "Siparişiniz tamamlanamadı.",
 };

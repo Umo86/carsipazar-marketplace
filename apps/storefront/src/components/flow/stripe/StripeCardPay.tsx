@@ -5,12 +5,10 @@ import { useContext, useMemo, useState } from 'react';
 import { HttpTypes } from '@medusajs/types';
 import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import type { StripeCardElementOptions } from '@stripe/stripe-js';
-import { usePathname } from 'next/navigation';
 
+import { useLocale, useT } from '@/components/providers/Locale/LocaleProvider';
 import { StripeContext } from '@/components/organisms/PaymentContainer/StripeWrapper';
 import { placeOrder } from '@/lib/data/cart';
-
-import { CARD_UNAVAILABLE } from './ids';
 
 /**
  * Review step for the Mercur Stripe connector: card details and "Place order" in one place.
@@ -19,14 +17,15 @@ import { CARD_UNAVAILABLE } from './ids';
  */
 export function StripeCardPay({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boolean }) {
   const stripeReady = useContext(StripeContext);
+  const { t } = useT();
   if (!stripeReady) {
     return (
       <>
         <button type="button" disabled className="btn btn-primary w-full" data-testid="submit-order-button">
-          Place order
+          {t('stripe.placeOrder')}
         </button>
         <p className="alert-line alert-error mt-3" role="alert" data-testid="stripe-unavailable">
-          {CARD_UNAVAILABLE}
+          {t('stripe.unavailable')}
         </p>
       </>
     );
@@ -37,7 +36,8 @@ export function StripeCardPay({ cart, notReady }: { cart: HttpTypes.StoreCart; n
 function CardForm({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boolean }) {
   const stripe = useStripe();
   const elements = useElements();
-  const locale = usePathname().split('/')[1];
+  const locale = useLocale();
+  const { t } = useT();
   const [complete, setComplete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +56,7 @@ function CardForm({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boo
     const card = elements?.getElement(CardElement);
     const secret = session?.data?.client_secret as string | undefined;
     if (!stripe || !card || !secret) {
-      setError(CARD_UNAVAILABLE);
+      setError(t('stripe.unavailable'));
       return;
     }
     setBusy(true);
@@ -82,14 +82,14 @@ function CardForm({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boo
       });
       const status = (stripeError?.payment_intent ?? paymentIntent)?.status;
       if (status !== 'requires_capture' && status !== 'succeeded') {
-        setError(stripeError?.message || 'The payment did not go through.');
+        setError(stripeError?.message || t('stripe.paymentFailed'));
         return;
       }
       const res = await placeOrder(locale);
-      if (res && !res.ok) setError(res.error?.message || 'We could not place your order.');
+      if (res && !res.ok) setError(res.error?.message || t('stripe.orderFailed'));
     } catch (e: any) {
       if (e?.message !== 'NEXT_REDIRECT' && !String(e?.digest || '').startsWith('NEXT_REDIRECT')) {
-        setError('We could not place your order.');
+        setError(t('stripe.orderFailed'));
       }
     } finally {
       setBusy(false);
@@ -99,7 +99,7 @@ function CardForm({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boo
   return (
     <>
       <div className="mb-4">
-        <p className="field-label">Card details</p>
+        <p className="field-label">{t('stripe.cardDetails')}</p>
         <CardElement
           options={options}
           onChange={e => {
@@ -109,7 +109,7 @@ function CardForm({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boo
         />
       </div>
       <button type="button" disabled={notReady || busy || !complete || !stripe} onClick={pay} className="btn btn-primary w-full" data-testid="submit-order-button">
-        {busy ? 'Placing your order' : 'Place order'}
+        {busy ? t('stripe.placing') : t('stripe.placeOrder')}
       </button>
       <div role="alert">{error ? <p className="alert-line alert-error mt-3" data-testid="stripe-payment-error-message">{error}</p> : null}</div>
     </>

@@ -5,6 +5,9 @@ import { revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { isSiteLocale } from '@/lib/i18n/locale';
+
+const BACKEND = process.env.MEDUSA_BACKEND_URL || 'http://localhost:9000';
+const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY as string;
 import { sdk } from '../client';
 import {
   getAuthHeaders,
@@ -36,6 +39,27 @@ export const retrieveCustomer = async (): Promise<HttpTypes.StoreCustomer | null
     .then(({ customer }) => customer ?? null)
     .catch(() => null);
 };
+
+/**
+ * Keeps `metadata.lang` on the signed-in customer equal to the language they are using, so account e-mails
+ * (password reset, order updates) come in that language. Called at login and when an order is placed.
+ * Reads without caching, writes only when the value differs, and never throws.
+ */
+export async function syncCustomerLang(wanted: 'en' | 'tr'): Promise<void> {
+  const lang = wanted === 'tr' ? 'tr' : 'en';
+  try {
+    const headers = { 'x-publishable-api-key': PUBLISHABLE_KEY, 'content-type': 'application/json', ...(await getAuthHeaders()) } as Record<string, string>;
+    if (!headers.authorization) return;
+    const me = await fetch(`${BACKEND}/store/customers/me?fields=id,metadata`, { headers, cache: 'no-store' });
+    if (!me.ok) return;
+    const current = ((await me.json())?.customer?.metadata ?? {}) as Record<string, unknown>;
+    if (current.lang === lang) return;
+    await fetch(`${BACKEND}/store/customers/me`, { method: 'POST', headers, body: JSON.stringify({ metadata: { ...current, lang } }), cache: 'no-store' });
+    revalidateTag(await getCacheTag('customers'), { expire: 0 });
+  } catch {
+    /* best effort */
+  }
+}
 
 export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
   const headers = {
@@ -118,6 +142,7 @@ export async function login(formData: FormData) {
       .mutate({ $actorType: 'customer', $authProvider: 'emailpass', email, password } as never) as unknown as Promise<{ token: string }>)
       .then(({ token }) => token);
     await setAuthToken(token as string);
+    await syncCustomerLang(formData.get('lang') === 'tr' ? 'tr' : 'en');
     const customerCacheTag = await getCacheTag('customers');
     revalidateTag(customerCacheTag, { expire: 0 });
 

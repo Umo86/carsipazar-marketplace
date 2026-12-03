@@ -9,7 +9,7 @@ import { filterValidCartItems } from '@/lib/helpers/filter-valid-cart-items';
 
 import PaymentButton from './PaymentButton';
 
-const Review = ({ cart }: { cart: any }) => {
+const Review = ({ cart, checkoutOpen }: { cart: any; checkoutOpen: boolean }) => {
   const { t } = useT();
   const sellerCount = new Set((cart?.items ?? []).map((i: any) => i.offer?.seller_id).filter(Boolean)).size;
   const allSellersHaveShipping = cart.shipping_methods.length > 0 && cart.shipping_methods.length >= sellerCount;
@@ -19,7 +19,7 @@ const Review = ({ cart }: { cart: any }) => {
   return (
     <div className="panel" data-testid="checkout-summary">
       <h2 className="heading-sm mb-2">{t('checkout.yourOrder')}</h2>
-      {groupByShop({ items }).map(shop => (
+      {groupByShop({ items }, t('common.shop')).map(shop => (
         <section key={shop.key} className="mt-4" aria-label={t('bag.itemsFrom', { name: shop.name })}>
           <ShopHeading name={shop.name} handle={shop.handle} />
           <ul className="divide-y divide-line">
@@ -47,7 +47,7 @@ const Review = ({ cart }: { cart: any }) => {
       </div>
 
       <div className="mt-6">
-        <PaymentButton cart={cart} ready={!!previousStepsCompleted} data-testid="submit-order-button" />
+        <PaymentButton cart={cart} checkoutOpen={checkoutOpen} ready={!!previousStepsCompleted} data-testid="submit-order-button" />
       </div>
     </div>
   );

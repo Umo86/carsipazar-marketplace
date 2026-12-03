@@ -5,6 +5,9 @@ import { Elements } from "@stripe/react-stripe-js"
 import { HttpTypes } from "@medusajs/types"
 import { createContext } from "react"
 
+import { useLocale } from "@/components/providers/Locale/LocaleProvider"
+import { stripeLocaleOf } from "@/lib/i18n/locale"
+
 type StripeWrapperProps = {
   paymentSession: HttpTypes.StorePaymentSession
   stripeKey?: string
@@ -20,8 +23,11 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
   stripePromise,
   children,
 }) => {
+  const siteLocale = useLocale()
+  // Stripe's own texts (card field placeholders, errors) follow the site language.
   const options: StripeElementsOptions = {
     clientSecret: paymentSession!.data?.client_secret as string | undefined,
+    locale: stripeLocaleOf(siteLocale),
   }
 
   if (!stripeKey) {
@@ -44,7 +50,7 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
 
   return (
     <StripeContext.Provider value={true}>
-      <Elements options={options} stripe={stripePromise}>
+      <Elements key={options.locale} options={options} stripe={stripePromise}>
         {children}
       </Elements>
     </StripeContext.Provider>

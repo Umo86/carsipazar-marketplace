@@ -7,5 +7,4 @@ export const isStripeConnector = (providerId?: string | null) => !!providerId &&
 /** Any Stripe card provider this storefront can take a card payment with. */
 export const isStripeCard = (providerId?: string | null) => !!providerId && (providerId.startsWith('pp_stripe_') || isStripeConnector(providerId));
 
-export const CARD_TITLE = 'Card payment';
-export const CARD_UNAVAILABLE = 'Card payment is not available right now. Please try again later.';
+// Visible texts for the card step live in the dictionaries (stripe.* keys).

@@ -31,7 +31,7 @@ export default function OrderConfirmedPage(props: Props) {
 
 async function Content({ params }: Props) {
   const { id, locale } = await params;
-  const order = await getOrderView(id);
+  const order = await getOrderView(id, locale);
   if (!order) notFound();
   return (
     <main className="wrap py-10 md:py-14">
