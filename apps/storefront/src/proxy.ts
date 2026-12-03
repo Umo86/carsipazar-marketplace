@@ -153,6 +153,19 @@ async function handleExists(kind: HandleKind, rawHandle: string): Promise<boolea
   }
 }
 
+// Rewrite to a path that no route matches, so the site's own 404 page is served with a 404 status.
+// Behind the reverse proxy the request arrives marked as https (X-Forwarded-Proto), but `next start`
+// itself listens on plain http. A rewrite whose scheme differs from the server's own is treated as an
+// external address and fetched over TLS, which fails with a 500. So the target keeps the request's
+// host and is forced to http, which makes it an internal rewrite.
+function rewriteToNotFound(request: NextRequest, locale: string) {
+  const target = request.nextUrl.clone();
+  target.protocol = 'http:';
+  target.pathname = `/${locale}/page-not-found`;
+  target.search = '';
+  return NextResponse.rewrite(target);
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
@@ -197,7 +210,7 @@ export async function proxy(request: NextRequest) {
         }
       }
       if (!known) {
-        return NextResponse.rewrite(new URL(`/${orderMatch[1]}/page-not-found`, request.url));
+        return rewriteToNotFound(request, orderMatch[1]);
       }
     }
   }
@@ -206,7 +219,7 @@ export async function proxy(request: NextRequest) {
   // real 404 status and not a 200 page that says "not found". If the API cannot be reached, let it through.
   const catalogueMatch = pathname.match(/^\/([a-z]{2})\/(products|categories|sellers)\/([^/]+)\/?$/);
   if (catalogueMatch && !(await handleExists(catalogueMatch[2] as HandleKind, catalogueMatch[3]))) {
-    return NextResponse.rewrite(new URL(`/${catalogueMatch[1]}/page-not-found`, request.url));
+    return rewriteToNotFound(request, catalogueMatch[1]);
   }
 
   const isProtectedRoute = PROTECTED_ROUTES.some(route => pathnameWithoutLocale.startsWith(route));
