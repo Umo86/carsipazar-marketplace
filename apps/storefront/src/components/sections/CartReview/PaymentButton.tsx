@@ -6,6 +6,8 @@ import { HttpTypes } from "@medusajs/types"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
 import { usePathname } from "next/navigation"
 
+import { isStripeConnector } from "@/components/flow/stripe/ids"
+import { StripeCardPay } from "@/components/flow/stripe/StripeCardPay"
 import { placeOrder } from "@/lib/data/cart"
 import { PREVIEW_CHECKOUT_EXTRA, PREVIEW_MODE, PREVIEW_SENTENCE } from "@/lib/flow"
 
@@ -38,6 +40,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({ cart, ready }) => {
 
   const paymentSession = cart.payment_collection?.payment_sessions?.[0]
 
+  if (isStripeConnector(paymentSession?.provider_id)) return <StripeCardPay notReady={notReady} cart={cart} />
   if (isStripe(paymentSession?.provider_id)) return <StripePaymentButton notReady={notReady} cart={cart} />
   if (isManual(paymentSession?.provider_id)) return <PlaceOrderButton notReady={notReady} />
   return (

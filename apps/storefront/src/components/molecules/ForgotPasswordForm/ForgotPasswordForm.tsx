@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 
 import { Field } from '@/components/flow/Field';
-import { sendResetPasswordEmail } from '@/lib/data/customer';
+import { requestPasswordReset } from '@/lib/data/password-reset';
 import { EMAIL_ENABLED } from '@/lib/flow';
 import { zodResolver } from '@/lib/forms/zod-resolver';
 
@@ -23,7 +23,7 @@ export const ForgotPasswordForm = () => {
 
   const submit = async (data: ForgotPasswordFormData) => {
     setError(null);
-    const result = await sendResetPasswordEmail(data.email);
+    const result = await requestPasswordReset(data.email);
     if (!result.success) {
       setError('We could not start the reset. Please try again.');
       return;
@@ -43,7 +43,7 @@ export const ForgotPasswordForm = () => {
         </>
       ) : sent ? (
         <p className="alert-line mt-6" role="status">
-          If an account exists for that email, a reset link is on its way. The link works for one hour.
+          If an account exists for that email, a reset link is on its way. The link works for 15 minutes.
         </p>
       ) : (
         <form onSubmit={handleSubmit(submit)} noValidate className="mt-6 space-y-5" data-testid="forgot-password-form">

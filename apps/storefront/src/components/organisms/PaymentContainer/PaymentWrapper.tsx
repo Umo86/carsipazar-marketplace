@@ -6,7 +6,7 @@ import { HttpTypes } from "@medusajs/types"
 import { loadStripe } from "@stripe/stripe-js/pure"
 import { useSearchParams } from "next/navigation"
 
-import { isStripe } from "@/lib/constants"
+import { isStripeCard } from "@/components/flow/stripe/ids"
 
 import StripeWrapper from "./StripeWrapper"
 
@@ -27,7 +27,7 @@ const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children, stripeA
 
   const paymentSession = cart.payment_collection?.payment_sessions?.find((s) => s.status === "pending")
 
-  if (isStripe(paymentSession?.provider_id) && paymentSession && stripePromise) {
+  if (isStripeCard(paymentSession?.provider_id) && paymentSession && stripePromise) {
     return (
       <StripeWrapper paymentSession={paymentSession} stripeKey={stripeKey} stripePromise={stripePromise}>
         {children}

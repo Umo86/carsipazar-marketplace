@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Update the live CarsiPazar server after `git pull`. Run as root from anywhere:
 #   bash /opt/mercur/marketplace/deploy/live-update.sh
-# What it does, in order: database backup, install packages, set the storefront's site name and
-# preview mode, load the catalogue (idempotent), restart the API (rebuilds the offer index),
-# build and restart the storefront, refresh its cache, run the catalogue checks.
+# What it does, in order: database backup, install packages, database migrations, set the storefront's
+# site name and preview mode, load the catalogue (idempotent), restart the API (rebuilds the offer index),
+# build the admin and seller panels, build and restart the storefront, refresh its cache, run the checks.
 # It prints no secret values. Log: /var/log/carsipazar-deploy.log
 set -uo pipefail
 
@@ -40,15 +40,21 @@ wait_http() { # url, wanted code, tries
 command -v bun >/dev/null || die "bun not found on PATH"
 [ -f "$SF_ENV" ] && [ -f "$API_ENV" ] || die "env files missing"
 
-step "1/8 database backup"
+step "1/10 database backup"
 /usr/local/bin/mercur-backup.sh || die "backup failed"
 ls -lh /var/backups/mercur | tail -3
 
-step "2/8 install packages"
+step "2/10 install packages"
 cd "$ROOT" || die "no $ROOT"
 bun install 2>&1 | tail -5 || die "bun install failed"
 
-step "3/8 storefront settings"
+step "3/10 database migrations (safe to repeat; adds the Stripe tables once Stripe settings exist)"
+cd "$API_DIR" || die "no $API_DIR"
+bunx medusa db:migrate > /var/log/carsipazar-migrate.log 2>&1 || { tail -30 /var/log/carsipazar-migrate.log; die "migrations failed (backup from step 1 is in /var/backups/mercur)"; }
+grep -E "MODULE:|Migrated|completed" /var/log/carsipazar-migrate.log | tail -8
+cd "$ROOT" || die "no $ROOT"
+
+step "4/10 storefront settings"
 cp -a "$SF_ENV" "$SF_ENV.bak-$(date +%Y%m%d-%H%M%S)"
 setenv "$SF_ENV" NEXT_PUBLIC_SITE_NAME '"CarsiPazar"'
 setenv "$SF_ENV" NEXT_PUBLIC_SITE_DESCRIPTION '"Clothing, home, beauty and jewellery from independent shops, in one bag."'
@@ -58,7 +64,7 @@ chmod 600 "$SF_ENV"
 echo "storefront setting names now present:"; cut -d= -f1 "$SF_ENV" | grep -v '^#' | grep . | tr '\n' ' '; echo
 echo "preview mode: $(envval "$SF_ENV" NEXT_PUBLIC_PREVIEW_MODE)"
 
-step "4/8 catalogue"
+step "5/10 catalogue"
 [ -f "$PW_FILE" ] || (umask 077; openssl rand -hex 12 > "$PW_FILE")
 chmod 600 "$PW_FILE"
 REVAL_SECRET=$(envval "$SF_ENV" REVALIDATE_SECRET)
@@ -74,7 +80,7 @@ grep -E '"(demo_[a-z_]+|store_updated|categories_created|categories_updated|sell
 sed -n '/"totals"/,/}/p' "$CAT_LOG"
 echo "sample shop sign-in password is in $PW_FILE (root only); it is not printed here"
 
-step "5/8 restart API (rebuilds the offer index)"
+step "6/10 restart API (rebuilds the offer index)"
 systemctl restart mercur-api || die "could not restart mercur-api"
 wait_http http://127.0.0.1:9000/health 200 90 || die "API did not come back"
 sleep 30
@@ -92,7 +98,24 @@ for i in $(seq 1 40); do
 done
 [ "$OK" = 1 ] || die "offer index did not rebuild to $EXPECT offers"
 
-step "6/8 build storefront (site is briefly unavailable)"
+step "7/10 build the admin and seller panels (served as files from apps/*/dist)"
+# A panel is rebuilt only when its backend address is written down in apps/<panel>/.env
+# (VITE_MERCUR_BACKEND_URL), so a build can never bake in the localhost default.
+for app in admin vendor; do
+  APP_DIR=$ROOT/apps/$app
+  BURL=$( { envval "$APP_DIR/.env" VITE_MERCUR_BACKEND_URL; envval "$APP_DIR/.env" MERCUR_BACKEND_URL; } 2>/dev/null | grep . | head -1)
+  if [ -z "$BURL" ]; then
+    echo "$app panel: NOT rebuilt (no VITE_MERCUR_BACKEND_URL in apps/$app/.env; see deploy/STRIPE-SETUP.md)"
+    continue
+  fi
+  if (cd "$APP_DIR" && bun run build > "/var/log/carsipazar-$app-build.log" 2>&1); then
+    echo "$app panel: built for $BURL"
+  else
+    tail -20 "/var/log/carsipazar-$app-build.log"; die "$app panel build failed"
+  fi
+done
+
+step "8/10 build storefront (site is briefly unavailable)"
 systemctl stop mercur-storefront
 cd "$SF_DIR" || die "no $SF_DIR"
 rm -rf .next/cache/fetch-cache 2>/dev/null
@@ -106,7 +129,7 @@ if ! bun run build > /var/log/carsipazar-build.log 2>&1; then
 fi
 tail -4 /var/log/carsipazar-build.log
 
-step "7/8 start storefront and refresh its cache"
+step "9/10 start storefront and refresh its cache"
 systemctl start mercur-storefront || die "could not start mercur-storefront"
 wait_http http://127.0.0.1:13000/gb 200 60 || die "storefront did not come back"
 if [ -n "$REVAL_SECRET" ]; then
@@ -115,7 +138,7 @@ if [ -n "$REVAL_SECRET" ]; then
     -d '{"tags":["products","offers","categories","sellers","collections","regions"]}'
 fi
 
-step "8/8 checks"
+step "10/10 checks"
 bash "$API_DIR/src/scripts/check-catalogue.sh" http://127.0.0.1:9000 "$PK" | grep -E 'FAIL|CHECK' || true
 for u in / /gb /gb/categories/women /gb/categories/jewellery /gb/sale /gb/sellers /gb/help /gb/products/does-not-exist; do
   printf '%-36s %s\n' "$u" "$(curl -s -o /dev/null -m 30 -w '%{http_code}' "http://127.0.0.1:13000$u")"

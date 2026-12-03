@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+import { CARD_TITLE, CARD_UNAVAILABLE, isStripeConnector } from '@/components/flow/stripe/ids';
 import { initiatePaymentSession } from '@/lib/data/cart';
 import { PREVIEW_MODE } from '@/lib/flow';
 
 import { isStripe as isStripeFunc, paymentInfoMap } from '../../../lib/constants';
 import { StripeCardContainer } from '../../organisms/PaymentContainer/PaymentContainer';
 
-const titleOf = (id: string) => (id === 'pp_system_default' ? 'Manual payment' : paymentInfoMap[id]?.title || id);
+const titleOf = (id: string) => (id === 'pp_system_default' ? 'Manual payment' : isStripeConnector(id) ? CARD_TITLE : paymentInfoMap[id]?.title || id);
 
 const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; availablePaymentMethods: any[] | null }) => {
   const activeSession = cart.payment_collection?.payment_sessions?.find((s: any) => s.status === 'pending');
@@ -55,7 +56,7 @@ const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; avai
       router.push(pathname + '?' + createQueryString('step', 'review'), { scroll: false });
       router.refresh();
     } catch (err: any) {
-      setError(err.message || 'We could not set up that payment method.');
+      setError(isStripeConnector(selected) ? CARD_UNAVAILABLE : err.message || 'We could not set up that payment method.');
     } finally {
       setIsLoading(false);
     }
@@ -101,7 +102,7 @@ const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; avai
                     <input type="radio" name="payment" className="h-4 w-4 accent-[#111]" checked={selected === m.id} onChange={() => setSelected(m.id)} data-testid={`payment-option-${m.id}`} />
                     <span className="flex-1">
                       <span className="block">{titleOf(m.id)}</span>
-                      {m.id === 'pp_system_default' ? <span className="block text-[13px] text-soft">No card details are needed.</span> : null}
+                      {m.id === 'pp_system_default' ? <span className="block text-[13px] text-soft">No card details are needed.</span> : isStripeConnector(m.id) ? <span className="block text-[13px] text-soft">You enter your card details on the next step.</span> : null}
                     </span>
                   </label>
                 )
