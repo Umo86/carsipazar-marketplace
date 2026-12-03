@@ -17,3 +17,4 @@ export const BUSINESS_LABELS: Record<keyof typeof BUSINESS, string> = {
 };
 
 export const LAST_UPDATED = '2 December 2026';
+export const LAST_UPDATED_ISO = '2026-12-02';

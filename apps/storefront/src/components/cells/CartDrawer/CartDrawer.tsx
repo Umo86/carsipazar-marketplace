@@ -7,6 +7,7 @@ import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedL
 import { BagLine, ShopHeading } from "@/components/flow/BagLine"
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
+import { useT } from "@/components/providers/Locale/LocaleProvider"
 import { CloseIcon } from "@/icons"
 import { groupByShop } from "@/lib/flow-cart"
 import { filterValidCartItems } from "@/lib/helpers/filter-valid-cart-items"
@@ -14,9 +15,10 @@ import { convertToLocale } from "@/lib/helpers/money"
 
 export const CartDrawer = () => {
   const { closeDrawer, isDrawerOpen } = useCartDrawer()
+  const { t } = useT()
 
   return (
-    <Dialog open={isDrawerOpen} onClose={closeDrawer} className="relative z-50" aria-label="Your bag">
+    <Dialog open={isDrawerOpen} onClose={closeDrawer} className="relative z-50" aria-label={t("bag.yourBag")}>
       <DialogBackdrop
         transition
         className="fixed inset-0 bg-black/30 transition-opacity duration-200 ease-out data-[closed]:opacity-0"
@@ -29,12 +31,12 @@ export const CartDrawer = () => {
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <DialogTitle as="h2" className="heading-md">
-              Your bag
+              {t("bag.yourBag")}
             </DialogTitle>
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close bag"
+              aria-label={t("bag.close")}
               className="flex h-11 w-11 cursor-pointer items-center justify-center"
               data-testid="cart-drawer-close"
             >
@@ -44,7 +46,7 @@ export const CartDrawer = () => {
           <Suspense
             fallback={
               <div aria-busy="true" role="status" className="flex flex-1 items-center justify-center text-soft">
-                Loading your bag
+                {t("bag.loading")}
               </div>
             }
           >
@@ -59,6 +61,7 @@ export const CartDrawer = () => {
 const CartDrawerContent = () => {
   const { cart, isUpdating, isLinePending } = useCartContext()
   const { closeDrawer } = useCartDrawer()
+  const { t } = useT()
 
   const items = filterValidCartItems(cart?.items)
   const currencyCode = cart?.currency_code || "gbp"
@@ -67,9 +70,9 @@ const CartDrawerContent = () => {
   if (!items.length) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-8 text-center" data-testid="cart-drawer-empty">
-        <h3 className="heading-md">Your bag is empty</h3>
+        <h3 className="heading-md">{t("bag.empty")}</h3>
         <LocalizedClientLink href="/categories" onClick={closeDrawer} className="btn btn-primary" data-testid="cart-drawer-continue-shopping">
-          Continue shopping
+          {t("bag.continueShopping")}
         </LocalizedClientLink>
       </div>
     )
@@ -79,7 +82,7 @@ const CartDrawerContent = () => {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto px-4 py-4" data-testid="cart-drawer-items">
         {shops.map((shop) => (
-          <section key={shop.key} className="mb-4" aria-label={`Items from ${shop.name}`}>
+          <section key={shop.key} className="mb-4" aria-label={t("bag.itemsFrom", { name: shop.name })}>
             <ShopHeading name={shop.name} handle={shop.handle} onNavigate={closeDrawer} />
             <ul className="divide-y divide-line">
               {shop.items.map((item) => (
@@ -92,10 +95,10 @@ const CartDrawerContent = () => {
       <footer className="flex flex-col gap-4 border-t border-line px-4 py-4">
         <div aria-busy={isUpdating || undefined}>
           <div className="flex items-baseline justify-between">
-            <span className="text-[15px] font-medium">Subtotal</span>
+            <span className="text-[15px] font-medium">{t("bag.subtotal")}</span>
             {isUpdating ? (
               <span className="text-soft" data-testid="cart-drawer-total-updating">
-                Updating
+                {t("bag.updating")}
               </span>
             ) : (
               <span className="price" data-testid="cart-drawer-total">
@@ -103,19 +106,19 @@ const CartDrawerContent = () => {
               </span>
             )}
           </div>
-          <p className="mt-1 text-[13px] text-soft">Delivery is worked out at checkout.</p>
+          <p className="mt-1 text-[13px] text-soft">{t("bag.deliveryAtCheckout")}</p>
         </div>
         {isUpdating ? (
           <button type="button" className="btn btn-primary w-full" disabled data-testid="cart-drawer-checkout">
-            Go to checkout
+            {t("bag.goToCheckout")}
           </button>
         ) : (
           <LocalizedClientLink href="/checkout?step=address" onClick={closeDrawer} className="btn btn-primary w-full" data-testid="cart-drawer-checkout">
-            Go to checkout
+            {t("bag.goToCheckout")}
           </LocalizedClientLink>
         )}
         <LocalizedClientLink href="/cart" onClick={closeDrawer} className="btn btn-secondary w-full" data-testid="cart-drawer-view-cart">
-          View bag
+          {t("bag.viewBag")}
         </LocalizedClientLink>
       </footer>
     </div>

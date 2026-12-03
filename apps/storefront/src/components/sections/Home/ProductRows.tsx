@@ -5,6 +5,7 @@ import { ScrollCarousel } from '@/components/organisms/ScrollCarousel/ScrollCaro
 import { collectNavIds, type NavNode } from '@/lib/data/categories';
 import { getCategoryStats } from '@/lib/data/category-counts';
 import { getNewest, type CardInfo } from '@/lib/data/listing';
+import { countryOf } from '@/lib/i18n/locale';
 
 type Heading = { heading: string; viewAll?: { label: string; href: string } };
 
@@ -34,9 +35,9 @@ export async function ProductRow({
   let products: HttpTypes.StoreProduct[];
   let shops: Record<string, CardInfo>;
   if (department) {
-    ({ products, shops } = await getNewest({ countryCode: locale, categoryIds: collectNavIds(department) }, 12));
+    ({ products, shops } = await getNewest({ countryCode: countryOf(locale), categoryIds: collectNavIds(department) }, 12));
   } else {
-    const [{ mixedNew }, everything] = await Promise.all([getCategoryStats(), getNewest({ countryCode: locale }, 500)]);
+    const [{ mixedNew }, everything] = await Promise.all([getCategoryStats(), getNewest({ countryCode: countryOf(locale) }, 500)]);
     const byId = new Map(everything.products.map((p) => [p.id, p]));
     products = mixedNew.map((id) => byId.get(id)).filter((p): p is HttpTypes.StoreProduct => !!p).slice(0, 12);
     shops = everything.shops;

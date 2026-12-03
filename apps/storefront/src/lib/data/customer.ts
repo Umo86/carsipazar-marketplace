@@ -4,6 +4,7 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { isSiteLocale } from '@/lib/i18n/locale';
 import { sdk } from '../client';
 import {
   getAuthHeaders,
@@ -60,7 +61,9 @@ export async function signup(formData: FormData) {
     email: formData.get('email') as string,
     first_name: formData.get('first_name') as string,
     last_name: formData.get('last_name') as string,
-    phone: formData.get('phone') as string
+    phone: formData.get('phone') as string,
+    // Language the shopper registered in: the backend reads it for e-mails.
+    metadata: { lang: formData.get('lang') === 'tr' ? 'tr' : 'en' }
   };
 
   try {
@@ -127,7 +130,7 @@ export async function login(formData: FormData) {
   }
 }
 
-export async function signout() {
+export async function signout(locale?: string) {
   await removeAuthToken();
 
   const customerCacheTag = await getCacheTag('customers');
@@ -137,7 +140,7 @@ export async function signout() {
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag, { expire: 0 });
-  redirect(`/`);
+  redirect(isSiteLocale(locale) ? `/${locale}` : `/`);
 }
 
 export async function transferCart() {

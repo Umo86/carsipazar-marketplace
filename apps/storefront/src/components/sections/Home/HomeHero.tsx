@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import type { HomeContent } from '@/data/home';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import imageLoader from '@/lib/image-loader';
 
 /**
@@ -12,6 +13,7 @@ import imageLoader from '@/lib/image-loader';
  * and not at all for visitors who asked for reduced motion until they press play. It is muted, loops, plays inline and has a pause button.
  */
 export function HomeHero({ hero, href }: { hero: HomeContent['hero']; href: string }) {
+  const { t } = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [mode, setMode] = useState<'none' | 'auto' | 'manual'>('none');
@@ -57,7 +59,7 @@ export function HomeHero({ hero, href }: { hero: HomeContent['hero']; href: stri
   };
 
   return (
-    <section className="relative w-full bg-ink text-paper" aria-label="Featured">
+    <section className="relative w-full bg-ink text-paper" aria-label={t('home.featured')}>
       <div className="relative aspect-[4/5] w-full overflow-hidden md:aspect-[16/7]">
         <video
           ref={videoRef}
@@ -88,7 +90,7 @@ export function HomeHero({ hero, href }: { hero: HomeContent['hero']; href: stri
           <button
             type="button"
             onClick={toggle}
-            aria-label={playing ? 'Pause video' : 'Play video'}
+            aria-label={playing ? t('home.pauseVideo') : t('home.playVideo')}
             className="absolute bottom-6 right-4 flex h-11 w-11 items-center justify-center border border-paper bg-ink/60 text-paper hover:bg-ink md:bottom-10 md:right-6 lg:right-10"
             data-testid="hero-toggle"
           >

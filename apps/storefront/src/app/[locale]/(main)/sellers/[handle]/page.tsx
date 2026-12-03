@@ -7,10 +7,11 @@ import { Picture } from '@/components/atoms/Picture/Picture';
 import { Chat } from '@/components/organisms/Chat/Chat';
 import { Breadcrumb, CountedTitle, Listing, ListingFallback, PlainTitle } from '@/components/sections/Listing/Listing';
 import { retrieveCustomer } from '@/lib/data/customer';
-import { listRegions } from '@/lib/data/regions';
 import { getSellerByHandle } from '@/lib/data/seller';
 import { getBaseUrl } from '@/lib/helpers/base-url';
-import { buildHreflangAlternates, getStorefrontLocales } from '@/lib/helpers/hreflang';
+import { buildHreflangAlternates } from '@/lib/helpers/hreflang';
+import { countryOf } from '@/lib/i18n/locale';
+import { getMessages } from '@/lib/i18n/server';
 import { initialsOf, plainText } from '@/lib/helpers/plain-text';
 import { SITE_NAME } from '@/lib/site';
 
@@ -19,14 +20,9 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const seller = await getSellerByHandle(handle);
   if (!seller) notFound();
 
-  let locales: string[] = [];
-  try {
-    locales = getStorefrontLocales(await listRegions());
-  } catch {
-    locales = [locale];
-  }
-  const { canonical, languages } = buildHreflangAlternates({ baseUrl: getBaseUrl(), path: `/sellers/${handle}`, locale, locales });
-  const description = plainText(seller.description).slice(0, 160) || `${seller.name} on ${SITE_NAME}.`;
+  const { t } = getMessages(locale);
+  const { canonical, languages } = buildHreflangAlternates({ baseUrl: getBaseUrl(), path: `/sellers/${handle}`, locale });
+  const description = plainText(seller.description, locale).slice(0, 160) || t('shop.metaDesc', { name: seller.name, site: SITE_NAME });
   return {
     title: seller.name,
     description,
@@ -51,8 +47,9 @@ async function SellerContent({ params, searchParams }: PageProps<'/[locale]/sell
   const [seller, user] = await Promise.all([getSellerByHandle(handle), retrieveCustomer()]);
   if (!seller) notFound();
 
-  const scope = { countryCode: locale, sellerId: seller.id };
-  const about = plainText(seller.description);
+  const { t } = getMessages(locale);
+  const scope = { countryCode: countryOf(locale), locale, sellerId: seller.id };
+  const about = plainText(seller.description, locale);
 
   return (
     <div data-testid="shop-page">
@@ -65,7 +62,7 @@ async function SellerContent({ params, searchParams }: PageProps<'/[locale]/sell
         <div className="h-24 bg-mist md:h-32" aria-hidden="true" />
       )}
       <div className="wrap py-6 md:py-8">
-        <Breadcrumb locale={locale} items={[{ label: 'Home', path: '' }, { label: 'Shops', path: '/sellers' }, { label: seller.name }]} />
+        <Breadcrumb locale={locale} items={[{ label: t('crumb.home'), path: '' }, { label: t('nav.shops'), path: '/sellers' }, { label: seller.name }]} />
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="flex items-start gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden bg-mist" aria-hidden="true">
@@ -78,7 +75,7 @@ async function SellerContent({ params, searchParams }: PageProps<'/[locale]/sell
             </div>
             <div>
               <Suspense fallback={<PlainTitle title={seller.name} />}>
-                <CountedTitle scope={scope} searchParams={searchParams} title={seller.name} />
+                <CountedTitle locale={locale} scope={scope} searchParams={searchParams} title={seller.name} />
               </Suspense>
               {about ? <p className="mt-2 max-w-2xl text-soft" data-testid="shop-description">{about}</p> : null}
             </div>
@@ -90,7 +87,7 @@ async function SellerContent({ params, searchParams }: PageProps<'/[locale]/sell
           searchParams={searchParams}
           locale={locale}
           path={`/sellers/${handle}`}
-          emptyHint="This shop has nothing listed right now."
+          emptyHint={t('shop.emptyHint')}
         />
       </div>
     </div>

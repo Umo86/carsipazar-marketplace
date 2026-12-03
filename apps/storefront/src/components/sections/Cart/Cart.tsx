@@ -5,15 +5,17 @@ import { BagLine, ShopHeading } from '@/components/flow/BagLine';
 import { CartEmpty } from '@/components/organisms/CartEmpty/CartEmpty';
 import { CartSummary } from '@/components/organisms/CartSummary/CartSummary';
 import { useCartContext } from '@/components/providers';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { groupByShop } from '@/lib/flow-cart';
 import { filterValidCartItems } from '@/lib/helpers/filter-valid-cart-items';
 
 export const Cart = () => {
   const { cart, isLinePending } = useCartContext();
+  const { t, locale } = useT();
   const items = filterValidCartItems(cart?.items);
 
   if (!cart || !items.length) {
-    return <CartEmpty />;
+    return <CartEmpty locale={locale} />;
   }
   const currency = cart.currency_code || 'gbp';
 
@@ -21,7 +23,7 @@ export const Cart = () => {
     <>
       <div className="col-span-12 lg:col-span-7">
         {groupByShop({ items }).map(shop => (
-          <section key={shop.key} className="mb-8" data-testid={`cart-items-seller-${shop.key}`} aria-label={`Items from ${shop.name}`}>
+          <section key={shop.key} className="mb-8" data-testid={`cart-items-seller-${shop.key}`} aria-label={t('bag.itemsFrom', { name: shop.name })}>
             <ShopHeading name={shop.name} handle={shop.handle} />
             <ul className="divide-y divide-line">
               {shop.items.map(item => (
@@ -33,7 +35,7 @@ export const Cart = () => {
       </div>
       <div className="col-span-12 lg:col-span-4 lg:col-start-9">
         <div className="panel h-fit">
-          <h2 className="heading-sm mb-4">Order summary</h2>
+          <h2 className="heading-sm mb-4">{t('bag.orderSummary')}</h2>
           <CartSummary
             item_total={cart.item_subtotal || 0}
             shipping_total={cart.shipping_subtotal || 0}
@@ -44,7 +46,7 @@ export const Cart = () => {
             deliveryChosen={(cart.shipping_methods?.length ?? 0) > 0}
           />
           <LocalizedClientLink href="/checkout?step=address" className="btn btn-primary mt-6 w-full" data-testid="cart-checkout-button">
-            Go to checkout
+            {t('bag.goToCheckout')}
           </LocalizedClientLink>
         </div>
       </div>

@@ -5,6 +5,8 @@ import { sdk } from '@/lib/client';
 
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 import { getOfferIndex, priceFromOffers, scopeOffers, cheapestOffer, type CardInfo } from './offer-index';
+import { expandQuery } from '@/lib/i18n/catalogue';
+import { getCategoryTree } from './category-tree';
 import { getRegion } from './regions';
 
 export type { CardInfo } from './offer-index';
@@ -27,7 +29,10 @@ export type ListingSort = 'created_at' | 'price_asc' | 'price_desc';
 const RESERVED = new Set(['query', 'page', 'sortBy', 'min_price', 'max_price']);
 
 export type ListingScope = {
+  /** Medusa country code (use countryOf(locale)), never the raw site locale. */
   countryCode: string;
+  /** Site locale the shopper is on. Only /tr search uses it (Turkish words are mapped to English ones). */
+  locale?: string;
   categoryIds?: string[];
   sellerId?: string;
   collectionId?: string;
@@ -185,13 +190,27 @@ export const searchWords = (query: string) =>
 const hasWords = (words: string[], text: string) =>
   words.every((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}([^\\p{L}\\p{N}]|$)`, 'iu').test(text));
 
+/** Same, where each search word may be one of several alternatives (Turkish word and its English meanings). */
+const hasGroups = (groups: string[][], text: string) => groups.every((g) => g.some((w) => hasWords([w], text)));
+
 /**
  * Whole-word search. Title matches rank first, then description, colour, material and other attributes,
  * then products sold by a shop whose name matches. Every word must match.
  */
-const searchProducts = async (all: HttpTypes.StoreProduct[], query: string): Promise<{ product: HttpTypes.StoreProduct; rank: number }[]> => {
+const searchProducts = async (
+  all: HttpTypes.StoreProduct[],
+  query: string,
+  locale?: string
+): Promise<{ product: HttpTypes.StoreProduct; rank: number }[]> => {
   const words = searchWords(query);
   if (!words.length) return all.map((product) => ({ product, rank: 0 }));
+  // /gb: one group per word (unchanged behaviour). /tr: Turkish category, colour and material words also match their English meanings.
+  let groups: string[][] = words.map((w) => [w]);
+  if (locale) {
+    const tree = await getCategoryTree();
+    const mapped = expandQuery(locale, query, Object.fromEntries(tree.map((c) => [c.handle, c.name])));
+    if (mapped?.length) groups = mapped;
+  }
   const { byProduct } = await getOfferIndex();
   const out: { product: HttpTypes.StoreProduct; rank: number }[] = [];
   for (const product of all) {
@@ -202,18 +221,18 @@ const searchProducts = async (all: HttpTypes.StoreProduct[], query: string): Pro
     const options = (product.variants ?? []).flatMap((v) => (v.options ?? []).map((o) => o.value)).join(' ');
     const material = String((product as unknown as { material?: string }).material ?? '');
     const shops = (byProduct[product.id] ?? []).map((o) => o.shop).join(' ');
-    if (hasWords(words, title)) out.push({ product, rank: 0 });
-    else if (hasWords(words, `${title} ${stripTags(product.description ?? '')} ${attrs} ${options} ${material}`)) out.push({ product, rank: 1 });
-    else if (hasWords(words, `${title} ${shops}`)) out.push({ product, rank: 2 });
+    if (hasGroups(groups, title)) out.push({ product, rank: 0 });
+    else if (hasGroups(groups, `${title} ${stripTags(product.description ?? '')} ${attrs} ${options} ${material}`)) out.push({ product, rank: 1 });
+    else if (hasGroups(groups, `${title} ${shops}`)) out.push({ product, rank: 2 });
   }
   return out;
 };
 
 /** Products in a scope with their search rank (0 when there is no query). */
 const loadEntries = async (scope: ListingScope) => {
-  const { query, ...rest } = scope;
+  const { query, locale, ...rest } = scope;
   const all = await getScopeProducts(rest);
-  return query ? searchProducts(all, query) : all.map((product) => ({ product, rank: 0 }));
+  return query ? searchProducts(all, query, locale) : all.map((product) => ({ product, rank: 0 }));
 };
 
 /** Shops whose name contains every search word as a whole word. */

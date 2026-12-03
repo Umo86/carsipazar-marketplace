@@ -1,9 +1,12 @@
+'use client';
+
 import Image from 'next/image';
 
 import { HttpTypes } from '@medusajs/types';
 
 import { Picture } from '@/components/atoms/Picture/Picture';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import type { CardInfo } from '@/lib/data/offer-index';
 import { formatMoney } from '@/lib/helpers/get-card-price';
 import { cn } from '@/lib/utils';
@@ -32,11 +35,12 @@ export const ProductCard = ({
   priority?: boolean;
   sizes?: string;
 }) => {
+  const { t } = useT();
   if (!product) return null;
 
   const storeProduct = product as HttpTypes.StoreProduct;
   const price = info?.price ?? null;
-  const title = String(product.title || 'Product');
+  const title = String(product.title || t('product.fallbackTitle'));
   const shop = info?.shop ?? null;
   const images = (storeProduct.images ?? []) as { url: string }[];
   const first = product.thumbnail || images[0]?.url || null;
@@ -64,11 +68,11 @@ export const ProductCard = ({
         ) : null}
         {price?.soldOut ? (
           <span className="absolute left-0 top-0 bg-ink px-2 py-1 text-[12px] leading-4 text-paper" data-testid="product-card-sold-out">
-            Sold out
+            {t('product.soldOut')}
           </span>
         ) : price?.onSale ? (
           <span className="absolute left-0 top-0 bg-sale px-2 py-1 text-[12px] leading-4 text-paper" data-testid="product-card-sale-badge">
-            Sale
+            {t('nav.sale')}
           </span>
         ) : null}
       </div>
@@ -86,17 +90,17 @@ export const ProductCard = ({
             price.onSale ? (
               <>
                 <span className="price text-sale" data-testid="product-card-current-price">
-                  <span className="sr-only">Now </span>
+                  <span className="sr-only">{t('product.now')} </span>
                   {formatMoney(price.amount, price.currency)}
                 </span>
                 <span className="text-sm text-soft line-through" data-testid="product-card-original-price">
-                  <span className="sr-only">Was </span>
+                  <span className="sr-only">{t('product.was')} </span>
                   {formatMoney(price.originalAmount, price.currency)}
                 </span>
               </>
             ) : (
               <span className="price" data-testid="product-card-current-price">
-                {price.isRange ? <span className="font-normal text-soft">From </span> : null}
+                {price.isRange ? <span className="font-normal text-soft">{t('product.from')} </span> : null}
                 {formatMoney(price.amount, price.currency)}
               </span>
             )

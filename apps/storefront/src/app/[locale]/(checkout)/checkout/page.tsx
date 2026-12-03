@@ -12,37 +12,41 @@ import { retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { listCartShippingMethods } from '@/lib/data/fulfillment';
 import { listCartPaymentMethods } from '@/lib/data/payment';
+import { getMessages } from '@/lib/i18n/server';
+import { pageMetadata } from '@/lib/i18n/meta';
 
-export const metadata: Metadata = {
-  title: 'Checkout',
-  description: 'Checkout',
-  robots: { index: false, follow: false }
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const base = await pageMetadata(params, { title: 'checkout.title', description: 'checkout.title', path: '/checkout', noindex: true });
+  return base;
+}
 
-export default function CheckoutPage() {
+export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { t } = getMessages((await params).locale);
   return (
     <Suspense
       fallback={
         <main className="wrap py-10" data-testid="checkout-page-loading">
-          <p className="text-soft" role="status">Loading checkout</p>
+          <p className="text-soft" role="status">{t('checkout.loading')}</p>
         </main>
       }
     >
-      <CheckoutPageContent />
+      <CheckoutPageContent params={params} />
     </Suspense>
   );
 }
 
-async function CheckoutPageContent() {
+async function CheckoutPageContent({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const { t } = getMessages(locale);
   const cart = await retrieveCart();
 
   if (!cart || !(cart.items?.length ?? 0)) {
     return (
       <main className="wrap py-12" data-testid="checkout-page">
-        <h1 className="heading-lg">Checkout</h1>
-        <p className="mt-3 text-soft">Your bag is empty, so there is nothing to check out.</p>
-        <Link href="/categories" className="btn btn-primary mt-6">
-          Start shopping
+        <h1 className="heading-lg">{t('checkout.title')}</h1>
+        <p className="mt-3 text-soft">{t('checkout.emptyBag')}</p>
+        <Link href={`/${locale}/categories`} className="btn btn-primary mt-6">
+          {t('bag.startShopping')}
         </Link>
       </main>
     );
@@ -55,7 +59,7 @@ async function CheckoutPageContent() {
   return (
     <PaymentWrapper cart={cart} stripeAvailable={!!paymentMethods?.some(p => p.id.startsWith('pp_stripe'))}>
       <main className="wrap py-8 md:py-12" data-testid="checkout-page">
-        <h1 className="heading-lg mb-8">Checkout</h1>
+        <h1 className="heading-lg mb-8">{t('checkout.title')}</h1>
         <div className="grid gap-10 lg:grid-cols-11 lg:gap-16">
           <div className="lg:col-span-6" data-testid="checkout-steps-container">
             <CartAddressSection cart={cart} customer={customer} />

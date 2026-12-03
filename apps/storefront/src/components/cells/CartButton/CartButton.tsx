@@ -2,10 +2,12 @@
 
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
+import { useT } from "@/components/providers/Locale/LocaleProvider"
 import { CartIcon } from "@/icons"
 
 export const CartButton = () => {
   const { cart } = useCartContext()
+  const { t, tn } = useT()
   const { openDrawer } = useCartDrawer()
 
   const count = cart?.items?.reduce((acc, item) => acc + item.quantity, 0) || 0
@@ -15,7 +17,7 @@ export const CartButton = () => {
       type="button"
       onClick={openDrawer}
       className="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-3 px-2.5"
-      aria-label={count > 0 ? `Open bag, ${count} ${count === 1 ? "item" : "items"}` : "Open bag"}
+      aria-label={count > 0 ? tn("bag.openWithCount", count) : t("bag.open")}
       aria-haspopup="dialog"
       data-testid="header-cart-button"
     >
@@ -31,7 +33,7 @@ export const CartButton = () => {
           </span>
         )}
       </span>
-      <span className="hidden pl-1.5 text-[14px] font-medium lg:inline">Bag</span>
+      <span className="hidden pl-1.5 text-[14px] font-medium lg:inline">{t("bag.title")}</span>
     </button>
   )
 }

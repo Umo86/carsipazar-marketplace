@@ -1,7 +1,10 @@
 'use client';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
+
 /** First focusable element on the page: jumps past the header to the main landmark. Visible only when focused. */
 export function SkipLink() {
+  const { t } = useT();
   return (
     <a
       href="#main-content"
@@ -16,7 +19,7 @@ export function SkipLink() {
         target.scrollIntoView();
       }}
     >
-      Skip to main content
+      {t('nav.skip')}
     </a>
   );
 }

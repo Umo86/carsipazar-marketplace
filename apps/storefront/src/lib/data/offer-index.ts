@@ -4,6 +4,7 @@ import { sdk } from '@/lib/client';
 import type { CardPrice } from '@/lib/helpers/get-card-price';
 
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
+import { DEFAULT_COUNTRY } from '@/lib/i18n/locale';
 import { getRegion } from './regions';
 
 /**
@@ -53,7 +54,7 @@ export const getOfferIndex = async (): Promise<{ byProduct: Record<string, Offer
   cacheLife({ stale: 30, revalidate: 60, expire: 600 });
   cacheTag(CACHE_TAGS.offers, CACHE_TAGS.sellers);
 
-  const region = await getRegion(process.env.NEXT_PUBLIC_DEFAULT_REGION || 'gb');
+  const region = await getRegion(DEFAULT_COUNTRY);
   const byProduct: Record<string, OfferLite[]> = {};
   const limit = 500;
   for (let offset = 0; offset < 20000; offset += limit) {

@@ -3,12 +3,18 @@ import type { Metadata } from 'next';
 import { AccountShell } from '@/components/flow/AccountShell';
 import { ReturnsUnavailable } from '@/components/flow/ReturnsUnavailable';
 
-export const metadata: Metadata = { title: 'Returns', robots: { index: false, follow: false } };
+import { pageMetadata } from '@/lib/i18n/meta';
 
-export default function ReturnOrderPage() {
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return pageMetadata(params, { title: 'account.returns', path: '/user/orders', noindex: true });
+}
+
+
+export default async function ReturnOrderPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   return (
     <AccountShell>
-      <ReturnsUnavailable />
+      <ReturnsUnavailable locale={locale} />
     </AccountShell>
   );
 }

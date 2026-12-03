@@ -5,6 +5,8 @@ import Image from 'next/image';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { DeleteCartItemButton } from '@/components/molecules/DeleteCartItemButton/DeleteCartItemButton';
 import { UpdateCartItemButton } from '@/components/molecules/UpdateCartItemButton/UpdateCartItemButton';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
+import { lineOptionText } from '@/lib/i18n/catalogue';
 import { lineOptions } from '@/lib/flow-cart';
 import { convertToLocale } from '@/lib/helpers/money';
 
@@ -20,6 +22,7 @@ type Props = {
 /** One bag line: picture, title (a link), options, quantity and price. */
 export function BagLine({ item, currencyCode, size = 'page', pending, onNavigate, editable = true }: Props) {
   const href = item.product_handle ? `/products/${item.product_handle}` : undefined;
+  const { t, locale } = useT();
   const options = lineOptions(item);
   const dims = size === 'drawer' ? 'h-[104px] w-[78px]' : size === 'review' ? 'h-[80px] w-[60px]' : 'h-[132px] w-[99px]';
   const px = size === 'drawer' ? 78 : size === 'review' ? 60 : 99;
@@ -55,9 +58,9 @@ export function BagLine({ item, currencyCode, size = 'page', pending, onNavigate
             </p>
             <div className="mt-1 text-[13px] text-soft" data-testid="cart-item-details">
               {options.map(([k, v]) => (
-                <p key={k}>{k === 'Option' ? v : `${k}: ${v}`}</p>
+                <p key={k}>{lineOptionText(locale, k, v)}</p>
               ))}
-              {size === 'review' ? <p>Quantity {item.quantity}</p> : null}
+              {size === 'review' ? <p>{t('bag.quantityN', { n: item.quantity })}</p> : null}
             </div>
           </div>
           <p className="price shrink-0 data-[pending=true]:text-soft" data-pending={!!pending} data-testid="cart-item-price">
@@ -76,9 +79,10 @@ export function BagLine({ item, currencyCode, size = 'page', pending, onNavigate
 }
 
 export function ShopHeading({ name, handle, onNavigate }: { name: string; handle?: string; onNavigate?: () => void }) {
+  const { t } = useT();
   return (
     <p className="border-b border-line pb-2 text-[14px] text-soft" data-testid="cart-shop-heading">
-      Sold by{' '}
+      {t('bag.soldBy')}{' '}
       {handle ? (
         <LocalizedClientLink href={`/sellers/${handle}`} onClick={onNavigate} className="text-ink underline underline-offset-2">
           {name}

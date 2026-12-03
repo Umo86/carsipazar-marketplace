@@ -8,23 +8,29 @@ import { ProfileDetails } from '@/components/molecules/ProfileDetails/ProfileDet
 import { ProfilePassword } from '@/components/molecules/ProfileDetails/ProfilePassword';
 import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallback';
 import { retrieveCustomer } from '@/lib/data/customer';
+import { pageMetadata } from '@/lib/i18n/meta';
+import { getMessages } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: 'Settings', robots: { index: false, follow: false } };
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return pageMetadata(params, { title: 'account.settings', path: '/user/settings', noindex: true });
+}
 
-export default function SettingsPage() {
+export default function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <Content />
+      <Content params={params} />
     </Suspense>
   );
 }
 
-async function Content() {
+async function Content({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const { t } = getMessages(locale);
   const user = await retrieveCustomer();
-  if (!user) redirect('/login?sessionRequired=true&next=%2Fuser%2Fsettings');
+  if (!user) redirect(`/${locale}/login?sessionRequired=true&next=%2Fuser%2Fsettings`);
   return (
     <AccountShell testId="profile-settings-page">
-      <h1 className="heading-lg mb-8">Settings</h1>
+      <h1 className="heading-lg mb-8">{t('account.settings')}</h1>
       <ProfileDetails user={user} />
       <ProfilePassword user={user} />
     </AccountShell>

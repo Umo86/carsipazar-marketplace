@@ -2,6 +2,7 @@
 
 import { Children, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { cn } from '@/lib/utils';
 
 /**
@@ -20,6 +21,7 @@ export function Rail({
   className?: string;
 }) {
   const track = useRef<HTMLUListElement>(null);
+  const { t } = useT();
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
 
@@ -52,8 +54,8 @@ export function Rail({
     'absolute top-[32%] z-10 hidden h-11 w-11 items-center justify-center border border-line-strong bg-paper text-[20px] leading-none hover:border-ink disabled:hidden md:flex';
 
   return (
-    <div className={cn('relative', className)} role="group" aria-roledescription="carousel" aria-label={label} data-testid="rail">
-      <button type="button" className={cn(btn, '-left-5')} onClick={() => scrollBy(-1)} disabled={!canPrev} aria-label={`Previous in ${label}`} data-testid="rail-prev">
+    <div className={cn('relative', className)} role="group" aria-roledescription={t('carousel.role')} aria-label={label} data-testid="rail">
+      <button type="button" className={cn(btn, '-left-5')} onClick={() => scrollBy(-1)} disabled={!canPrev} aria-label={t('carousel.prev', { heading: label })} data-testid="rail-prev">
         <span aria-hidden="true">&lsaquo;</span>
       </button>
       <ul
@@ -66,7 +68,7 @@ export function Rail({
           </li>
         ))}
       </ul>
-      <button type="button" className={cn(btn, '-right-5')} onClick={() => scrollBy(1)} disabled={!canNext} aria-label={`Next in ${label}`} data-testid="rail-next">
+      <button type="button" className={cn(btn, '-right-5')} onClick={() => scrollBy(1)} disabled={!canNext} aria-label={t('carousel.next', { heading: label })} data-testid="rail-next">
         <span aria-hidden="true">&rsaquo;</span>
       </button>
     </div>

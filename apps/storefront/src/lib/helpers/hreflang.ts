@@ -1,90 +1,32 @@
-export const toHreflang = (code: string): string => {
-  const map: Record<string, string> = {
-    us: "en-US",
-    gb: "en-GB",
-    au: "en-AU",
-    ca: "en-CA",
-    ie: "en-IE",
-    pl: "pl-PL",
-    de: "de-DE",
-    fr: "fr-FR",
-    es: "es-ES",
-    it: "it-IT",
-    nl: "nl-NL",
-    se: "sv-SE",
-    no: "nb-NO",
-    dk: "da-DK",
-    cz: "cs-CZ",
-    sk: "sk-SK",
-    pt: "pt-PT",
-    br: "pt-BR",
-    at: "de-AT",
-    ch: "de-CH",
-    cn: "zh-CN",
-    jp: "ja-JP",
-    kr: "ko-KR",
-    tw: "zh-TW",
-    hk: "zh-HK",
-    sg: "en-SG",
-    my: "ms-MY",
-  }
-  return map[code] || code
-}
+import { DEFAULT_LOCALE, LOCALE_CODES, SITE_LOCALES, htmlLangOf } from "@/lib/i18n/locale"
 
-const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "us"
-
-// The storefront serves every page under a locale prefix (/de, /se, ...);
-// requests without one are 307-redirected by the middleware. x-default must
-// therefore resolve to a locale that actually returns 200, never the bare path.
-export const resolveXDefaultLocale = (locales: string[]): string => {
-  if (!locales.length) return DEFAULT_REGION
-  for (const preferred of [DEFAULT_REGION, "us", "gb"]) {
-    if (locales.includes(preferred)) return preferred
-  }
-  return locales[0]
-}
-
-export const getStorefrontLocales = (
-  regions: { countries?: { iso_2?: string | null }[] | null }[] | null
-): string[] =>
-  Array.from(
-    new Set(
-      (regions || []).flatMap(
-        (r) => r.countries?.map((c) => c.iso_2).filter(Boolean) || []
-      )
-    )
-  ) as string[]
+/** BCP 47 tag for a site locale (gb -> en-GB, tr -> tr). */
+export const toHreflang = (locale: string): string => htmlLangOf(locale)
 
 type HreflangAlternates = {
   canonical: string
   languages: Record<string, string>
 }
 
-// Builds hreflang alternates where every entry — including x-default and the
-// self-referencing link — points at a locale-prefixed URL that returns 200.
+/**
+ * Self canonical plus hreflang alternates for every site locale and x-default (the English page).
+ * `locales` is accepted for older callers and ignored: the languages come from SITE_LOCALES.
+ */
 export const buildHreflangAlternates = ({
   baseUrl,
   path,
   locale,
-  locales,
 }: {
   baseUrl: string
   // Path after the locale segment, starting with "/" (empty string for home).
   path: string
   locale: string
-  locales: string[]
+  locales?: string[]
 }): HreflangAlternates => {
-  const list = locales.length ? locales : [locale]
-
-  const languages = list.reduce<Record<string, string>>((acc, code) => {
-    acc[toHreflang(code)] = `${baseUrl}/${code}${path}`
-    return acc
-  }, {})
-
-  languages["x-default"] = `${baseUrl}/${resolveXDefaultLocale(list)}${path}`
-
-  return {
-    canonical: `${baseUrl}/${locale}${path}`,
-    languages,
+  const languages: Record<string, string> = {}
+  for (const code of LOCALE_CODES) {
+    languages[SITE_LOCALES[code].htmlLang] = `${baseUrl}/${code}${path}`
   }
+  languages["x-default"] = `${baseUrl}/${DEFAULT_LOCALE}${path}`
+  return { canonical: `${baseUrl}/${locale}${path}`, languages }
 }

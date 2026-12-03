@@ -1,6 +1,7 @@
 import { HttpTypes } from '@medusajs/types';
 import { cacheLife, cacheTag } from 'next/cache';
 
+import { countryOf } from '@/lib/i18n/locale';
 import medusaError from '@/lib/helpers/medusa-error';
 
 import { sdk } from '../client';
@@ -31,6 +32,7 @@ export const retrieveRegion = async (id: string) => {
     .catch(medusaError);
 };
 
+/** `countryCode` may be a site locale (gb, tr): it is mapped to its country first. */
 export const getRegion = async (countryCode: string) => {
   try {
     const regions = await listRegions();
@@ -42,7 +44,7 @@ export const getRegion = async (countryCode: string) => {
       });
     });
 
-    return regionMap.get(countryCode) ?? regionMap.get('us');
+    return regionMap.get(countryOf(countryCode)) ?? regionMap.get('us');
   } catch (e) {
     return null;
   }

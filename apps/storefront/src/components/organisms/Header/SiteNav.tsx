@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { CloseIcon } from '@/icons';
 
 type Screen = 'root' | 'dept' | 'group';
@@ -33,7 +34,9 @@ export function SiteNav({
   const [openId, setOpenId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [screen, setScreen] = useState<Screen>('root');
-  const [title, setTitle] = useState('Menu');
+  const { t } = useT();
+  const menuLabel = t('nav.menu');
+  const [title, setTitle] = useState(menuLabel);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const backRef = useRef<HTMLButtonElement>(null);
@@ -48,8 +51,8 @@ export function SiteNav({
   const resetDrill = useCallback(() => {
     navRef.current?.querySelectorAll('[data-active]').forEach((el) => el.removeAttribute('data-active'));
     setScreen('root');
-    setTitle('Menu');
-  }, []);
+    setTitle(menuLabel);
+  }, [menuLabel]);
 
   const closeDrawer = useCallback(
     (returnFocus = true) => {
@@ -169,14 +172,14 @@ export function SiteNav({
         e.preventDefault();
         const li = link.closest<HTMLElement>('li[data-dept]');
         li?.setAttribute('data-active', 'true');
-        setTitle(li?.dataset.label || 'Menu');
+        setTitle(li?.dataset.label || menuLabel);
         setScreen('dept');
         navRef.current?.querySelector('.site-nav-scroll')?.scrollTo({ top: 0 });
       } else if (drill === 'group') {
         e.preventDefault();
         const group = link.closest<HTMLElement>('.mega-group');
         group?.setAttribute('data-active', 'true');
-        setTitle(group?.dataset.label || 'Menu');
+        setTitle(group?.dataset.label || menuLabel);
         setScreen('group');
         navRef.current?.querySelector('.site-nav-scroll')?.scrollTo({ top: 0 });
       } else {
@@ -254,7 +257,7 @@ export function SiteNav({
     if (screen === 'group') {
       nav.querySelector('.mega-group[data-active]')?.removeAttribute('data-active');
       setScreen('dept');
-      setTitle(nav.querySelector<HTMLElement>('li[data-active]')?.dataset.label || 'Menu');
+      setTitle(nav.querySelector<HTMLElement>('li[data-active]')?.dataset.label || menuLabel);
     } else {
       resetDrill();
     }
@@ -273,7 +276,7 @@ export function SiteNav({
       <nav
         ref={navRef}
         id="site-nav"
-        aria-label={drawer ? 'Menu' : 'Departments'}
+        aria-label={drawer ? menuLabel : t('nav.departments')}
         role={drawer ? 'dialog' : undefined}
         aria-modal={drawer ? true : undefined}
         className="site-nav"
@@ -290,7 +293,7 @@ export function SiteNav({
         <div className="drawer-bar md:hidden">
           {screen !== 'root' ? (
             <button ref={backRef} type="button" className="drawer-back" onClick={back}>
-              Back
+              {t('nav.back')}
             </button>
           ) : (
             <span className="drawer-back" aria-hidden="true" />
@@ -302,7 +305,7 @@ export function SiteNav({
             type="button"
             data-drawer-close=""
             className="flex h-11 w-11 items-center justify-center"
-            aria-label="Close menu"
+            aria-label={t('nav.close')}
             onClick={() => closeDrawer()}
           >
             <CloseIcon size={22} />

@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 
 import { TextPage } from '@/components/sections/TextPage/TextPage';
+import { trPages } from '@/content/pages.tr';
+import { pageMetadata } from '@/lib/i18n/meta';
 
-export const metadata: Metadata = { title: 'Cookies' };
+export const generateMetadata = ({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> =>
+  pageMetadata(params, { title: 'page.cookies', path: '/legal/cookies' });
 
 export default async function Page({ params }: PageProps<'/[locale]/legal/cookies'>) {
   const { locale } = await params;
+  if (locale === 'tr') return <TextPage locale={locale} {...trPages.cookies()} />;
   return (
     <TextPage
       locale={locale}

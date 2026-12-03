@@ -6,9 +6,10 @@ import { notFound } from 'next/navigation';
 import { CategoryPageContent } from '@/components/sections/CategoryPage/CategoryPage';
 import { ListingFallback } from '@/components/sections/Listing/Listing';
 import { categoryTitle, findCategory, getCategoryTree } from '@/lib/data/category-tree';
-import { listRegions } from '@/lib/data/regions';
 import { getBaseUrl } from '@/lib/helpers/base-url';
-import { buildHreflangAlternates, getStorefrontLocales } from '@/lib/helpers/hreflang';
+import { buildHreflangAlternates } from '@/lib/helpers/hreflang';
+import { localizeTree } from '@/lib/i18n/catalogue';
+import { getMessages } from '@/lib/i18n/server';
 import { SITE_NAME } from '@/lib/site';
 
 export async function generateMetadata({
@@ -17,25 +18,19 @@ export async function generateMetadata({
   params: Promise<{ category: string; locale: string }>;
 }): Promise<Metadata> {
   const { category: handle, locale } = await params;
-  const tree = await getCategoryTree();
+  const tree = localizeTree(await getCategoryTree(), locale);
   const category = findCategory(tree, handle);
   // Unknown handle: a real 404, decided before the page streams.
   if (!category) notFound();
 
-  let locales: string[] = [];
-  try {
-    locales = getStorefrontLocales(await listRegions());
-  } catch {
-    locales = [locale];
-  }
+  const { t, lower } = getMessages(locale);
   const { canonical, languages } = buildHreflangAlternates({
     baseUrl: getBaseUrl(),
     path: `/categories/${handle}`,
-    locale,
-    locales
+    locale
   });
-  const title = categoryTitle(tree, category);
-  const description = `Shop ${title.toLowerCase()} from independent shops on ${SITE_NAME}.`;
+  const title = categoryTitle(tree, category, locale);
+  const description = t('cat.metaDesc', { title: lower(title), site: SITE_NAME });
   return {
     title,
     description,

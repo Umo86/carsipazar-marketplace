@@ -4,11 +4,12 @@ import type { Metadata } from 'next';
 
 import { ProfilePasswordForm } from '@/components/molecules/ProfilePasswordForm/ProfilePasswordForm';
 import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallback';
+import { getMessages } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: 'Set a new password',
-  robots: { index: false, follow: false }
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: getMessages(locale).t('auth.setNew'), robots: { index: false, follow: false } };
+}
 
 export default function ResetPasswordPage(props: { searchParams: Promise<{ token: string }> }) {
   return (

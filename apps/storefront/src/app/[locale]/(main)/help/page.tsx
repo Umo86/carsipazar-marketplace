@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { TextPage } from '@/components/sections/TextPage/TextPage';
+import { trPages } from '@/content/pages.tr';
+import { pageMetadata } from '@/lib/i18n/meta';
 import { VENDOR_URL } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'Help centre' };
+export const generateMetadata = ({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> =>
+  pageMetadata(params, { title: 'page.help', path: '/help' });
 
 export default async function HelpPage({ params }: PageProps<'/[locale]/help'>) {
   const { locale } = await params;
+  if (locale === 'tr') return <TextPage locale={locale} {...trPages.help(locale)} />;
   const l = (p: string) => `/${locale}${p}`;
   return (
     <TextPage

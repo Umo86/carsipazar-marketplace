@@ -5,6 +5,7 @@ import { sdk } from '@/lib/client';
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 import { getNavTree, type NavNode } from './categories';
 import { getCategoryTree } from './category-tree';
+import { DEFAULT_COUNTRY } from '@/lib/i18n/locale';
 import { getRegion } from './regions';
 
 /**
@@ -33,7 +34,7 @@ export const getCategoryStats = async (): Promise<CategoryStats> => {
 
   const tree = await getCategoryTree();
   const parent = new Map(tree.map((c) => [c.id, c.parent_category_id]));
-  const region = await getRegion(process.env.NEXT_PUBLIC_DEFAULT_REGION || 'gb');
+  const region = await getRegion(DEFAULT_COUNTRY);
 
   type P = { id: string; thumbnail?: string | null; categories?: { id: string }[] };
   const products: P[] = [];

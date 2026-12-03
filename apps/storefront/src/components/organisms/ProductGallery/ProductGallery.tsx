@@ -3,6 +3,7 @@
 import { KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Picture } from '@/components/atoms/Picture/Picture';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { cn } from '@/lib/utils';
 
 type GalleryImage = { id?: string; url: string };
@@ -13,6 +14,7 @@ type GalleryImage = { id?: string; url: string };
  * (native scroll-snap) with dots. No library.
  */
 export const ProductGallery = ({ images, title }: { images: GalleryImage[] | null | undefined; title: string }) => {
+  const { t } = useT();
   const list = (images ?? []).filter((image) => image?.url);
   const [index, setIndex] = useState(0);
   const [slide, setSlide] = useState(0);
@@ -61,13 +63,13 @@ export const ProductGallery = ({ images, title }: { images: GalleryImage[] | nul
     <div data-testid="product-gallery" className="md:flex md:gap-4">
       {/* Desktop thumbnails */}
       {total > 1 ? (
-        <ul className="hidden w-[72px] shrink-0 flex-col gap-3 md:flex" aria-label="Pictures of this product" data-testid="gallery-thumbs">
+        <ul className="hidden w-[72px] shrink-0 flex-col gap-3 md:flex" aria-label={t('gallery.pictures')} data-testid="gallery-thumbs">
           {list.map((image, i) => (
             <li key={image.url}>
               <button
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Show picture ${i + 1} of ${total}`}
+                aria-label={t('gallery.show', { n: i + 1, total })}
                 aria-current={i === index ? 'true' : undefined}
                 className={cn('block w-full border', i === index ? 'border-ink' : 'border-transparent hover:border-line-strong')}
                 data-testid="gallery-thumb"
@@ -84,12 +86,12 @@ export const ProductGallery = ({ images, title }: { images: GalleryImage[] | nul
         className="relative hidden min-w-0 flex-1 md:block"
         tabIndex={0}
         role="group"
-        aria-roledescription="carousel"
-        aria-label={`${title}, picture ${index + 1} of ${total}`}
+        aria-roledescription={t('carousel.role')}
+        aria-label={t('gallery.pictureOf', { title, n: index + 1, total })}
         onKeyDown={onKey}
         data-testid="gallery-main"
       >
-        <Picture src={list[index].url} alt={`${title}, picture ${index + 1}`} ratio="3 / 4" sizes="(min-width: 1024px) 45vw, 55vw" />
+        <Picture src={list[index].url} alt={t('gallery.picture', { title, n: index + 1 })} ratio="3 / 4" sizes="(min-width: 1024px) 45vw, 55vw" />
       </div>
 
       {/* Mobile swipe row */}
@@ -97,13 +99,13 @@ export const ProductGallery = ({ images, title }: { images: GalleryImage[] | nul
         <ul
           ref={track}
           tabIndex={0}
-          aria-label={`${title}, pictures`}
+          aria-label={t('gallery.pictureList', { title })}
           className="scrollbar-hide -mx-4 flex snap-x snap-mandatory overflow-x-auto"
           data-testid="gallery-track"
         >
           {list.map((image, i) => (
             <li key={image.url} className="w-full shrink-0 snap-center">
-              <Picture src={image.url} alt={`${title}, picture ${i + 1}`} ratio="3 / 4" sizes="100vw" priority={i === 0} />
+              <Picture src={image.url} alt={t('gallery.picture', { title, n: i + 1 })} ratio="3 / 4" sizes="100vw" priority={i === 0} />
             </li>
           ))}
         </ul>
@@ -113,7 +115,7 @@ export const ProductGallery = ({ images, title }: { images: GalleryImage[] | nul
               <button
                 key={image.url}
                 type="button"
-                aria-label={`Go to picture ${i + 1} of ${total}`}
+                aria-label={t('gallery.go', { n: i + 1, total })}
                 aria-current={i === slide ? 'true' : undefined}
                 onClick={() => goSlide(i)}
                 className="flex h-8 w-6 items-center justify-center"

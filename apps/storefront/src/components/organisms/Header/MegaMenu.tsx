@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { Picture } from '@/components/atoms/Picture/Picture';
 import type { NavNode } from '@/lib/data/categories';
+import { getMessages } from '@/lib/i18n/server';
 
 const catHref = (locale: string, handle: string) => `/${locale}/categories/${handle}`;
 
@@ -12,6 +13,7 @@ const catHref = (locale: string, handle: string) => `/${locale}/categories/${han
  * below 1024px the same markup is the drill-down drawer (see SiteNav and globals.css).
  */
 export function MegaMenu({ tree, locale }: { tree: NavNode[]; locale: string }) {
+  const { t, lower } = getMessages(locale);
   return (
     <ul className="dept-list">
       {tree.map((dept) => {
@@ -34,11 +36,11 @@ export function MegaMenu({ tree, locale }: { tree: NavNode[]; locale: string }) 
               {dept.name}
             </Link>
             {groups.length > 0 && (
-              <div id={panelId} className="mega-panel" role="region" aria-label={`${dept.name} categories`}>
+              <div id={panelId} className="mega-panel" role="region" aria-label={t('menu.deptCategories', { name: dept.name })}>
                 <div className="mega-inner wrap">
                   <div className="mega-body">
                     <Link href={catHref(locale, dept.handle)} prefetch={false} className="mega-all">
-                      All {dept.name}
+                      {t('menu.allDept', { name: dept.name })}
                     </Link>
                     <div className="mega-cols" style={{ ['--cols' as string]: groups.length }}>
                       {groups.map((group) => (
@@ -56,7 +58,7 @@ export function MegaMenu({ tree, locale }: { tree: NavNode[]; locale: string }) 
                               <ul className="mega-cats">
                                 <li className="mega-group-all">
                                   <Link href={catHref(locale, group.handle)} prefetch={false}>
-                                    See all {group.name.toLowerCase()}
+                                    {t('menu.seeAll', { name: lower(group.name) })}
                                   </Link>
                                 </li>
                                 {group.children.map((cat) => (
@@ -80,7 +82,7 @@ export function MegaMenu({ tree, locale }: { tree: NavNode[]; locale: string }) 
                       ratio="4 / 5"
                       sizes="260px"
                     />
-                    <span className="mega-tile-title">Shop {dept.name}</span>
+                    <span className="mega-tile-title">{t('menu.shopDept', { name: dept.name })}</span>
                   </Link>
                 </div>
               </div>
@@ -90,12 +92,12 @@ export function MegaMenu({ tree, locale }: { tree: NavNode[]; locale: string }) 
       })}
       <li className="dept-plain">
         <Link href={`/${locale}/sellers`} prefetch={false} className="dept-link" data-top="">
-          Shops
+          {t('nav.shops')}
         </Link>
       </li>
       <li className="dept-plain">
         <Link href={`/${locale}/sale`} prefetch={false} className="dept-link dept-link-sale" data-top="">
-          Sale
+          {t('nav.sale')}
         </Link>
       </li>
     </ul>

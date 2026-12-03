@@ -5,11 +5,14 @@ import { useState } from 'react';
 import { HttpTypes } from '@medusajs/types';
 import { useRouter } from 'next/navigation';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
+import { countryName } from '@/lib/i18n/catalogue';
 import { AddressForm, emptyDefaultAddressValues } from '@/components/molecules/AddressForm/AddressForm';
 import { AddressFormData } from '@/components/molecules/AddressForm/schema';
 import { deleteCustomerAddress } from '@/lib/data/customer';
 
 export const Addresses = ({ user, regions }: { user: HttpTypes.StoreCustomer; regions: HttpTypes.StoreRegion[] }) => {
+  const { t, locale } = useT();
   const [formOpen, setFormOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [values, setValues] = useState<AddressFormData | null>(null);
@@ -50,11 +53,11 @@ export const Addresses = ({ user, regions }: { user: HttpTypes.StoreCustomer; re
     <div data-testid="addresses-container">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="heading-lg" data-testid="addresses-heading">
-          Addresses
+          {t('account.addresses')}
         </h1>
         {addresses.length > 0 && addresses.length < 6 && !formOpen ? (
           <button type="button" className="btn btn-secondary" onClick={add} data-testid="addresses-add-button">
-            Add address
+            {t('account.addAddress')}
           </button>
         ) : null}
       </div>
@@ -62,20 +65,20 @@ export const Addresses = ({ user, regions }: { user: HttpTypes.StoreCustomer; re
       {formOpen ? (
         <section className="mt-8 max-w-[560px]" aria-labelledby="addr-form-title">
           <h2 id="addr-form-title" className="heading-sm mb-4">
-            {values?.addressId ? `Edit ${values.addressName || 'address'}` : 'New address'}
+            {values?.addressId ? t('account.editAddress', { name: values.addressName || t('account.addressWord') }) : t('account.newAddress')}
           </h2>
           <AddressForm regions={regions} defaultValues={values || emptyDefaultAddressValues} handleClose={() => setFormOpen(false)} />
         </section>
       ) : addresses.length === 0 ? (
         <div className="mt-8" data-testid="addresses-empty-state">
           <p className="heading-sm" data-testid="addresses-empty-heading">
-            No saved addresses yet.
+            {t('account.noAddresses')}
           </p>
           <p className="mt-2 text-soft" data-testid="addresses-empty-description">
-            Save an address to fill in your details faster at checkout.
+            {t('account.noAddressesText')}
           </p>
           <button type="button" className="btn btn-primary mt-6" onClick={add} data-testid="addresses-add-button">
-            Add address
+            {t('account.addAddress')}
           </button>
         </div>
       ) : (
@@ -90,28 +93,28 @@ export const Addresses = ({ user, regions }: { user: HttpTypes.StoreCustomer; re
                 </p>
                 <p className="text-soft">
                   {a.address_1}, {a.city}
-                  {a.province ? `, ${a.province}` : ''}, {a.postal_code}, {countries.find(c => c?.iso_2 === a.country_code)?.display_name || a.country_code?.toUpperCase()}
+                  {a.province ? `, ${a.province}` : ''}, {a.postal_code}, {countryName(locale, a.country_code, countries.find(c => c?.iso_2 === a.country_code)?.display_name || a.country_code?.toUpperCase())}
                 </p>
                 <p className="text-soft">{a.phone || user.phone}</p>
               </div>
               <div className="flex items-center gap-3">
                 {confirmDelete === a.id ? (
                   <>
-                    <span className="text-[14px]">Delete this address?</span>
+                    <span className="text-[14px]">{t('account.deleteQ')}</span>
                     <button type="button" className="btn btn-primary" onClick={() => remove(a.id)} data-testid="address-delete-confirm-button">
-                      Delete
+                      {t('common.delete')}
                     </button>
                     <button type="button" className="btn btn-secondary" onClick={() => setConfirmDelete(null)}>
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </>
                 ) : (
                   <>
                     <button type="button" className="btn btn-secondary" onClick={() => edit(a.id)} data-testid={`address-edit-button-${a.id}`}>
-                      Edit
+                      {t('checkout.edit')}
                     </button>
                     <button type="button" className="btn btn-secondary" onClick={() => setConfirmDelete(a.id)} data-testid={`address-delete-button-${a.id}`}>
-                      Delete
+                      {t('common.delete')}
                     </button>
                   </>
                 )}

@@ -3,28 +3,30 @@ import Link from 'next/link';
 import { OrderBreakdown } from '@/components/flow/OrderBreakdown';
 import type { OrderView } from '@/lib/data/order-view';
 import { EMAIL_ENABLED } from '@/lib/flow';
+import { getMessages } from '@/lib/i18n/server';
 
 export const OrderConfirmedSection = ({ order, locale }: { order: OrderView; locale: string }) => {
+  const { t, tn } = getMessages(locale);
   const numbers = order.shops.map(s => s.orderNo).filter(Boolean);
   return (
     <div className="mx-auto max-w-3xl" data-testid="order-complete-container">
-      <h1 className="heading-lg">Thank you, your order is placed</h1>
+      <h1 className="heading-lg">{t('order.thanks')}</h1>
       <p className="mt-3 text-soft">
-        {numbers.length ? `Order number${numbers.length > 1 ? 's' : ''} ${numbers.join(', ')}. ` : ''}
+        {numbers.length ? `${tn('order.numbers', numbers.length, { list: numbers.join(', ') })} ` : ''}
         {EMAIL_ENABLED && order.email ? (
           <>
-            We have sent the details to <span data-testid="order-email">{order.email}</span>.
+            {t('order.sentToA')} <span data-testid="order-email">{order.email}</span>{t('order.sentToB')}
           </>
         ) : order.fromAccount ? (
-          <>You can see this order any time in your account.</>
+          <>{t('order.seeInAccount')}</>
         ) : (
-          <>Keep a note of your order number. It is shown here, and it is the only copy we show to guests.</>
+          <>{t('order.keepNote')}</>
         )}
       </p>
       {order.address ? (
         <section className="mt-8" aria-labelledby="deliver-to">
           <h2 id="deliver-to" className="heading-sm">
-            Delivery address
+            {t('order.deliveryAddress')}
           </h2>
           <p className="mt-2 text-soft" data-testid="order-address">
             {order.address.name}, {order.address.lines}
@@ -32,15 +34,15 @@ export const OrderConfirmedSection = ({ order, locale }: { order: OrderView; loc
           </p>
         </section>
       ) : null}
-      <h2 className="heading-sm mb-4 mt-10">Your order</h2>
+      <h2 className="heading-sm mb-4 mt-10">{t('checkout.yourOrder')}</h2>
       <OrderBreakdown order={order} locale={locale} />
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href={`/${locale}`} className="btn btn-primary">
-          Continue shopping
+          {t('bag.continueShopping')}
         </Link>
         {order.fromAccount ? (
           <Link href={`/${locale}/user/orders`} className="btn btn-secondary">
-            View your orders
+            {t('order.viewOrders')}
           </Link>
         ) : null}
       </div>

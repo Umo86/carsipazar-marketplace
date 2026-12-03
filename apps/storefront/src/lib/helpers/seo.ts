@@ -2,11 +2,8 @@ import { HttpTypes } from "@medusajs/types"
 import { Metadata } from "next"
 import { headers } from "next/headers"
 
-import { listRegions } from "@/lib/data/regions"
-import {
-  buildHreflangAlternates,
-  getStorefrontLocales,
-} from "@/lib/helpers/hreflang"
+import { buildHreflangAlternates } from "@/lib/helpers/hreflang"
+import { getMessages } from "@/lib/i18n/server"
 import { SITE_NAME } from "@/lib/site"
 
 export const generateProductMetadata = async (
@@ -19,23 +16,18 @@ export const generateProductMetadata = async (
   const protocol = headersList.get("x-forwarded-proto") || "https"
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`
 
-  let locales: string[] = []
-  try {
-    locales = getStorefrontLocales(await listRegions())
-  } catch {
-    locales = [locale]
-  }
-
   const { canonical, languages } = buildHreflangAlternates({
     baseUrl,
     path: `/products/${product?.handle}`,
     locale,
-    locales,
   })
+  const { t } = getMessages(locale)
 
   return {
     title: shop ? `${product?.title} | ${shop}` : product?.title,
-    description: `${product?.title}${shop ? ` from ${shop}` : ''} - ${SITE_NAME}`,
+    description: shop
+      ? t('product.metaDescShop', { title: product?.title ?? '', shop, site: SITE_NAME })
+      : t('product.metaDesc', { title: product?.title ?? '', site: SITE_NAME }),
     robots: "index, follow",
     metadataBase: new URL(baseUrl),
     alternates: {

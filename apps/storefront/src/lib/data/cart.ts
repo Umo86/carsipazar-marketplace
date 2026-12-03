@@ -4,7 +4,9 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { PREVIEW_CHECKOUT_EXTRA, PREVIEW_MODE, PREVIEW_SENTENCE, normalisePostcode, validPhone } from '@/lib/flow';
+import { PREVIEW_MODE, normalisePostcode, validPhone } from '@/lib/flow';
+import { DEFAULT_LOCALE, cartLangOf, isSiteLocale } from '@/lib/i18n/locale';
+import { getMessages } from '@/lib/i18n/server';
 import medusaError from '@/lib/helpers/medusa-error';
 import { parseVariantIdsFromError } from '@/lib/helpers/parse-variant-error';
 
@@ -69,8 +71,13 @@ export async function retrieveCart(cartId?: string) {
     });
 }
 
+/**
+ * `countryCode` is the site locale ("gb" English, "tr" Turkish). Both are the UK region, so a bag started
+ * on one is the same bag on the other; only `metadata.lang` (used for emails) follows the language.
+ */
 export async function getOrSetCart(countryCode: string) {
   const region = await getRegion(countryCode);
+  const lang = cartLangOf(countryCode);
 
   if (!region) {
     throw new Error(`Region not found for country code: ${countryCode}`);
@@ -85,6 +92,7 @@ export async function getOrSetCart(countryCode: string) {
   if (!cart) {
     const cartResp = await sdk.store.carts.mutate({
       region_id: region.id,
+      metadata: { lang },
       fetchOptions: { headers }
     });
     cart = cartResp.cart;
@@ -92,10 +100,11 @@ export async function getOrSetCart(countryCode: string) {
     await setCartId(cart.id);
   }
 
-  if (cart && cart?.region_id !== region.id) {
+  if (cart && (cart?.region_id !== region.id || (cart.metadata as { lang?: string } | null)?.lang !== lang)) {
     await sdk.store.carts.$id.mutate({
       $id: cart.id,
       region_id: region.id,
+      metadata: { ...(cart.metadata ?? {}), lang },
       fetchOptions: { headers }
     });
   }
@@ -374,8 +383,11 @@ export type AddressResult = { ok: boolean; errors?: Record<string, string>; mess
 
 /** Saves the delivery address (also used as the billing address). Validates again on the server. */
 export async function saveCheckoutAddress(formData: FormData): Promise<AddressResult> {
+  const rawLocale = String(formData.get('locale') ?? '').toLowerCase();
+  const locale = isSiteLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const { t } = getMessages(locale);
   const cartId = await getCartId();
-  if (!cartId) return { ok: false, message: 'Your bag could not be found. Add something to your bag and try again.' };
+  if (!cartId) return { ok: false, message: t('checkout.bagNotFoundAdd') };
 
   const get = (k: string) => String(formData.get(k) ?? '').trim();
   const errors: Record<string, string> = {};
@@ -389,23 +401,23 @@ export async function saveCheckoutAddress(formData: FormData): Promise<AddressRe
   const phone = get('shipping_address.phone');
   const country_code = (get('shipping_address.country_code') || 'gb').toLowerCase();
 
-  if (!first_name) errors['shipping_address.first_name'] = 'Enter your first name';
-  if (!last_name) errors['shipping_address.last_name'] = 'Enter your last name';
-  if (!address_1) errors['shipping_address.address_1'] = 'Enter your address';
-  if (!city) errors['shipping_address.city'] = 'Enter your town or city';
+  if (!first_name) errors['shipping_address.first_name'] = t('checkout.err.firstName');
+  if (!last_name) errors['shipping_address.last_name'] = t('checkout.err.lastName');
+  if (!address_1) errors['shipping_address.address_1'] = t('checkout.err.address');
+  if (!city) errors['shipping_address.city'] = t('checkout.err.city');
 
   const postal_code = normalisePostcode(get('shipping_address.postal_code'));
-  if (!postal_code) errors['shipping_address.postal_code'] = 'Enter a valid UK postcode, for example SW1A 1AA';
+  if (!postal_code) errors['shipping_address.postal_code'] = t('checkout.err.postcode');
 
-  if (!phone) errors['shipping_address.phone'] = 'Enter a phone number';
-  else if (!validPhone(phone)) errors['shipping_address.phone'] = 'Enter a phone number with 10 to 15 digits, for example 07700 900123';
+  if (!phone) errors['shipping_address.phone'] = t('checkout.err.phone');
+  else if (!validPhone(phone)) errors['shipping_address.phone'] = t('checkout.err.phoneFormat');
 
   // A signed-in customer always orders under their account email.
   const customer = await retrieveCustomer();
   let email = customer?.email || get('email');
   if (!customer) {
-    if (!email) errors['email'] = 'Enter your email';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors['email'] = 'Enter a valid email address';
+    if (!email) errors['email'] = t('checkout.err.email');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors['email'] = t('checkout.err.emailFormat');
   }
 
   if (Object.keys(errors).length) return { ok: false, errors };
@@ -413,11 +425,11 @@ export async function saveCheckoutAddress(formData: FormData): Promise<AddressRe
   const address = { first_name, last_name, address_1, address_2: '', company, postal_code, city, country_code, province, phone };
 
   try {
-    await updateCart({ shipping_address: address, billing_address: address, email } as any);
+    await updateCart({ shipping_address: address, billing_address: address, email, metadata: { lang: cartLangOf(locale) } } as any);
     await revalidatePath('/cart');
     return { ok: true };
   } catch (e: any) {
-    return { ok: false, message: String(e?.message || 'We could not save your address. Please try again.') };
+    return { ok: false, message: String(e?.message || t('checkout.addrSaveFailed')) };
   }
 }
 
@@ -476,14 +488,16 @@ function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>): O
 }
 
 export async function placeOrder(countryCode?: string) {
+  const locale = isSiteLocale((countryCode || '').toLowerCase()) ? countryCode!.toLowerCase() : DEFAULT_LOCALE;
+  const { t } = getMessages(locale);
   if (PREVIEW_MODE) {
-    return { ok: false, error: { message: `${PREVIEW_SENTENCE} ${PREVIEW_CHECKOUT_EXTRA}` }, data: null as any };
+    return { ok: false, error: { message: `${t('preview.notice')} ${t('preview.checkoutExtra')}` }, data: null as any };
   }
 
   const id = await getCartId();
 
   if (!id) {
-    return { ok: false, error: { message: 'Your bag could not be found.' }, data: null as any };
+    return { ok: false, error: { message: t('checkout.bagNotFound') }, data: null as any };
   }
 
   const headers = {
@@ -491,6 +505,12 @@ export async function placeOrder(countryCode?: string) {
   };
 
   const before = await retrieveCart(id).catch(() => null);
+  // The order email follows the language the shopper finished in.
+  if (before && (before.metadata as { lang?: string } | null)?.lang !== cartLangOf(locale)) {
+    await sdk.store.carts.$id
+      .mutate({ $id: id, metadata: { ...(before.metadata ?? {}), lang: cartLangOf(locale) }, fetchOptions: { headers } })
+      .catch(() => null);
+  }
   const optionSeller = new Map<string, string>();
   try {
     const opts = await listCartShippingMethods(id, false);
@@ -506,14 +526,13 @@ export async function placeOrder(countryCode?: string) {
   revalidateTag(cartCacheTag, { expire: 0 });
 
   if (res.data?.type === 'cart' && res.data?.error) {
-    return { ok: false, error: { message: String(res.data.error.message || 'Payment did not go through.') }, data: null as any };
+    return { ok: false, error: { message: String(res.data.error.message || t('checkout.paymentDeclined')) }, data: null as any };
   }
 
   if (res.data?.order_group) {
     const group = res.data.order_group;
     revalidatePath('/user/orders');
     await removeCartId();
-    const locale = /^[a-z]{2}$/i.test(countryCode || '') ? countryCode!.toLowerCase() : process.env.NEXT_PUBLIC_DEFAULT_REGION || 'gb';
     const signedIn = 'authorization' in headers;
     if (before) {
       try {

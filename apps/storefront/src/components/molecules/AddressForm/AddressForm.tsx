@@ -1,17 +1,19 @@
 'use client';
 
-import { FC, useState } from 'react';
+import { FC, useMemo, useState } from 'react';
 
 import { HttpTypes } from '@medusajs/types';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
 import { Field } from '@/components/flow/Field';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
+import { countryName } from '@/lib/i18n/catalogue';
 import { addCustomerAddress, updateCustomerAddress } from '@/lib/data/customer';
 import { normalisePostcode } from '@/lib/flow';
 import { zodResolver } from '@/lib/forms/zod-resolver';
 
-import { AddressFormData, addressSchema } from './schema';
+import { AddressFormData, makeAddressSchema } from './schema';
 
 interface Props {
   defaultValues?: AddressFormData;
@@ -34,13 +36,16 @@ export const emptyDefaultAddressValues = {
 };
 
 export const AddressForm: FC<Props> = ({ defaultValues, regions, handleClose }) => {
+  const tr = useT();
+  const { t, locale } = tr;
+  const schema = useMemo(() => makeAddressSchema(tr), [tr]);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const {
     handleSubmit,
     register,
     formState: { errors, isSubmitting }
-  } = useForm<AddressFormData>({ resolver: zodResolver(addressSchema), defaultValues: defaultValues || emptyDefaultAddressValues });
+  } = useForm<AddressFormData>({ resolver: zodResolver(schema), defaultValues: defaultValues || emptyDefaultAddressValues });
 
   const countries = regions.flatMap(r => r.countries ?? []);
 
@@ -61,7 +66,7 @@ export const AddressForm: FC<Props> = ({ defaultValues, regions, handleClose }) 
 
     const res = data.addressId ? await updateCustomerAddress(formData) : await addCustomerAddress(formData);
     if (!res.success) {
-      setError('We could not save this address. Please check it and try again.');
+      setError(t('account.addrSaveFailed'));
       return;
     }
     setError(null);
@@ -71,39 +76,39 @@ export const AddressForm: FC<Props> = ({ defaultValues, regions, handleClose }) 
 
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-5" data-testid="address-form">
-      <p className="text-soft">Fields marked * are required.</p>
-      <Field label="Address name" required error={errors.addressName?.message} data-testid="address-form-address-name-input" {...register('addressName')} />
+      <p className="text-soft">{t('checkout.required')}</p>
+      <Field label={t('account.addrName')} required error={errors.addressName?.message} data-testid="address-form-address-name-input" {...register('addressName')} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="First name" required autoComplete="given-name" error={errors.firstName?.message} data-testid="address-form-first-name-input" {...register('firstName')} />
-        <Field label="Last name" required autoComplete="family-name" error={errors.lastName?.message} data-testid="address-form-last-name-input" {...register('lastName')} />
+        <Field label={t('checkout.firstName')} required autoComplete="given-name" error={errors.firstName?.message} data-testid="address-form-first-name-input" {...register('firstName')} />
+        <Field label={t('checkout.lastName')} required autoComplete="family-name" error={errors.lastName?.message} data-testid="address-form-last-name-input" {...register('lastName')} />
       </div>
-      <Field label="Company (optional)" autoComplete="organization" {...register('company')} data-testid="address-form-company-input" />
-      <Field label="Address" required autoComplete="address-line1" error={errors.address?.message} data-testid="address-form-address-input" {...register('address')} />
+      <Field label={t('checkout.company')} autoComplete="organization" {...register('company')} data-testid="address-form-company-input" />
+      <Field label={t('checkout.address')} required autoComplete="address-line1" error={errors.address?.message} data-testid="address-form-address-input" {...register('address')} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Town or city" required autoComplete="address-level2" error={errors.city?.message} data-testid="address-form-city-input" {...register('city')} />
-        <Field label="County (optional)" autoComplete="address-level1" {...register('province')} data-testid="address-form-province-input" />
-        <Field label="Postcode" required autoComplete="postal-code" error={errors.postalCode?.message} data-testid="address-form-postal-code-input" {...register('postalCode')} />
+        <Field label={t('checkout.city')} required autoComplete="address-level2" error={errors.city?.message} data-testid="address-form-city-input" {...register('city')} />
+        <Field label={t('checkout.county')} autoComplete="address-level1" {...register('province')} data-testid="address-form-province-input" />
+        <Field label={t('checkout.postcode')} required autoComplete="postal-code" error={errors.postalCode?.message} data-testid="address-form-postal-code-input" {...register('postalCode')} />
         <div className="field">
           <label htmlFor="addr-country" className="field-label">
-            Country
+            {t('checkout.country')}
           </label>
           <select id="addr-country" className="field-input" data-testid="address-form-country-select" {...register('countryCode')}>
             {countries.map(c => (
               <option key={c?.iso_2} value={c?.iso_2}>
-                {c?.display_name}
+                {countryName(locale, c?.iso_2 || '', c?.display_name || '')}
               </option>
             ))}
           </select>
         </div>
       </div>
-      <Field label="Phone" type="tel" required autoComplete="tel" error={errors.phone?.message} data-testid="address-form-phone-input" {...register('phone')} />
+      <Field label={t('checkout.phone')} type="tel" required autoComplete="tel" error={errors.phone?.message} data-testid="address-form-phone-input" {...register('phone')} />
       <div role="alert">{error ? <p className="alert-line alert-error" data-testid="address-form-error">{error}</p> : null}</div>
       <div className="flex gap-3">
         <button type="submit" className="btn btn-primary" disabled={isSubmitting} data-testid="address-form-submit-button">
-          Save address
+          {t('account.saveAddress')}
         </button>
         <button type="button" className="btn btn-secondary" onClick={handleClose}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     </form>

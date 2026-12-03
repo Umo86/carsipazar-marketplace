@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
-export const loginFormSchema = z.object({
-  email: z.string().trim().min(1, 'Enter your email').email('Enter a valid email address'),
-  password: z.string().min(1, 'Enter your password')
-});
+import type { Translator } from '@/lib/i18n/translate';
 
-export type LoginFormData = z.infer<typeof loginFormSchema>;
+export const makeLoginFormSchema = ({ t }: Pick<Translator, 't'>) =>
+  z.object({
+    email: z.string().trim().min(1, t('val.email')).email(t('val.emailFormat')),
+    password: z.string().min(1, t('val.password'))
+  });
+
+export type LoginFormData = z.infer<ReturnType<typeof makeLoginFormSchema>>;
