@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { Wordmark } from '@/components/atoms/Wordmark/Wordmark';
+import { Logo } from '@/components/atoms/Logo/Logo';
 import { LanguageSwitch } from '@/components/molecules/LanguageSwitch/LanguageSwitch';
 import { getNavTreeWithCounts } from '@/lib/data/category-counts';
 import { localizeNav } from '@/lib/i18n/catalogue';
@@ -78,7 +78,7 @@ export async function Footer({ locale }: { locale: string }) {
       </div>
       <div className="border-t border-line-strong">
         <div className="wrap flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <Wordmark className="text-[20px]" />
+          <Logo className="ml-4 self-start text-[20px] sm:ml-5" />
           <LanguageSwitch testId="language-switch-footer" />
           <p className="text-[13px] text-soft" data-testid="footer-copyright">
             © {year} {SITE_NAME}

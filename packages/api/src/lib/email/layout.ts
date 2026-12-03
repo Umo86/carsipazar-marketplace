@@ -1,3 +1,4 @@
+import { urls } from "./config"
 import { esc, Lang } from "./format"
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
@@ -71,7 +72,11 @@ export class EmailBuilder {
       (opts.preheader ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(opts.preheader)}</div>` : "") +
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"><tr><td align="center" style="padding:24px 16px;">` +
       `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">` +
-      `<tr><td style="padding:0 0 14px;border-bottom:2px solid ${INK};font-family:${FONT};font-size:24px;line-height:28px;font-weight:800;letter-spacing:-0.5px;color:${INK};">CarsiPazar</td></tr>` +
+      // The logo is an image served by the storefront (public/logo-email.png, 440x113 = 220x57 shown). With images off the
+      // alt text shows instead, styled like the old text header, so the name still reads as "CarsiPazar".
+      `<tr><td style="padding:0 0 14px;border-bottom:2px solid ${INK};font-family:${FONT};font-size:24px;line-height:28px;font-weight:800;letter-spacing:-0.5px;color:${INK};">` +
+      `<img src="${esc(`${urls().storefront}/logo-email.png`)}" alt="CarsiPazar" width="220" height="57" style="display:block;border:0;outline:none;text-decoration:none;width:220px;height:57px;font-family:${FONT};font-size:24px;line-height:28px;font-weight:800;letter-spacing:-0.5px;color:${INK};">` +
+      `</td></tr>` +
       this.html.join("") +
       `<tr><td style="padding:28px 0 0;"><div style="border-top:1px solid ${LINE};font-size:0;line-height:0;">&nbsp;</div></td></tr>` +
       opts.footer.map((f) => `<tr><td style="padding:6px 0 0;font-family:${FONT};font-size:12px;line-height:18px;color:${SOFT};">${esc(f)}</td></tr>`).join("") +
