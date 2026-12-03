@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { urls } from "../lib/email/config"
-import { loadOrders, sellerLang, toAddress, toShopOrder } from "../lib/email/data"
+import { buyerOf, loadOrders, sellerLang, toAddress, toShopOrder } from "../lib/email/data"
 import { safely, sendEmail } from "../lib/email/send"
 import { sellerNewOrder } from "../lib/email/templates"
 
@@ -10,7 +10,7 @@ export default async function orderPlacedSellerEmail({ event, container }: Subsc
     const [order] = await loadOrders(container, [event.data.id])
     if (!order?.seller?.email) return
     const lang = sellerLang(order.seller)
-    const content = sellerNewOrder({ lang, shop: toShopOrder(order), address: toAddress(order), orderUrl: `${urls().vendor}/orders/${order.id}` })
+    const content = sellerNewOrder({ lang, shop: toShopOrder(order, lang), address: toAddress(order, lang), buyer: buyerOf(order), orderUrl: `${urls().vendor}/orders/${order.id}` })
     await sendEmail(container, {
       to: order.seller.email,
       template: "seller-new-order",

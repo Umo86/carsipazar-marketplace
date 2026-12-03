@@ -18,10 +18,10 @@ export default async function passwordResetEmail({ event, container }: Subscribe
     const q = `token=${encodeURIComponent(token)}`
     let audience: "customer" | "seller" | "admin"
     let url: string
+    // Language: the request's metadata.lang first; for shoppers, otherwise the language stored on the customer.
     let lang = langOf(event.data.metadata?.lang)
     if (actor_type === "customer") {
       audience = "customer"
-      url = `${u.shop}/reset-password?${q}`
       if (!event.data.metadata?.lang) {
         try {
           const customers = await container.resolve(Modules.CUSTOMER).listCustomers({ email, has_account: true }, { take: 1 })
@@ -30,6 +30,7 @@ export default async function passwordResetEmail({ event, container }: Subscribe
           /* default language */
         }
       }
+      url = `${u.shopFor(lang)}/reset-password?${q}`
     } else if (actor_type === "member" || actor_type === "seller") {
       audience = "seller"
       url = `${u.vendor}/reset-password?${q}`
@@ -47,6 +48,7 @@ export default async function passwordResetEmail({ event, container }: Subscribe
       content: passwordReset({ lang, audience, url }),
       idempotencyKey: `password-reset:${tokenId}`,
       data: { actor_type, lang },
+      retryable: false, // the content holds a one-time link: it is never stored for a retry
       resourceType: "auth",
     })
   })

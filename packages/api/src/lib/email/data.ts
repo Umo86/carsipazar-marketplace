@@ -35,6 +35,7 @@ export const ORDER_FIELDS = [
   "shipping_address.province",
   "shipping_address.postal_code",
   "shipping_address.country_code",
+  "shipping_address.phone",
   "seller.id",
   "seller.name",
   "seller.email",
@@ -87,7 +88,14 @@ export const shopperLang = (order: any, cartMeta?: Record<string, unknown> | nul
 
 export const sellerLang = (seller: any): Lang => langOf(seller?.metadata?.lang)
 
-export function toShopOrder(order: any): ShopOrder {
+// Delivery option names the shop owner can see in the admin; Turkish emails show these translated.
+const DELIVERY_NAMES_TR: Record<string, string> = {
+  "standard delivery": "Standart teslimat",
+  "express delivery": "Hızlı teslimat",
+}
+const deliveryName = (name: string, lang: Lang) => (lang === "tr" ? DELIVERY_NAMES_TR[name.trim().toLowerCase()] ?? name : name)
+
+export function toShopOrder(order: any, lang: Lang = "en"): ShopOrder {
   const lines = (order.items ?? []).map((i: any) => ({
     title: i.product_title || i.title,
     variant: i.variant_title || null,
@@ -99,7 +107,7 @@ export function toShopOrder(order: any): ShopOrder {
     shopName: order.seller?.name || "CarsiPazar",
     orderNo: orderNo(order.display_id),
     lines,
-    deliveryName: methods.map((m: any) => m.name).filter(Boolean).join(", ") || null,
+    deliveryName: methods.map((m: any) => m.name).filter(Boolean).map((n: string) => deliveryName(n, lang)).join(", ") || null,
     delivery: toNumber(order.shipping_total),
     itemsTotal: lines.reduce((a: number, l: any) => a + l.lineTotal, 0),
     discount: toNumber(order.discount_total),
@@ -108,18 +116,28 @@ export function toShopOrder(order: any): ShopOrder {
   }
 }
 
-const COUNTRY: Record<string, string> = { gb: "United Kingdom" }
+const COUNTRY: Record<Lang, Record<string, string>> = {
+  en: { gb: "United Kingdom" },
+  tr: { gb: "Birleşik Krallık" },
+}
 
-export function toAddress(order: any): Address | null {
+export function toAddress(order: any, lang: Lang = "en"): Address | null {
   const a = order?.shipping_address
   if (!a) return null
   const name = [a.first_name, a.last_name].filter(Boolean).join(" ")
   return {
     name,
-    lines: [a.company, a.address_1, a.address_2, a.city, a.province, a.postal_code, COUNTRY[(a.country_code || "").toLowerCase()] || (a.country_code || "").toUpperCase()]
+    lines: [a.company, a.address_1, a.address_2, a.city, a.province, a.postal_code, COUNTRY[lang][(a.country_code || "").toLowerCase()] || (a.country_code || "").toUpperCase()]
       .map((x: any) => (x || "").trim())
       .filter(Boolean),
   }
 }
 
 export const firstName = (order: any) => order?.shipping_address?.first_name || order?.customer?.first_name || undefined
+
+/** Who the shop delivers to: shown only in the shop's new-order email. */
+export const buyerOf = (order: any) => ({
+  name: [order?.shipping_address?.first_name, order?.shipping_address?.last_name].filter(Boolean).join(" ") || null,
+  email: order?.email || null,
+  phone: order?.shipping_address?.phone || null,
+})

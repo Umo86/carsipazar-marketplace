@@ -20,15 +20,19 @@ export type Tracking = { number: string; url?: string | null }
 
 const T = {
   en: {
-    footer: ["CarsiPazar, independent shops in one basket.", "You are getting this email because of an order or account on carsipazar.co.uk."],
-    footerAccount: ["CarsiPazar, independent shops in one basket.", "You are getting this email because of an account on carsipazar.co.uk."],
+    footer: ["CarsiPazar, independent shops in one bag.", "You are getting this email because of an order or account on carsipazar.co.uk."],
+    footerAccount: ["CarsiPazar, independent shops in one bag.", "You are getting this email because of an account on carsipazar.co.uk."],
+    footerInvite: ["CarsiPazar, independent shops in one bag.", "You are getting this email because a shop on carsipazar.co.uk invited you."],
     hello: (n?: string) => (n ? `Hello ${n},` : "Hello,"),
-    qty: (q: number) => `Qty ${q}`,
+    qty: (q: number) => `quantity ${q}`,
     items: "Items",
     delivery: "Delivery",
     deliveryNamed: (n: string) => `Delivery (${n})`,
     discount: "Discount",
     shopTotal: "Shop total",
+    orderTotal: "Order total",
+    customer: "Customer",
+    commissionNote: "The amount shown is the order total before CarsiPazar's commission.",
     total: "Total",
     order: (no: string) => `Order ${no}`,
     deliverTo: "Delivery address",
@@ -39,7 +43,7 @@ const T = {
       n > 1
         ? `We have received your order. It comes from ${n} shops, so it has ${n} order numbers and may arrive in separate parcels.`
         : "We have received your order.",
-    confNext: "Each shop will email you when it has sent your items.",
+    confNext: "We will email you when each shop has sent your items.",
     confFrom: (shop: string, no: string) => `From ${shop}, order ${no}`,
     confView: "View your order",
     confGuest: "You checked out as a guest. Keep this email: it lists your order numbers.",
@@ -92,44 +96,48 @@ const T = {
     apprButton: "Open the seller panel",
   },
   tr: {
-    footer: ["CarsiPazar, bağımsız dükkanlar tek sepette.", "Bu e-postayı carsipazar.co.uk'taki bir sipariş veya hesap nedeniyle alıyorsunuz."],
-    footerAccount: ["CarsiPazar, bağımsız dükkanlar tek sepette.", "Bu e-postayı carsipazar.co.uk'taki bir hesap nedeniyle alıyorsunuz."],
+    footer: ["CarsiPazar: bağımsız mağazalar tek sepette.", "Bu e-postayı carsipazar.co.uk'taki bir sipariş veya hesap nedeniyle alıyorsunuz."],
+    footerAccount: ["CarsiPazar: bağımsız mağazalar tek sepette.", "Bu e-postayı carsipazar.co.uk'taki bir hesap nedeniyle alıyorsunuz."],
+    footerInvite: ["CarsiPazar: bağımsız mağazalar tek sepette.", "Bu e-postayı carsipazar.co.uk'taki bir mağaza sizi davet ettiği için alıyorsunuz."],
     hello: (n?: string) => (n ? `Merhaba ${n},` : "Merhaba,"),
-    qty: (q: number) => `Adet ${q}`,
+    qty: (q: number) => `${q} adet`,
     items: "Ürünler",
     delivery: "Teslimat",
     deliveryNamed: (n: string) => `Teslimat (${n})`,
     discount: "İndirim",
-    shopTotal: "Dükkan toplamı",
+    shopTotal: "Mağaza toplamı",
+    orderTotal: "Sipariş toplamı",
+    customer: "Müşteri",
+    commissionNote: "Gösterilen tutar, CarsiPazar komisyonu düşülmeden önceki sipariş toplamıdır.",
     total: "Toplam",
     order: (no: string) => `Sipariş ${no}`,
     deliverTo: "Teslimat adresi",
-    confSubject: (nos: string) => `Siparişiniz için teşekkürler ${nos}`,
-    confHeading: "Siparişiniz için teşekkürler",
+    confSubject: (nos: string) => `Siparişiniz için teşekkür ederiz (${nos})`,
+    confHeading: "Siparişiniz için teşekkür ederiz",
     confIntro: (n: number) =>
       n > 1
-        ? `Siparişinizi aldık. Siparişiniz ${n} farklı dükkandan geliyor; bu yüzden ${n} sipariş numarası var ve ayrı paketlerle gelebilir.`
+        ? `Siparişinizi aldık. Siparişiniz ${n} farklı mağazadan geliyor; bu nedenle ${n} ayrı sipariş numarası var ve ürünleriniz ayrı paketlerle gelebilir.`
         : "Siparişinizi aldık.",
-    confNext: "Her dükkan ürünlerinizi gönderdiğinde size e-posta ile haber verecek.",
-    confFrom: (shop: string, no: string) => `${shop}, sipariş ${no}`,
+    confNext: "Her mağaza ürünlerinizi gönderdiğinde size e-postayla haber vereceğiz.",
+    confFrom: (shop: string, no: string) => `${shop}, ${no} numaralı sipariş`,
     confView: "Siparişinizi görüntüleyin",
     confGuest: "Misafir olarak alışveriş yaptınız. Sipariş numaralarınız bu e-postada; lütfen saklayın.",
     newSubject: (no: string) => `Yeni sipariş ${no}`,
     newHeading: (shop: string) => `${shop} için yeni sipariş`,
     newIntro: (no: string) => `Yeni bir siparişiniz var: ${no}. Lütfen kontrol edip ürünleri gönderin.`,
     newOpen: "Siparişi açın",
-    dispSubject: (shop: string, no: string) => `${shop} siparişinizi gönderdi ${no}`,
+    dispSubject: (shop: string, no: string) => `${shop}, ${no} numaralı siparişinizi kargoya verdi`,
     dispHeading: "Siparişiniz yolda",
     dispIntro: (shop: string, no: string) => `${shop}, ${no} numaralı siparişinizdeki ürünleri gönderdi.`,
     dispTracking: "Kargo takibi",
     dispTrackLink: "Paketinizi takip edin",
-    dispNoTracking: "Dükkan bir takip numarası eklemedi.",
+    dispNoTracking: "Mağaza henüz bir kargo takip numarası eklemedi.",
     trackSubject: (no: string) => `${no} numaralı siparişinizin kargo takibi`,
     trackHeading: "Kargo takip bilgileri",
     trackIntro: (shop: string, no: string) => `${shop}, ${no} numaralı sipariş için takip bilgisi ekledi.`,
     cancSubject: (no: string) => `${no} numaralı sipariş iptal edildi`,
     cancHeading: "Siparişiniz iptal edildi",
-    cancIntro: (shop: string, no: string) => `${shop} dükkanından ${no} numaralı siparişiniz iptal edildi.`,
+    cancIntro: (shop: string, no: string) => `${shop} mağazasından verdiğiniz ${no} numaralı sipariş iptal edildi.`,
     cancMoney: "İptal edilen sipariş için sizden ücret alınmayacak. Ödeme daha önce alındıysa, ödeme yaptığınız yönteme iade edilecek.",
     cancShopSubject: (no: string) => `${no} numaralı sipariş iptal edildi`,
     cancShopHeading: (no: string) => `${no} numaralı sipariş iptal edildi`,
@@ -142,34 +150,34 @@ const T = {
       admin: "CarsiPazar yönetici hesabınız için şifre sıfırlama istendi. Bu isteği siz yaptıysanız aşağıdaki düğmeyle yeni bir şifre belirleyin.",
     },
     resetButton: "Yeni şifre belirleyin",
-    resetExpiry: "Bağlantı bir kez ve 15 dakika boyunca geçerlidir.",
+    resetExpiry: "Bu bağlantı yalnızca bir kez kullanılabilir ve 15 dakika geçerlidir.",
     resetIgnore: "Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın. Şifreniz değişmez.",
     inviteSubject: (shop: string) => `CarsiPazar'da ${shop} ekibine davet edildiniz`,
     inviteHeading: "Davet edildiniz",
-    inviteIntro: (shop: string) => `CarsiPazar'daki ${shop} dükkanının yönetimine katılmaya davet edildiniz.`,
+    inviteIntro: (shop: string) => `CarsiPazar'daki ${shop} mağazasının ekibine katılmaya davet edildiniz.`,
     inviteButton: "Daveti kabul edin",
     inviteExpiry: (d: string) => `Davet ${d} tarihine kadar geçerlidir.`,
     inviteIgnore: "Bu daveti beklemiyorsanız bu e-postayı dikkate almayın.",
-    apprSubject: "Dükkanınız onaylandı",
+    apprSubject: "Mağazanız onaylandı",
     apprHeading: (shop: string) => `${shop} onaylandı`,
-    apprIntro: "CarsiPazar'daki dükkanınız onaylandı. Dükkanınızı tamamlamak ve ürün eklemek için satıcı paneline giriş yapabilirsiniz.",
+    apprIntro: "CarsiPazar'daki mağazanız onaylandı. Mağazanızı tamamlamak ve ürün eklemek için satıcı paneline giriş yapabilirsiniz.",
     apprButton: "Satıcı panelini açın",
   },
 }
 
 export const strings = (lang: Lang) => T[lang] ?? T.en
 
-function shopBlock(b: EmailBuilder, s: ReturnType<typeof strings>, lang: Lang, shop: ShopOrder, heading?: string) {
+function shopBlock(b: EmailBuilder, s: ReturnType<typeof strings>, lang: Lang, shop: ShopOrder, heading?: string, totalLabel?: string) {
   if (heading) b.subheading(heading)
   b.rows([
     ...shop.lines.map((l) => ({
       left: l.title,
-      sub: [l.variant && l.variant !== l.title ? l.variant : null, s.qty(l.qty)].filter(Boolean).join(" · "),
+      sub: [l.variant && l.variant !== l.title ? l.variant : null, s.qty(l.qty)].filter(Boolean).join(", "),
       right: money(l.lineTotal, shop.currency, lang),
     })),
     ...(shop.discount > 0 ? [{ left: s.discount, right: money(-shop.discount, shop.currency, lang) }] : []),
     { left: shop.deliveryName ? s.deliveryNamed(shop.deliveryName) : s.delivery, right: money(shop.delivery, shop.currency, lang) },
-    { left: s.shopTotal, right: money(shop.total, shop.currency, lang), bold: true },
+    { left: totalLabel ?? s.shopTotal, right: money(shop.total, shop.currency, lang), bold: true },
   ])
 }
 
@@ -198,12 +206,17 @@ export function orderConfirmation(p: {
   return b.render({ lang: p.lang, subject: s.confSubject(nos), preheader: s.confIntro(p.shops.length), footer: s.footer })
 }
 
-export function sellerNewOrder(p: { lang: Lang; shop: ShopOrder; address?: Address | null; orderUrl: string }): EmailContent {
+export type Buyer = { name?: string | null; email?: string | null; phone?: string | null }
+
+export function sellerNewOrder(p: { lang: Lang; shop: ShopOrder; address?: Address | null; buyer?: Buyer | null; orderUrl: string }): EmailContent {
   const s = strings(p.lang)
   const b = new EmailBuilder()
   b.heading(s.newHeading(p.shop.shopName)).para(s.newIntro(p.shop.orderNo))
-  shopBlock(b, s, p.lang, p.shop, s.order(p.shop.orderNo))
+  shopBlock(b, s, p.lang, p.shop, s.order(p.shop.orderNo), s.orderTotal)
+  b.para(s.commissionNote, { soft: true, small: true })
   if (p.address) b.subheading(s.deliverTo).lines([p.address.name, ...p.address.lines].filter(Boolean))
+  const contact = [p.buyer?.name, p.buyer?.email, p.buyer?.phone].map((x) => (x || "").trim()).filter(Boolean)
+  if (contact.length) b.subheading(s.customer).lines(contact)
   b.button(s.newOpen, p.orderUrl)
   return b.render({ lang: p.lang, subject: s.newSubject(p.shop.orderNo), preheader: s.newIntro(p.shop.orderNo), footer: s.footerAccount })
 }
@@ -266,7 +279,7 @@ export function memberInvite(p: { lang: Lang; shopName: string; url: string; exp
   b.heading(s.inviteHeading).para(s.inviteIntro(p.shopName)).button(s.inviteButton, p.url)
   if (p.expires) b.para(s.inviteExpiry(p.expires), { soft: true })
   b.para(s.inviteIgnore, { soft: true })
-  return b.render({ lang: p.lang, subject: s.inviteSubject(p.shopName), footer: s.footerAccount })
+  return b.render({ lang: p.lang, subject: s.inviteSubject(p.shopName), footer: s.footerInvite })
 }
 
 export function sellerApproved(p: { lang: Lang; shopName: string; url: string }): EmailContent {

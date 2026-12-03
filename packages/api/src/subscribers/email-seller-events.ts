@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import crypto from "crypto"
 import { urls } from "../lib/email/config"
 import { langOf } from "../lib/email/format"
 import { safely, sendEmail } from "../lib/email/send"
@@ -24,14 +25,16 @@ export default async function sellerEventsEmail({ event, container }: Subscriber
       if (!invite?.email || invite.accepted) return
       const lang = langOf(invite.metadata?.lang, invite.seller?.metadata?.lang)
       const expires = invite.expires_at ? new Date(invite.expires_at).toLocaleDateString(lang === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }) : null
-      // A resent invite has a new token: one email per token.
-      const key = `member-invite:${invite.id}:${String(event.data.token).slice(-16)}`
+      // A resent invite has a new token: one email per token. Only a hash of the token is kept (as the reset email does).
+      const tokenId = crypto.createHash("sha256").update(String(event.data.token)).digest("hex").slice(0, 32)
+      const key = `member-invite:${invite.id}:${tokenId}`
       await sendEmail(container, {
         to: invite.email,
         template: "member-invite",
         content: memberInvite({ lang, shopName: invite.seller?.name || "CarsiPazar", url: `${u.vendor}/invite?token=${encodeURIComponent(event.data.token)}`, expires }),
         idempotencyKey: key,
         data: { invite_id: invite.id },
+        retryable: false, // the content holds a one-time link: it is never stored for a retry
         resourceId: invite.id,
         resourceType: "member_invite",
       })

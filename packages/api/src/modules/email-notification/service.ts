@@ -53,7 +53,8 @@ export class CarsiPazarEmailProviderService extends AbstractNotificationProvider
   }
 
   async send(notification: ProviderSendNotificationDTO): Promise<ProviderSendNotificationResultsDTO> {
-    const subject = notification.content?.subject
+    // One line, at most 200 characters (also enforced when the email is built; this is the last line of defence).
+    const subject = String(notification.content?.subject ?? "").replace(/[\r\n\u0085\u2028\u2029]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 200)
     const html = notification.content?.html
     const text = notification.content?.text
     if (!notification.to || !subject || (!html && !text)) {

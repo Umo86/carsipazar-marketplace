@@ -23,7 +23,7 @@ export default async function orderCanceledEmail({ event, container }: Subscribe
         firstName: firstName(order),
         shopName,
         orderNo: no,
-        accountUrl: order.customer?.has_account && groupId ? `${urls().shop}/user/orders/${groupId}` : null,
+        accountUrl: order.customer?.has_account && groupId ? `${urls().shopFor(lang)}/user/orders/${groupId}` : null,
       }),
       idempotencyKey: `order-canceled-shopper:${order.id}`,
       data: { order_id: order.id, lang },

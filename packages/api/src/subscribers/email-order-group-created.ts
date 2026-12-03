@@ -15,15 +15,15 @@ export default async function orderGroupCreatedEmail({ event, container }: Subsc
     orders.sort((a, b) => toNumber(a.display_id) - toNumber(b.display_id))
     const first = orders[0]
     const lang = shopperLang(first, await cartMetadata(container, group.cart_id))
-    const shops = orders.map(toShopOrder)
+    const shops = orders.map((o) => toShopOrder(o, lang))
     const content = orderConfirmation({
       lang,
       firstName: firstName(first),
       shops,
       grandTotal: shops.reduce((a, s) => a + s.total, 0),
       currency: first.currency_code || "gbp",
-      address: toAddress(first),
-      accountUrl: first.customer?.has_account ? `${urls().shop}/user/orders/${group.id}` : null,
+      address: toAddress(first, lang),
+      accountUrl: first.customer?.has_account ? `${urls().shopFor(lang)}/user/orders/${group.id}` : null,
     })
     await sendEmail(container, {
       to: first.email,

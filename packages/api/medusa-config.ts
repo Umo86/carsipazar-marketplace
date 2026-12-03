@@ -13,7 +13,34 @@ const env = (name: string) => (process.env[name] || '').trim()
 // neither                 -> no email provider at all; the API behaves as before and email subscribers skip.
 const RESEND_API_KEY = env('RESEND_API_KEY')
 const EMAIL_DRY_RUN_DIR = env('EMAIL_DRY_RUN_DIR')
-const emailModules = RESEND_API_KEY || EMAIL_DRY_RUN_DIR
+// Real people must never get links to localhost: with a Resend key, the three public addresses the emails link to
+// must be set and must not point at this machine, otherwise the email provider is NOT registered (one warning, names only).
+const isLocalOrMissing = (value: string) => {
+  if (!value) return true
+  try {
+    const host = new URL(value).hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    return host === 'localhost' || host.endsWith('.localhost') || host === '0.0.0.0' || host === '::1' || /^127\./.test(host)
+  } catch {
+    return true
+  }
+}
+const emailLinkProblems = RESEND_API_KEY
+  ? [
+      ['STOREFRONT_URL', env('STOREFRONT_URL')],
+      ['MERCUR_VENDOR_URL', env('MERCUR_VENDOR_URL') || env('VENDOR_URL')],
+      ['ADMIN_URL', env('ADMIN_URL')],
+    ].filter(([, v]) => isLocalOrMissing(v)).map(([n]) => n)
+  : []
+if (emailLinkProblems.length) {
+  console.warn(
+    '[carsipazar] EMAIL IS OFF: RESEND_API_KEY is set, but these settings are missing or point at localhost, so emails would carry broken links: ' +
+      emailLinkProblems.join(', ') + '. Set them to the public https addresses and restart.'
+  )
+}
+const emailOn = !emailLinkProblems.length && !!(RESEND_API_KEY || EMAIL_DRY_RUN_DIR)
+// Tells the email code (subscribers, retry job) whether the provider really is registered.
+process.env.CARSIPAZAR_EMAIL_ACTIVE = emailOn ? '1' : ''
+const emailModules = emailOn
   ? [
       {
         resolve: '@medusajs/medusa/notification',
@@ -70,6 +97,8 @@ const stripePlugins = stripeEnabled
           apiKey: STRIPE_SECRET_KEY,
           webhookSecret: STRIPE_SELLERS_WEBHOOK_SECRET,
           settlements: { mode: 'plugin' },
+          // STRIPE_AUTO_ONBOARDING=false: no Stripe account is created for a shop until the shop asks for it in its Payouts page.
+          onboarding: { enabled: env('STRIPE_AUTO_ONBOARDING').toLowerCase() !== 'false' },
           ...(env('STRIPE_ALERT_EMAIL')
             ? { alerting: { technicalEmail: env('STRIPE_ALERT_EMAIL'), from: env('EMAIL_FROM') || 'CarsiPazar <orders@carsipazar.co.uk>' } }
             : {}),
@@ -110,6 +139,31 @@ const stripeModules = stripeEnabled
     ]
   : []
 
+// ---------- Redis for events, workflows, locks, cache and sessions (opt-in) ----------
+// Off unless USE_REDIS=true AND REDIS_URL is set. Then (Medusa's production setup, as in Mercur's self-host guide):
+//   projectConfig.redisUrl  -> sessions in Redis, and (through withMercur) the caching module on Redis, prefix "mercur:"
+//   event bus               -> @medusajs/medusa/event-bus-redis    (queued events survive an API restart)
+//   workflow engine         -> @medusajs/medusa/workflow-engine-redis
+//   locking                 -> @medusajs/medusa/locking with the locking-redis provider
+// REDIS_URL alone changes nothing (as before). See deploy/EMAIL-SETUP.md / the deploy notes before switching it on.
+const REDIS_URL = env('REDIS_URL')
+const redisOn = env('USE_REDIS').toLowerCase() === 'true' && !!REDIS_URL
+if (env('USE_REDIS').toLowerCase() === 'true' && !REDIS_URL) {
+  console.warn('[carsipazar] USE_REDIS=true is ignored: REDIS_URL is not set.')
+}
+const redisModules = redisOn
+  ? [
+      { resolve: '@medusajs/medusa/event-bus-redis', options: { redisUrl: REDIS_URL } },
+      { resolve: '@medusajs/medusa/workflow-engine-redis', options: { redis: { redisUrl: REDIS_URL } } },
+      {
+        resolve: '@medusajs/medusa/locking',
+        options: {
+          providers: [{ resolve: '@medusajs/medusa/locking-redis', id: 'locking-redis', is_default: true, options: { redisUrl: REDIS_URL } }],
+        },
+      },
+    ]
+  : []
+
 // Resolves where a dashboard app lives:
 // - in the source tree (development): ../../apps/<name>
 // - in the production build artifact: hosts that deploy only `.medusa/server` (for example
@@ -124,6 +178,7 @@ const dashboardAppDir = (name: string) => {
 module.exports = withMercur({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    ...(redisOn ? { redisUrl: REDIS_URL } : {}),
     http: {
       storeCors: process.env.STORE_CORS!,
       adminCors: process.env.ADMIN_CORS!,
@@ -140,6 +195,7 @@ module.exports = withMercur({
   modules: [
     ...emailModules,
     ...stripeModules,
+    ...redisModules,
     {
       resolve: '@mercurjs/core/modules/admin-ui',
       options: {

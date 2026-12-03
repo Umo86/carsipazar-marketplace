@@ -4,6 +4,8 @@
 # What it does, in order: database backup, install packages, database migrations, set the storefront's
 # site name and preview mode, load the catalogue (idempotent), restart the API (rebuilds the offer index),
 # build the admin and seller panels, build and restart the storefront, refresh its cache, run the checks.
+# Before anything is stopped or restarted it checks the settings (step 0) and stops with a message if they are
+# half-set or unsafe. PREVIEW=true (the default) also switches checkout off on the API (CHECKOUT_DISABLED).
 # It prints no secret values. Log: /var/log/carsipazar-deploy.log
 set -uo pipefail
 
@@ -40,6 +42,31 @@ wait_http() { # url, wanted code, tries
 command -v bun >/dev/null || die "bun not found on PATH"
 [ -f "$SF_ENV" ] && [ -f "$API_ENV" ] || die "env files missing"
 
+step "0/10 checks before anything is restarted (names only, never values)"
+case "$PREVIEW" in true|false) ;; *) die "PREVIEW must be true or false (got a different value)";; esac
+# Stripe: all three settings or none.
+STRIPE_NAMES="STRIPE_SECRET_KEY STRIPE_OPERATOR_WEBHOOK_SECRET STRIPE_SELLERS_WEBHOOK_SECRET"
+S_HAVE=0; S_MISSING=""
+for n in $STRIPE_NAMES; do
+  if [ -n "$(envval "$API_ENV" "$n")" ]; then S_HAVE=$((S_HAVE + 1)); else S_MISSING="$S_MISSING $n"; fi
+done
+if [ "$S_HAVE" -gt 0 ] && [ "$S_HAVE" -lt 3 ]; then
+  die "Stripe settings are half-filled in packages/api/.env. Missing:$S_MISSING. Add them (or remove the others) and run this again. Nothing was changed."
+fi
+[ "$S_HAVE" = 3 ] && echo "Stripe: all three settings present" || echo "Stripe: off (no settings)"
+# Email: with a Resend key, the public addresses used in links must be set and must not be localhost.
+if [ -n "$(envval "$API_ENV" RESEND_API_KEY)" ]; then
+  BAD=""
+  for n in STOREFRONT_URL MERCUR_VENDOR_URL ADMIN_URL; do
+    v=$(envval "$API_ENV" "$n")
+    if [ -z "$v" ] || echo "$v" | grep -qiE '^https?://(localhost|127\.|0\.0\.0\.0|\[::1\])'; then BAD="$BAD $n"; fi
+  done
+  [ -z "$BAD" ] || die "RESEND_API_KEY is set, but these settings in packages/api/.env are missing or point at localhost:$BAD. Real people would get broken links. Set them to the public https addresses and run this again. Nothing was changed."
+  echo "Email: on, link addresses look public"
+else
+  echo "Email: off (no RESEND_API_KEY)"
+fi
+
 step "1/10 database backup"
 /usr/local/bin/mercur-backup.sh || die "backup failed"
 ls -lh /var/backups/mercur | tail -3
@@ -61,6 +88,15 @@ setenv "$SF_ENV" NEXT_PUBLIC_SITE_DESCRIPTION '"Clothing, home, beauty and jewel
 setenv "$SF_ENV" NEXT_PUBLIC_PREVIEW_MODE "$PREVIEW"
 grep -qE '^NEXT_PUBLIC_HIDE_EMPTY_CATEGORIES=' "$SF_ENV" || setenv "$SF_ENV" NEXT_PUBLIC_HIDE_EMPTY_CATEGORIES false
 chmod 600 "$SF_ENV"
+# Server-side checkout switch: the same PREVIEW value that closes the storefront closes checkout on the API.
+cp -a "$API_ENV" "$API_ENV.bak-$(date +%Y%m%d-%H%M%S)"
+setenv "$API_ENV" CHECKOUT_DISABLED "$PREVIEW"
+if [ "$PREVIEW" = true ] && [ -z "$(envval "$API_ENV" CHECKOUT_PASS)" ]; then
+  setenv "$API_ENV" CHECKOUT_PASS "$(openssl rand -hex 16)"
+  echo "CHECKOUT_PASS: created on the server (not shown). The owner's private test link is described in deploy/STRIPE-SETUP.md."
+fi
+chmod 600 "$API_ENV"
+echo "checkout switched off on the API: $(envval "$API_ENV" CHECKOUT_DISABLED)"
 echo "storefront setting names now present:"; cut -d= -f1 "$SF_ENV" | grep -v '^#' | grep . | tr '\n' ' '; echo
 echo "preview mode: $(envval "$SF_ENV" NEXT_PUBLIC_PREVIEW_MODE)"
 
@@ -101,19 +137,36 @@ done
 step "7/10 build the admin and seller panels (served as files from apps/*/dist)"
 # A panel is rebuilt only when its backend address is written down in apps/<panel>/.env
 # (VITE_MERCUR_BACKEND_URL), so a build can never bake in the localhost default.
+# Each panel is built into a temporary folder first and checked (the backend address is inside the bundle and the
+# page loads its files from the right path). Only then is it swapped into dist, the old one kept as dist.previous.
+# On any failure the working panel is left untouched and the update goes on without it.
+PANEL_FAIL=""
 for app in admin vendor; do
   APP_DIR=$ROOT/apps/$app
+  case $app in admin) BASEPATH=/dashboard;; vendor) BASEPATH=/seller;; esac
   BURL=$( { envval "$APP_DIR/.env" VITE_MERCUR_BACKEND_URL; envval "$APP_DIR/.env" MERCUR_BACKEND_URL; } 2>/dev/null | grep . | head -1)
   if [ -z "$BURL" ]; then
     echo "$app panel: NOT rebuilt (no VITE_MERCUR_BACKEND_URL in apps/$app/.env; see deploy/STRIPE-SETUP.md)"
     continue
   fi
-  if (cd "$APP_DIR" && bun run build > "/var/log/carsipazar-$app-build.log" 2>&1); then
-    echo "$app panel: built for $BURL"
-  else
-    tail -20 "/var/log/carsipazar-$app-build.log"; die "$app panel build failed"
+  NEW=$APP_DIR/dist.new
+  rm -rf "$NEW"
+  if ! (cd "$APP_DIR" && bunx tsc -b && bunx vite build --outDir "$NEW" --emptyOutDir) > "/var/log/carsipazar-$app-build.log" 2>&1; then
+    tail -20 "/var/log/carsipazar-$app-build.log"; rm -rf "$NEW"
+    echo "$app panel: build FAILED; the working panel in apps/$app/dist was not touched"; PANEL_FAIL="$PANEL_FAIL $app"; continue
   fi
+  if ! grep -rqF -- "$BURL" "$NEW/assets" 2>/dev/null; then
+    rm -rf "$NEW"; echo "$app panel: built bundle does not contain the backend address $BURL; NOT swapped in, working panel untouched"; PANEL_FAIL="$PANEL_FAIL $app"; continue
+  fi
+  if ! grep -qF "src=\"$BASEPATH/assets/" "$NEW/index.html" 2>/dev/null; then
+    rm -rf "$NEW"; echo "$app panel: built page does not load from $BASEPATH/assets; NOT swapped in, working panel untouched"; PANEL_FAIL="$PANEL_FAIL $app"; continue
+  fi
+  rm -rf "$APP_DIR/dist.previous"
+  [ -d "$APP_DIR/dist" ] && mv "$APP_DIR/dist" "$APP_DIR/dist.previous"
+  mv "$NEW" "$APP_DIR/dist"
+  echo "$app panel: built for $BURL, checked, swapped in (previous kept as apps/$app/dist.previous)"
 done
+[ -z "$PANEL_FAIL" ] || echo "WARNING: panel(s) not updated:$PANEL_FAIL (the old ones keep working). See /var/log/carsipazar-<panel>-build.log"
 
 step "8/10 build storefront (site is briefly unavailable)"
 systemctl stop mercur-storefront

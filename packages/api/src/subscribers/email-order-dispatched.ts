@@ -12,17 +12,19 @@ async function loadFulfillment(container: any, id: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "fulfillment",
-    fields: ["id", "shipped_at", "canceled_at", "labels.tracking_number", "labels.tracking_url", "items.title", "items.quantity", "items.line_item_id", "order.id"],
+    fields: ["id", "shipped_at", "requires_shipping", "canceled_at", "labels.tracking_number", "labels.tracking_url", "items.title", "items.quantity", "items.line_item_id", "order.id"],
     filters: { id },
   })
   return (data?.[0] ?? null) as any
 }
 
 /**
- * A shop fulfilled (sent) items: "your order is on its way", with tracking when the shop added it.
- * order.fulfillment_created -> the dispatched email (once per fulfilment).
- * shipment.created          -> a tracking email, only when tracking exists and the dispatched email
- *                              did not already carry it (once per fulfilment).
+ * "Your order is on its way", sent once the parcel has really gone.
+ * shipment.created          -> the dispatched email (with tracking when present), once per fulfilment.
+ *                              If it already went out, an email "tracking added" is sent only for tracking
+ *                              numbers that no earlier email for this fulfilment showed.
+ * order.fulfillment_created -> a fulfilment is only "packed": nothing is sent, unless it needs no shipment
+ *                              or was already marked shipped when it was created.
  */
 export default async function orderDispatchedEmail({ event, container }: SubscriberArgs<Payload>) {
   await safely(container, "dispatched", async () => {
@@ -32,6 +34,7 @@ export default async function orderDispatchedEmail({ event, container }: Subscri
     if (!fulfillmentId) return
     const f = await loadFulfillment(container, fulfillmentId)
     if (!f || f.canceled_at) return
+    if (!isShipment && f.requires_shipping !== false && !f.shipped_at) return // packed only: wait for the shipment
     const orderId = event.data.order_id || f.order?.id
     if (!orderId) return
     const [order] = await loadOrders(container, [orderId])
@@ -39,16 +42,23 @@ export default async function orderDispatchedEmail({ event, container }: Subscri
     const tracking = (f.labels ?? [])
       .filter((l: any) => l?.tracking_number && String(l.tracking_number).trim())
       .map((l: any) => ({ number: String(l.tracking_number).trim(), url: l.tracking_url || null }))
-    if (isShipment && !tracking.length) return
-    if (isShipment) {
-      // Skip when the dispatched email for this fulfilment already listed the same tracking numbers.
-      const sent = await container
-        .resolve(Modules.NOTIFICATION)
-        .listNotifications({ idempotency_key: `order-dispatched:${f.id}` } as any)
-        .catch(() => [])
-      const before = ((sent?.[0]?.data as any)?.tracking ?? []).join(",")
-      if (sent?.[0] && before === tracking.map((t: any) => t.number).join(",")) return
+
+    // What earlier emails for this fulfilment already said.
+    const earlier: any[] = await container
+      .resolve(Modules.NOTIFICATION)
+      .listNotifications({ resource_id: order.id, resource_type: "order", template: ["order-dispatched", "order-tracking"], status: "success" } as any, { take: 100 })
+      .catch(() => [])
+    const mine = earlier.filter((n) => (n.data as any)?.fulfillment_id === f.id)
+    const dispatchedBefore = mine.some((n) => n.template === "order-dispatched")
+    const shown = new Set<string>(mine.flatMap((n) => ((n.data as any)?.tracking ?? []) as string[]))
+    let trackingOnly = false
+    let tracksToSend = tracking
+    if (dispatchedBefore) {
+      tracksToSend = tracking.filter((t: any) => !shown.has(t.number))
+      if (!tracksToSend.length) return // nothing new to tell the shopper
+      trackingOnly = true
     }
+
     const groupId = await groupIdOfOrder(container, order.id)
     const group = groupId ? await loadOrderGroup(container, groupId) : null
     const lang = shopperLang(order, await cartMetadata(container, group?.cart_id))
@@ -62,17 +72,18 @@ export default async function orderDispatchedEmail({ event, container }: Subscri
         const title = line ? [line.product_title || line.title, line.variant_title].filter(Boolean).join(", ") : i.title
         return { title, qty: toNumber(i.quantity) }
       }),
-      tracking,
-      accountUrl: order.customer?.has_account && groupId ? `${urls().shop}/user/orders/${groupId}` : null,
-      trackingOnly: isShipment,
+      tracking: tracksToSend,
+      accountUrl: order.customer?.has_account && groupId ? `${urls().shopFor(lang)}/user/orders/${groupId}` : null,
+      trackingOnly,
     })
     await sendEmail(container, {
       to: order.email,
-      template: isShipment ? "order-tracking" : "order-dispatched",
+      template: trackingOnly ? "order-tracking" : "order-dispatched",
       content,
-      // A tracking email is only worth sending when the dispatched email did not already show it.
-      idempotencyKey: isShipment ? `order-tracking:${f.id}:${tracking.map((t: any) => t.number).join(",")}` : `order-dispatched:${f.id}`,
-      data: { order_id: order.id, fulfillment_id: f.id, lang, tracking: tracking.map((t: any) => t.number) },
+      idempotencyKey: trackingOnly
+        ? `order-tracking:${f.id}:${tracksToSend.map((t: any) => t.number).join(",")}`
+        : `order-dispatched:${f.id}`,
+      data: { order_id: order.id, fulfillment_id: f.id, lang, tracking: tracksToSend.map((t: any) => t.number) },
       resourceId: order.id,
       resourceType: "order",
     })

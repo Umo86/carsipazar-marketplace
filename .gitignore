@@ -52,3 +52,5 @@ dist
 .medusa
 .turbo
 *.log
+dist.new
+dist.previous
