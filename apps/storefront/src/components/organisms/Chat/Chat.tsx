@@ -8,6 +8,7 @@ import { Button } from '@/components/atoms/Button/Button';
 import dynamic from 'next/dynamic';
 
 const ChatBox = dynamic(() => import('@/components/cells/ChatBox/ChatBox').then(m => m.ChatBox), { ssr: false });
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { Modal } from '@/components/molecules/Modal/Modal';
 import { MessageIcon } from '@/icons';
 import { SellerDTO } from '@mercurjs/types';
@@ -35,6 +36,7 @@ export const Chat = ({
   variant?: 'tonal' | 'filled';
   buttonSize?: 'small' | 'large';
 }) => {
+  const { t } = useT();
   const [modal, setModal] = useState(false);
 
   if (!TALKJS_APP_ID) {
@@ -45,8 +47,8 @@ export const Chat = ({
     return null;
   }
 
-  const userName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Customer';
-  const sellerName = seller.name || 'Seller';
+  const userName = [user.first_name, user.last_name].filter(Boolean).join(' ') || t('chat.customer');
+  const sellerName = seller.name || t('chat.seller');
 
   return (
     <>
@@ -56,11 +58,11 @@ export const Chat = ({
         className={buttonClassNames}
         size={buttonSize}
       >
-        {icon ? <MessageIcon size={20} /> : 'Write to seller'}
+        {icon ? <MessageIcon size={20} /> : t('chat.write')}
       </Button>
       {modal && (
         <Modal
-          heading="Chat"
+          heading={t('chat.title')}
           onClose={() => setModal(false)}
         >
           <div className="px-4">

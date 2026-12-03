@@ -8,21 +8,25 @@ import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallbac
 import { Addresses } from '@/components/organisms/Addressess/Addresses';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { listRegions } from '@/lib/data/regions';
+import { pageMetadata } from '@/lib/i18n/meta';
 
-export const metadata: Metadata = { title: 'Addresses', robots: { index: false, follow: false } };
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return pageMetadata(params, { title: 'account.addresses', path: '/user/addresses', noindex: true });
+}
 
-export default function Page() {
+export default function Page({ params }: { params: Promise<{ locale: string }> }) {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <Content />
+      <Content params={params} />
     </Suspense>
   );
 }
 
-async function Content() {
+async function Content({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const user = await retrieveCustomer();
   const regions = await listRegions();
-  if (!user) redirect('/login?sessionRequired=true&next=%2Fuser%2Faddresses');
+  if (!user) redirect(`/${locale}/login?sessionRequired=true&next=%2Fuser%2Faddresses`);
   return (
     <AccountShell testId="addresses-page">
       <Addresses user={user} regions={regions} />

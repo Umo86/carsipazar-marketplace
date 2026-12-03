@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from 'react';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { applyPromotions, deletePromotionCode } from '@/lib/data/cart';
 import { toast } from '@/lib/helpers/toast';
 
 export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
+  const { t } = useT();
   const [promoCode, setPromoCode] = useState('');
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -15,9 +17,9 @@ export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
     setMessage(null);
     startTransition(async () => {
       const result = await applyPromotions([promoCode.trim()]);
-      if (!result.success) return setMessage(result.error || 'That code could not be applied.');
-      if (!result.applied) return setMessage('That promotion code was not found.');
-      toast.success({ title: 'Promotion code applied' });
+      if (!result.success) return setMessage(result.error || t('promo.notApplied'));
+      if (!result.applied) return setMessage(t('promo.notFound'));
+      toast.success({ title: t('promo.applied') });
       setPromoCode('');
     });
   };
@@ -27,9 +29,9 @@ export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
     startTransition(async () => {
       try {
         await deletePromotionCode(code);
-        toast.success({ title: 'Promotion code removed' });
+        toast.success({ title: t('promo.removed') });
       } catch {
-        setMessage('We could not remove that code.');
+        setMessage(t('promo.removeFailed'));
       }
     });
   };
@@ -37,7 +39,7 @@ export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
   return (
     <details className="group" open={!!cart?.promotions?.length || undefined}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-[15px] font-medium">
-        <span>Promotion code</span>
+        <span>{t('promo.title')}</span>
         <span aria-hidden="true" className="text-soft group-open:hidden">+</span>
         <span aria-hidden="true" className="hidden text-soft group-open:inline">&minus;</span>
       </summary>
@@ -52,12 +54,12 @@ export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
           >
             <div className="flex-1">
               <label htmlFor="promo" className="sr-only">
-                Promotion code
+                {t('promo.title')}
               </label>
-              <input id="promo" className="field-input" value={promoCode} onChange={e => { setPromoCode(e.target.value); setMessage(null); }} placeholder="Enter code" aria-invalid={message ? 'true' : undefined} />
+              <input id="promo" className="field-input" value={promoCode} onChange={e => { setPromoCode(e.target.value); setMessage(null); }} placeholder={t('promo.placeholder')} aria-invalid={message ? 'true' : undefined} />
             </div>
             <button type="submit" className="btn btn-secondary" disabled={isPending || !promoCode.trim()}>
-              Apply
+              {t('promo.apply')}
             </button>
           </form>
         ) : (
@@ -65,7 +67,7 @@ export const PromoCode = ({ cart }: { cart: any; defaultOpen?: boolean }) => {
             <div key={promo.id} className="flex items-center justify-between py-1">
               <span>{promo.code}</span>
               <button type="button" onClick={() => remove(promo.code)} disabled={isPending} className="btn-link">
-                Remove
+                {t('promo.remove')}
               </button>
             </div>
           ))

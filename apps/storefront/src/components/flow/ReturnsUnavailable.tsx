@@ -1,14 +1,17 @@
 import Link from 'next/link';
 
-export function ReturnsUnavailable() {
+import { getMessages } from '@/lib/i18n/server';
+
+export function ReturnsUnavailable({ locale }: { locale: string }) {
+  const { t } = getMessages(locale);
   return (
     <div data-testid="returns-unavailable">
       <h1 className="heading-lg" data-testid="returns-heading">
-        Returns
+        {t('account.returns')}
       </h1>
-      <p className="mt-3 max-w-prose text-soft">Returns are arranged with the shop; this page is not available yet.</p>
-      <Link href="/help/returns" className="btn btn-secondary mt-6">
-        Read about returns
+      <p className="mt-3 max-w-prose text-soft">{t('account.returnsUnavailable')}</p>
+      <Link href={`/${locale}/help/returns`} className="btn btn-secondary mt-6">
+        {t('account.readReturns')}
       </Link>
     </div>
   );

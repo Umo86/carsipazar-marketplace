@@ -1,19 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Link from 'next/link';
+import { withLocale } from '@/lib/i18n/locale';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
 import { Field, PasswordField } from '@/components/flow/Field';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { login, transferCart } from '@/lib/data/customer';
 import { safeNextPath } from '@/lib/flow';
 import { zodResolver } from '@/lib/forms/zod-resolver';
 
-import { LoginFormData, loginFormSchema } from './schema';
+import { LoginFormData, makeLoginFormSchema } from './schema';
 
 export const LoginForm = () => {
+  const tr = useT();
+  const { t, locale } = tr;
+  const schema = useMemo(() => makeLoginFormSchema(tr), [tr]);
   const [failed, setFailed] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -25,7 +30,7 @@ export const LoginForm = () => {
     handleSubmit,
     register,
     formState: { errors, isSubmitting }
-  } = useForm<LoginFormData>({ resolver: zodResolver(loginFormSchema), defaultValues: { email: '', password: '' } });
+  } = useForm<LoginFormData>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
 
   const submit = async (data: LoginFormData) => {
     setFailed(false);
@@ -38,31 +43,31 @@ export const LoginForm = () => {
       return;
     }
     await transferCart().catch(() => null);
-    router.push(next || '/user');
+    router.push(next ? withLocale(next, locale) : `/${locale}/user`);
     router.refresh();
   };
 
   const banner = expired
-    ? 'Your session has ended. Log in to continue.'
+    ? t('auth.sessionEnded')
     : required
-      ? 'Please log in to continue.'
+      ? t('auth.loginRequired')
       : null;
 
   return (
     <main className="wrap py-10 md:py-16" data-testid="login-page">
       <div className="mx-auto w-full max-w-[440px]">
-        <h1 className="heading-lg">Log in</h1>
+        <h1 className="heading-lg">{t('auth.logIn')}</h1>
         {banner ? (
           <p className="alert-line mt-6" data-testid="login-auth-alert">
             {banner}
           </p>
         ) : null}
         <div role="alert" aria-live="assertive" data-testid="login-error">
-          {failed ? <p className="alert-line alert-error mt-6">That email or password is not right.</p> : null}
+          {failed ? <p className="alert-line alert-error mt-6">{t('auth.wrong')}</p> : null}
         </div>
         <form onSubmit={handleSubmit(submit)} noValidate className="mt-6 space-y-5" data-testid="login-form">
           <Field
-            label="Email"
+            label={t('auth.email')}
             type="email"
             autoComplete="email"
             error={errors.email?.message}
@@ -70,25 +75,25 @@ export const LoginForm = () => {
             {...register('email', { onChange: () => setFailed(false) })}
           />
           <PasswordField
-            label="Password"
+            label={t('auth.password')}
             autoComplete="current-password"
             error={errors.password?.message}
             data-testid="login-password-input"
             {...register('password', { onChange: () => setFailed(false) })}
           />
           <div>
-            <Link href="/forgot-password" className="btn-link" data-testid="login-forgot-password-link">
-              Forgot your password?
+            <Link href={`/${locale}/forgot-password`} className="btn-link" data-testid="login-forgot-password-link">
+              {t('auth.forgot')}
             </Link>
           </div>
           <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting} data-testid="login-submit-button">
-            {isSubmitting ? 'Logging in' : 'Log in'}
+            {isSubmitting ? t('auth.loggingIn') : t('auth.logIn')}
           </button>
         </form>
         <div className="mt-10 border-t border-line pt-8">
-          <h2 className="heading-sm">New to CarsiPazar?</h2>
-          <Link href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'} className="btn btn-secondary mt-4 w-full" data-testid="login-register-link">
-            Create account
+          <h2 className="heading-sm">{t('auth.newHere')}</h2>
+          <Link href={next ? `/${locale}/register?next=${encodeURIComponent(next)}` : `/${locale}/register`} className="btn btn-secondary mt-4 w-full" data-testid="login-register-link">
+            {t('auth.createAccount')}
           </Link>
         </div>
       </div>

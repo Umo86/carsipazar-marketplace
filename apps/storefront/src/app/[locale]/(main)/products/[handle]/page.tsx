@@ -10,6 +10,7 @@ import {
 import { getOfferIndex, cheapestOffer, scopeOffers } from "@/lib/data/offer-index"
 import { listProducts } from "@/lib/data/products"
 import { generateProductMetadata } from "@/lib/helpers/seo"
+import { countryOf } from "@/lib/i18n/locale"
 
 // A handle that does not exist must answer 404 before the page starts streaming, so the lookup
 // (and notFound) happens here, in generateMetadata, which Next resolves ahead of the response status.
@@ -25,7 +26,7 @@ export async function generateMetadata({
   const offerId = Array.isArray(offerParam) ? offerParam[0] : offerParam
 
   const prod = await listProducts({
-    countryCode: locale,
+    countryCode: countryOf(locale),
     queryParams: { handle: [handle], limit: 1 },
   }).then(({ response }) => response.products[0])
 

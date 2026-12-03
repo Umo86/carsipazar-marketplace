@@ -10,6 +10,8 @@ import { Chat } from '@/components/organisms/Chat/Chat';
 import { CompareOffersModal } from '@/components/organisms/CompareOffersModal/CompareOffersModal';
 import { useCartContext } from '@/components/providers';
 import { useCartDrawer } from '@/components/providers/Cart/drawer';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
+import { facetLabel, facetValue } from '@/lib/i18n/catalogue';
 import { MinusThinIcon, PlusIcon } from '@/icons';
 import {
   StoreOffer,
@@ -44,9 +46,10 @@ type Props = {
 const startingSelection = (options: ReturnType<typeof optionChoices>): Selection =>
   Object.fromEntries(options.filter((o) => o.values.length === 1).map((o) => [o.key, o.values[0]]));
 
-const choiceLabel = (key: string, title: string) => (key === 'color' ? 'colour' : title.toLowerCase());
 
 export function ProductBuy({ product, offers, locale, user, children }: Props) {
+  const { t, tn, lower } = useT();
+  const shown = (key: string, value: string) => facetValue(locale, key, value);
   const { addToCart, cart, isAddingItem } = useCartContext();
   const { openDrawer } = useCartDrawer();
   const options = useMemo(() => optionChoices(product), [product]);
@@ -157,11 +160,11 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
         }
       });
     } catch {
-      toast.error({ title: 'Could not add to bag', description: 'This item may have just sold out.' });
+      toast.error({ title: t('product.addFailed'), description: t('product.addFailedText') });
     }
   };
 
-  const label = needsChoice ? 'Add to bag' : !variant ? 'Not available' : !winner || !isPurchasable(winner) ? 'Sold out' : inBag >= stock ? 'All of them are in your bag' : 'Add to bag';
+  const label = needsChoice ? t('product.addToBag') : !variant ? t('product.notAvailable') : !winner || !isPurchasable(winner) ? t('product.soldOut') : inBag >= stock ? t('product.allInBag') : t('product.addToBag');
 
   return (
     <div data-testid="product-buy">
@@ -181,27 +184,27 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
           original ? (
             <>
               <span className="text-[20px] font-semibold text-sale tabular-nums" data-testid="product-price-current">
-                <span className="sr-only">Now </span>
-                {showFrom ? 'From ' : ''}
+                <span className="sr-only">{t('product.now')} </span>
+                {showFrom ? `${t('product.from')} ` : ''}
                 {formatMoney(amount, currency)}
               </span>
               <span className="text-[15px] text-soft line-through tabular-nums" data-testid="product-price-original">
-                <span className="sr-only">Was </span>
+                <span className="sr-only">{t('product.was')} </span>
                 {formatMoney(original, currency)}
               </span>
               <span className="bg-sale px-2 py-0.5 text-[12px] leading-5 text-paper" data-testid="product-sale-badge">
-                Sale
+                {t('nav.sale')}
               </span>
             </>
           ) : (
             <span className="text-[20px] font-semibold tabular-nums" data-testid="product-price-current">
-              {showFrom ? <span className="font-normal text-soft">From </span> : null}
+              {showFrom ? <span className="font-normal text-soft">{t('product.from')} </span> : null}
               {formatMoney(amount, currency)}
             </span>
           )
         ) : (
           <span className="text-soft" data-testid="product-price-unavailable">
-            Price not available
+            {t('product.priceUnavailable')}
           </span>
         )}
       </div>
@@ -210,12 +213,12 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
         <div className="mt-6 flex flex-col gap-5" data-testid="product-variants">
           {options.map((option) => {
             const isColour = option.key === 'color' || option.key === 'colour';
-            const showLabel = option.key === 'color' ? 'Colour' : option.title;
+            const showLabel = facetLabel(locale, option.key === 'color' ? 'Color' : option.title);
             if (option.values.length === 1) {
               return (
                 <p key={option.key} className="text-[14px]" data-testid={`product-variant-${option.key}`}>
                   <span className="text-soft">{showLabel}: </span>
-                  <span className="font-medium" data-testid={`product-variant-selected-${option.key}`}>{option.values[0]}</span>
+                  <span className="font-medium" data-testid={`product-variant-selected-${option.key}`}>{shown(option.key, option.values[0])}</span>
                 </p>
               );
             }
@@ -231,12 +234,12 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
                 <legend className="mb-2 text-[14px]">
                   <span className="text-soft">{showLabel}: </span>
                   <span className="font-medium" data-testid={`product-variant-selected-${option.key}`}>
-                    {selection[option.key] ?? ''}
+                    {selection[option.key] ? shown(option.key, selection[option.key]) : ''}
                   </span>
                 </legend>
                 {missing.includes(option.key) ? (
                   <p id={`choose-${option.key}`} role="alert" className="mb-2 text-[14px] text-sale" data-testid={`product-choose-${option.key}`}>
-                    {`Choose a ${choiceLabel(option.key, option.title)}`}
+                    {t('product.chooseOption', { label: lower(showLabel) })}
                   </p>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
@@ -245,7 +248,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
                     const available = isOptionAvailable(product, offers, selection, option.key, value);
                     const hex = isColour ? colourHex(value) : null;
                     return (
-                      <label key={value} className="relative" title={available ? undefined : `${value}: sold out`}>
+                      <label key={value} className="relative" title={available ? undefined : t('product.optionSoldOut', { value: shown(option.key, value) })}>
                         <input
                           type="radio"
                           name={`option-${option.key}`}
@@ -270,7 +273,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
                             >
                               {isMultiColour(value) ? <span className="multi-gradient block h-full w-full rounded-full" /> : null}
                             </span>
-                            {value}
+                            {shown(option.key, value)}
                           </span>
                         ) : (
                           <span
@@ -279,7 +282,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
                               selected ? 'border-ink bg-ink text-paper' : 'border-line-strong hover:border-ink'
                             )}
                           >
-                            {value}
+                            {shown(option.key, value)}
                           </span>
                         )}
                       </label>
@@ -294,12 +297,12 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
 
       <div className="mt-6 flex items-center gap-3">
         <span className="text-[14px] text-soft" id="qty-label">
-          Quantity
+          {t('bag.quantity')}
         </span>
         <div role="group" aria-labelledby="qty-label" className="flex items-center border border-line-strong" data-testid="product-quantity-picker">
           <button
             type="button"
-            aria-label="Decrease quantity"
+            aria-label={t('bag.decrease')}
             className="flex h-11 w-11 items-center justify-center disabled:text-soft/50"
             disabled={!canBuy || chosenQuantity <= 1}
             onClick={() => setQuantity(Math.max(1, chosenQuantity - 1))}
@@ -312,7 +315,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
           </span>
           <button
             type="button"
-            aria-label="Increase quantity"
+            aria-label={t('bag.increase')}
             className="flex h-11 w-11 items-center justify-center disabled:text-soft/50"
             disabled={!canBuy || chosenQuantity >= maxQuantity}
             onClick={() => setQuantity(Math.min(maxQuantity, chosenQuantity + 1))}
@@ -330,7 +333,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
         className="btn btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:bg-line disabled:text-soft"
         data-testid="product-add-to-cart-button"
       >
-        {isAddingItem ? 'Adding' : label}
+        {isAddingItem ? t('product.adding') : label}
       </button>
 
       {otherOffers > 0 ? (
@@ -340,7 +343,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
           className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center border border-ink px-4 text-[15px] hover:bg-mist"
           data-testid="compare-offers-button"
         >
-          {`Compare ${otherOffers === 1 ? 'the other shop' : `${otherOffers} other shops`} selling this`}
+          {tn('product.compare', otherOffers)}
         </button>
       ) : null}
       {compareOpen ? (
@@ -349,13 +352,13 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
 
       {seller?.name ? (
         <div className="mt-6 border border-line p-4" data-testid="sold-by">
-          <p className="text-[14px] text-soft">Sold and sent by</p>
+          <p className="text-[14px] text-soft">{t('product.soldAndSentBy')}</p>
           <p className="mt-0.5 text-[17px] font-medium" data-testid="sold-by-name">
             {seller.name}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <Link href={`/${locale}/sellers/${seller.handle}`} className="inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4" data-testid="sold-by-link">
-              View shop
+              {t('product.viewShop')}
             </Link>
             {user ? <Chat user={user} seller={seller} product={product} variant="tonal" buttonClassNames="min-h-[44px]" /> : null}
           </div>

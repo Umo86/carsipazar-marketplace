@@ -86,13 +86,16 @@ const POSSESSIVE: Record<string, string> = { women: "Women's", men: "Men's", boy
  * "Women's dresses" for a category of Women, "Dresses - Home" where a possessive reads badly.
  * When two categories of one department share a name the group is added, so every title is unique.
  */
-export const categoryTitle = (tree: TreeCategory[], category: TreeCategory): string => {
+export const categoryTitle = (tree: TreeCategory[], category: TreeCategory, locale?: string): string => {
   const trail = pathTo(tree, category);
   const dept = trail[0];
   if (trail.length === 1) return dept.name;
-  const lower = category.name.toLowerCase();
-  if (lower.includes(dept.name.toLowerCase())) return category.name;
-  const possessive = POSSESSIVE[dept.name.toLowerCase()];
+  // Turkish has no possessive form to build, and the tree passed in already carries Turkish names.
+  const tr = locale === 'tr';
+  const lc = (s: string) => (tr ? s.toLocaleLowerCase('tr') : s.toLowerCase());
+  const lower = lc(category.name);
+  if (lower.includes(lc(dept.name))) return category.name;
+  const possessive = tr ? undefined : POSSESSIVE[dept.name.toLowerCase()];
   const base = possessive
     ? `${possessive} ${category.name.charAt(0).toLowerCase()}${category.name.slice(1)}`
     : `${category.name} - ${dept.name}`;

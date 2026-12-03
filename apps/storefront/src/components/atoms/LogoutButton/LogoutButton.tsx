@@ -1,4 +1,5 @@
 "use client"
+import { useLocale, useT } from "@/components/providers/Locale/LocaleProvider"
 import { signout } from "@/lib/data/customer"
 import { cn } from "@/lib/utils"
 
@@ -13,8 +14,10 @@ export const LogoutButton: React.FC<LogoutButtonProps> = ({
   children,
   "data-testid": dataTestId,
 }) => {
+  const { t } = useT()
+  const locale = useLocale()
   const handleLogout = async () => {
-    await signout()
+    await signout(locale)
   }
 
   return (
@@ -26,7 +29,7 @@ export const LogoutButton: React.FC<LogoutButtonProps> = ({
       )}
       data-testid={dataTestId}
     >
-      {children || "Log out"}
+      {children || t("account.logOut")}
     </button>
   )
 }

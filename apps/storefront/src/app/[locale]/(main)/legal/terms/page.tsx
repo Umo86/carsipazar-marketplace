@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 
 import { Biz, TextPage } from '@/components/sections/TextPage/TextPage';
+import { trPages } from '@/content/pages.tr';
+import { pageMetadata } from '@/lib/i18n/meta';
 
-export const metadata: Metadata = { title: 'Terms' };
+export const generateMetadata = ({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> =>
+  pageMetadata(params, { title: 'page.terms', path: '/legal/terms' });
 
 export default async function Page({ params }: PageProps<'/[locale]/legal/terms'>) {
   const { locale } = await params;
+  if (locale === 'tr') return <TextPage locale={locale} {...trPages.terms(locale)} />;
   return (
     <TextPage
       locale={locale}

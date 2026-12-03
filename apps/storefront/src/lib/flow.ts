@@ -6,9 +6,6 @@ export const EMAIL_ENABLED = process.env.NEXT_PUBLIC_EMAIL_ENABLED === 'true';
 export const CHAT_APP_ID = process.env.NEXT_PUBLIC_TALKJS_APP_ID || '';
 export const CHAT_ENABLED = Boolean(CHAT_APP_ID);
 
-export const PREVIEW_SENTENCE = 'Preview: these are sample shops and products. Orders are not being taken yet.';
-export const PREVIEW_CHECKOUT_EXTRA = 'You can browse and fill a bag, but checkout is switched off for now.';
-
 /**
  * Accepts only same-site paths: one leading "/", no scheme, no host, no backslash,
  * no tab or line break, also after decoding. Returns null when the value is not safe.

@@ -5,40 +5,45 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AccountShell } from '@/components/flow/AccountShell';
-import { formatDate } from '@/components/flow/OrderBreakdown';
 import { RouteFallback } from '@/components/molecules/RouteFallback/RouteFallback';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { listOrderGroups } from '@/lib/data/orders';
 import { convertToLocale } from '@/lib/helpers/money';
+import { pageMetadata } from '@/lib/i18n/meta';
+import { getMessages } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: 'Orders', robots: { index: false, follow: false } };
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return pageMetadata(params, { title: 'account.orders', path: '/user/orders', noindex: true });
+}
 
-export default function OrdersPage() {
+export default function OrdersPage({ params }: { params: Promise<{ locale: string }> }) {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <Content />
+      <Content params={params} />
     </Suspense>
   );
 }
 
-async function Content() {
+async function Content({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const { t, tn, date } = getMessages(locale);
   const user = await retrieveCustomer();
-  if (!user) redirect('/login?sessionRequired=true&next=%2Fuser%2Forders');
+  if (!user) redirect(`/${locale}/login?sessionRequired=true&next=%2Fuser%2Forders`);
   const groups = await listOrderGroups();
 
   return (
     <AccountShell testId="orders-page">
-      <h1 className="heading-lg">Orders</h1>
+      <h1 className="heading-lg">{t('account.orders')}</h1>
       {!groups.length ? (
         <div className="mt-8" data-testid="orders-empty-state">
           <p className="heading-sm" data-testid="no-orders-heading">
-            No orders yet
+            {t('account.noOrders')}
           </p>
           <p className="mt-2 text-soft" data-testid="no-orders-description">
-            When you place an order it will appear here.
+            {t('account.noOrdersText')}
           </p>
-          <Link href="/categories" className="btn btn-primary mt-6">
-            Start shopping
+          <Link href={`/${locale}/categories`} className="btn btn-primary mt-6">
+            {t('bag.startShopping')}
           </Link>
         </div>
       ) : (
@@ -51,14 +56,18 @@ async function Content() {
               <li key={g.id} className="py-5" data-testid="order-row">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="heading-sm">
-                    <Link href={`/user/orders/${g.id}`} className="underline underline-offset-4">
-                      Order {orders.map(o => o.display_id).join(', ')}
+                    <Link href={`/${locale}/user/orders/${g.id}`} className="underline underline-offset-4">
+                      {t('account.orderN', { n: orders.map(o => o.display_id).join(', ') })}
                     </Link>
                   </p>
                   <p className="price">{convertToLocale({ amount: g.total ?? 0, currency_code: currency })}</p>
                 </div>
                 <p className="mt-1 text-soft">
-                  {formatDate(g.created_at)}. {lines} {lines === 1 ? 'item' : 'items'} from {orders.map(o => o.seller?.name).filter(Boolean).join(' and ')}.
+                  {t('account.orderSummary', {
+                    date: g.created_at ? date(g.created_at) : '',
+                    items: tn('account.itemCount', lines),
+                    shops: orders.map(o => o.seller?.name).filter(Boolean).join(t('common.and'))
+                  })}
                 </p>
               </li>
             );

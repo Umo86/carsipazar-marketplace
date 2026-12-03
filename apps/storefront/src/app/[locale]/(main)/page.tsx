@@ -7,26 +7,20 @@ import { PromoCard } from '@/components/sections/Home/PromoCard';
 import { ProductRow } from '@/components/sections/Home/ProductRows';
 import { RecentlyViewed } from '@/components/sections/Home/RecentlyViewed';
 import { ShopsStrip } from '@/components/sections/Home/ShopsStrip';
-import { home } from '@/data/home';
+import { homeFor } from '@/data/home.tr';
+import { localizeNav } from '@/lib/i18n/catalogue';
 import { getNavTreeWithCounts } from '@/lib/data/category-counts';
-import { listRegions } from '@/lib/data/regions';
 import { getBaseUrl } from '@/lib/helpers/base-url';
-import { buildHreflangAlternates, getStorefrontLocales, toHreflang } from '@/lib/helpers/hreflang';
+import { buildHreflangAlternates, toHreflang } from '@/lib/helpers/hreflang';
+import { getMessages } from '@/lib/i18n/server';
 import imageLoader from '@/lib/image-loader';
 import { SITE_NAME } from '@/lib/site';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const baseUrl = getBaseUrl();
-
-  let locales: string[] = [];
-  try {
-    locales = getStorefrontLocales(await listRegions());
-  } catch {
-    locales = [locale];
-  }
-  const { canonical, languages } = buildHreflangAlternates({ baseUrl, path: '', locale, locales });
-  const { title, description } = home.meta;
+  const { canonical, languages } = buildHreflangAlternates({ baseUrl, path: '', locale });
+  const { title, description } = homeFor(locale).meta;
   const ogImage = `${baseUrl}/og.png`;
 
   return {
@@ -53,7 +47,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const baseUrl = getBaseUrl();
-  const tree = await getNavTreeWithCounts();
+  const home = homeFor(locale);
+  const { t } = getMessages(locale);
+  const tree = localizeNav(await getNavTreeWithCounts(), locale);
   const to = (path: string) => `/${locale}${path}`;
   const posterSrcSet = [640, 1080, 1600, 2400]
     .map((w) => `${imageLoader({ src: home.hero.poster.src, width: w })} ${w}w`)
@@ -99,7 +95,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
       <HomeHero hero={home.hero} href={to(home.hero.cta.href)} />
 
-      <section className="wrap section" aria-label="Featured collections">
+      <section className="wrap section" aria-label={t('home.collections')}>
         <div className="grid gap-4 md:grid-cols-2 md:gap-6">
           {home.promos.map((promo) => (
             <PromoCard
@@ -123,7 +119,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
       <ProductRow locale={locale} heading={home.newIn.heading} viewAll={home.newIn.viewAll} />
 
-      <section className="py-6 lg:py-9" aria-label="Featured jewellery">
+      <section className="py-6 lg:py-9" aria-label={t('home.featuredJewellery')}>
         <PromoCard
           promo={home.editorial}
           line={home.editorial.line}

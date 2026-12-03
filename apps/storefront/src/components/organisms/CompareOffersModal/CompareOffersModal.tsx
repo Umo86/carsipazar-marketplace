@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { useCartContext } from '@/components/providers';
 import { useCartDrawer } from '@/components/providers/Cart/drawer';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { StoreOffer, getOfferStock, isPurchasable, rankOffers } from '@/lib/helpers/buybox';
 import { formatMoney, getOfferPrice } from '@/lib/helpers/get-card-price';
 import { toast } from '@/lib/helpers/toast';
@@ -22,6 +23,7 @@ export const CompareOffersModal = ({
   variantLabel?: string;
   onClose: () => void;
 }) => {
+  const { t, tn } = useT();
   const { addToCart } = useCartContext();
   const { openDrawer } = useCartDrawer();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -66,7 +68,7 @@ export const CompareOffersModal = ({
         }
       });
     } catch {
-      toast.error({ title: 'Could not add to bag', description: 'This item may have just sold out.' });
+      toast.error({ title: t('product.addFailed'), description: t('product.addFailedText') });
     }
   };
 
@@ -76,10 +78,10 @@ export const CompareOffersModal = ({
       <div role="dialog" aria-modal="true" aria-labelledby="compare-title" className="relative z-10 max-h-[85vh] w-full max-w-[600px] overflow-y-auto bg-paper">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="compare-title" className="heading-sm">
-            {`Shops selling this (${ranked.length})`}
+            {t('compare.title', { count: ranked.length })}
           </h2>
           <button ref={closeRef} type="button" onClick={onClose} className="min-h-[44px] px-2 text-[15px] underline underline-offset-4">
-            Close
+            {t('common.close')}
           </button>
         </div>
         <div className="flex flex-col gap-3 p-5">
@@ -99,15 +101,15 @@ export const CompareOffersModal = ({
                   <p className="truncate text-[15px] font-medium">
                     {shop?.handle ? (
                       <Link href={`/${locale}/sellers/${shop.handle}`} className="hover:underline underline-offset-4">
-                        {shop?.name || 'Shop'}
+                        {shop?.name || t('common.shop')}
                       </Link>
                     ) : (
-                      shop?.name || 'Shop'
+                      shop?.name || t('common.shop')
                     )}
                   </p>
                   <p className="text-[13px] text-soft">
-                    {buyable ? (index === 0 ? 'Lowest price' : 'In stock') : 'Sold out'}
-                    {buyable && stock > 0 && stock < 6 ? `, ${stock} left` : ''}
+                    {buyable ? (index === 0 ? t('compare.lowest') : t('compare.inStock')) : t('product.soldOut')}
+                    {buyable && stock > 0 && stock < 6 ? `, ${t('compare.left', { n: stock })}` : ''}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
@@ -120,7 +122,7 @@ export const CompareOffersModal = ({
                         ) : null}
                       </>
                     ) : (
-                      'Not available'
+                      t('product.notAvailable')
                     )}
                   </span>
                   <button
@@ -130,7 +132,7 @@ export const CompareOffersModal = ({
                     className="btn btn-primary px-4 disabled:bg-line disabled:text-soft"
                     data-testid="compare-offer-add-to-cart"
                   >
-                    Add to bag
+                    {t('product.addToBag')}
                   </button>
                 </div>
               </div>

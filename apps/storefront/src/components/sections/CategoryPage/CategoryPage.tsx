@@ -18,6 +18,9 @@ import {
 import { HIDE_EMPTY, getCategoryStats, type CategoryStats } from '@/lib/data/category-counts';
 import { getNewest } from '@/lib/data/listing';
 import { getBaseUrl } from '@/lib/helpers/base-url';
+import { departmentIntro as departmentIntroTr, localizeTree } from '@/lib/i18n/catalogue';
+import { countryOf } from '@/lib/i18n/locale';
+import { getMessages } from '@/lib/i18n/server';
 import { Suspense } from 'react';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -28,7 +31,9 @@ const POSSESSIVE: Record<string, string> = { women: "Women's", men: "Men's", boy
 const upFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** One plain sentence for a department banner, built from its group names (a description in the database wins). */
-const departmentIntro = (dept: TreeCategory, groups: TreeCategory[]) => {
+const departmentIntro = (dept: TreeCategory, groups: TreeCategory[], locale: string) => {
+  const translated = departmentIntroTr(locale, dept.handle);
+  if (translated) return translated;
   if (dept.description) return dept.description;
   const names = groups
     .filter((g) => !/^shop by|^gifts by/i.test(g.name))
@@ -51,6 +56,7 @@ const EmptyCategory = ({
   stats: CategoryStats;
   locale: string;
 }) => {
+  const { t, lower } = getMessages(locale);
   const trail = pathTo(tree, category);
   const parent = trail.length > 1 ? trail[trail.length - 2] : null;
   const dept = trail[0];
@@ -60,13 +66,13 @@ const EmptyCategory = ({
         .slice(0, 8)
     : [];
   const links: { label: string; href: string; primary?: boolean }[] = [];
-  if (parent) links.push({ label: `See all ${parent.name}`, href: catPath(parent), primary: true });
+  if (parent) links.push({ label: t('cat.seeAll', { name: parent.name }), href: catPath(parent), primary: true });
   if (dept && parent && dept.id !== parent.id) links.push({ label: dept.name, href: catPath(dept) });
   for (const sib of siblings) links.push({ label: sib.name, href: catPath(sib) });
-  links.push({ label: 'Browse the sale', href: '/sale' });
+  links.push({ label: t('listing.browseSale'), href: '/sale' });
   return (
     <div className="mx-auto mt-2 max-w-xl" data-testid="empty-links">
-      <p className="text-soft">No shop has listed anything in {category.name.toLowerCase()} yet. These might help.</p>
+      <p className="text-soft">{t('cat.empty', { name: lower(category.name) })}</p>
       <ul className="mt-6 flex flex-wrap justify-center gap-2">
         {links.map((l) => (
           <li key={l.href}>
@@ -88,11 +94,12 @@ const jsonLd = (id: string, data: unknown) => (
 );
 
 /** Category links shown in the filter rail: ancestors, the category itself, then what is below it (or its siblings). */
-const buildBranch = (tree: TreeCategory[], category: TreeCategory, stats: CategoryStats): BranchLink[] => {
+const buildBranch = (tree: TreeCategory[], category: TreeCategory, stats: CategoryStats, locale: string): BranchLink[] => {
+  const { t } = getMessages(locale);
   const visible = (c: TreeCategory) => !HIDE_EMPTY || (stats.counts[c.id] ?? 0) > 0;
   const trail = pathTo(tree, category);
   const links: BranchLink[] = trail.map((c, i) => ({
-    label: c.id === category.id && i === 0 ? `All ${c.name}` : c.name,
+    label: c.id === category.id && i === 0 ? t('cat.all', { name: c.name }) : c.name,
     path: catPath(c),
     current: c.id === category.id,
     indent: i
@@ -122,7 +129,10 @@ export async function CategoryPageContent({
   locale: string;
   searchParams: SearchParams;
 }) {
-  const [tree, stats] = await Promise.all([getCategoryTree(), getCategoryStats()]);
+  const { t } = getMessages(locale);
+  const country = countryOf(locale);
+  const [rawTree, stats] = await Promise.all([getCategoryTree(), getCategoryStats()]);
+  const tree = localizeTree(rawTree, locale);
   const category = findCategory(tree, handle);
   if (!category) notFound();
   const total = stats.counts[category.id] ?? 0;
@@ -132,7 +142,7 @@ export async function CategoryPageContent({
   const trail = pathTo(tree, category);
   const baseUrl = getBaseUrl();
   const crumbs = [
-    { label: 'Home', path: '' },
+    { label: t('crumb.home'), path: '' },
     ...trail.map((c, i) => ({ label: c.name, path: i < trail.length - 1 ? catPath(c) : undefined }))
   ];
   const breadcrumbLd = jsonLd('ld-breadcrumbs-category', {
@@ -151,7 +161,7 @@ export async function CategoryPageContent({
     const tileGroups = groups.filter((g) => (stats.counts[g.id] ?? 0) > 0);
     const banner = metaString(category, 'banner');
     // A "New in" row only makes sense when the grid below holds more than the row would show.
-    const newest = total >= 13 ? await getNewest({ countryCode: locale, categoryIds: ids }, 12) : null;
+    const newest = total >= 13 ? await getNewest({ countryCode: country, categoryIds: ids }, 12) : null;
     return (
       <>
         {breadcrumbLd}
@@ -166,17 +176,17 @@ export async function CategoryPageContent({
             <div className="wrap py-8 md:py-10">
               <Breadcrumb locale={locale} items={crumbs} />
               <Suspense fallback={<PlainTitle title={category.name} className="display-sm" />}>
-                <CountedTitle scope={{ countryCode: locale, categoryIds: ids }} searchParams={searchParams} title={category.name} className="display-sm" />
+                <CountedTitle locale={locale} scope={{ countryCode: country, locale, categoryIds: ids }} searchParams={searchParams} title={category.name} className="display-sm" />
               </Suspense>
               <p className="mt-2 max-w-xl text-[17px] leading-[24px] text-soft">
-                {departmentIntro(category, groups)}
+                {departmentIntro(category, groups, locale)}
               </p>
             </div>
           </div>
 
           <div className="wrap">
             {tileGroups.length ? (
-              <section aria-label={`Shop ${category.name} by type`} className="pb-8" data-testid="department-tiles">
+              <section aria-label={t('cat.shopByType', { name: category.name })} className="pb-8" data-testid="department-tiles">
                 <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] max-md:[&>li:last-child:nth-child(odd)]:col-span-2">
                   {tileGroups.map((group) => {
                     // A group with no picture of its own shows the newest product in it.
@@ -194,19 +204,19 @@ export async function CategoryPageContent({
               </section>
             ) : null}
 
-            {newest ? <ProductRail title={`New in ${category.name}`} products={newest.products} shops={newest.shops} /> : null}
+            {newest ? <ProductRail title={t('cat.newIn', { name: category.name })} products={newest.products} shops={newest.shops} /> : null}
 
             <section aria-labelledby="all-products" className="pt-8 pb-16">
               <h2 id="all-products" className="heading-md mb-5">
-                All {category.name}
+                {t('cat.all', { name: category.name })}
               </h2>
               <Suspense fallback={<ListingFallback />}>
                 <Listing
-                  scope={{ countryCode: locale, categoryIds: ids }}
+                  scope={{ countryCode: country, locale, categoryIds: ids }}
                   searchParams={searchParams}
                   locale={locale}
                   path={catPath(category)}
-                  branch={buildBranch(tree, category, stats)}
+                  branch={buildBranch(tree, category, stats, locale)}
                   railDesktopOnly
                   emptyContent={<EmptyCategory tree={tree} category={category} stats={stats} locale={locale} />}
                 />
@@ -225,17 +235,17 @@ export async function CategoryPageContent({
       <Breadcrumb locale={locale} items={crumbs} />
       <div className="mb-6">
         <Suspense fallback={<PlainTitle title={category.name} />}>
-          <CountedTitle scope={{ countryCode: locale, categoryIds: ids }} searchParams={searchParams} title={category.name} />
+          <CountedTitle locale={locale} scope={{ countryCode: country, locale, categoryIds: ids }} searchParams={searchParams} title={category.name} />
         </Suspense>
       </div>
-      <ChildStrip locale={locale} label={`${category.name} categories`} links={kids.map((k) => ({ label: k.name, path: catPath(k) }))} />
+      <ChildStrip locale={locale} label={t('cat.categories', { name: category.name })} links={kids.map((k) => ({ label: k.name, path: catPath(k) }))} />
       <Suspense fallback={<ListingFallback />}>
         <Listing
-          scope={{ countryCode: locale, categoryIds: ids }}
+          scope={{ countryCode: country, locale, categoryIds: ids }}
           searchParams={searchParams}
           locale={locale}
           path={catPath(category)}
-          branch={buildBranch(tree, category, stats)}
+          branch={buildBranch(tree, category, stats, locale)}
           railDesktopOnly
           emptyContent={<EmptyCategory tree={tree} category={category} stats={stats} locale={locale} />}
         />
@@ -245,7 +255,7 @@ export async function CategoryPageContent({
 }
 
 /** All departments, as links, for the "all products" and search pages. */
-export const departmentLinks = async (): Promise<BranchLink[]> => {
-  const tree = await getCategoryTree();
+export const departmentLinks = async (locale: string): Promise<BranchLink[]> => {
+  const tree = localizeTree(await getCategoryTree(), locale);
   return departments(tree).map((d) => ({ label: d.name, path: catPath(d) }));
 };

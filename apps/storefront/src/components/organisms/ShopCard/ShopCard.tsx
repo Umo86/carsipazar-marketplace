@@ -17,7 +17,7 @@ export function ShopCard({
   sizes?: string;
   as?: 'h2' | 'h3';
 }) {
-  const about = plainText(shop.description);
+  const about = plainText(shop.description, locale);
   return (
     <Link href={`/${locale}/sellers/${shop.handle}`} prefetch={false} className="group block" data-testid="shop-card">
       {shop.banner ? (

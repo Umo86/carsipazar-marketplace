@@ -1,6 +1,7 @@
 'use client';
 
 import { BagLine, ShopHeading } from '@/components/flow/BagLine';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { CartSummary } from '@/components/organisms/CartSummary/CartSummary';
 import { PromoCode } from '@/components/organisms/PromoCode/PromoCode';
 import { groupByShop } from '@/lib/flow-cart';
@@ -9,6 +10,7 @@ import { filterValidCartItems } from '@/lib/helpers/filter-valid-cart-items';
 import PaymentButton from './PaymentButton';
 
 const Review = ({ cart }: { cart: any }) => {
+  const { t } = useT();
   const sellerCount = new Set((cart?.items ?? []).map((i: any) => i.offer?.seller_id).filter(Boolean)).size;
   const allSellersHaveShipping = cart.shipping_methods.length > 0 && cart.shipping_methods.length >= sellerCount;
   const previousStepsCompleted = !!cart.shipping_address && allSellersHaveShipping && !!cart.payment_collection?.payment_sessions?.length;
@@ -16,9 +18,9 @@ const Review = ({ cart }: { cart: any }) => {
 
   return (
     <div className="panel" data-testid="checkout-summary">
-      <h2 className="heading-sm mb-2">Your order</h2>
+      <h2 className="heading-sm mb-2">{t('checkout.yourOrder')}</h2>
       {groupByShop({ items }).map(shop => (
-        <section key={shop.key} className="mt-4" aria-label={`Items from ${shop.name}`}>
+        <section key={shop.key} className="mt-4" aria-label={t('bag.itemsFrom', { name: shop.name })}>
           <ShopHeading name={shop.name} handle={shop.handle} />
           <ul className="divide-y divide-line">
             {shop.items.map(item => (

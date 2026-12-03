@@ -7,6 +7,9 @@ import CountrySelector from '@/components/molecules/CountrySelector/CountrySelec
 import { CartIcon } from '@/icons';
 import { getNavTreeWithCounts } from '@/lib/data/category-counts';
 import { listRegions } from '@/lib/data/regions';
+import { LanguageSwitch } from '@/components/molecules/LanguageSwitch/LanguageSwitch';
+import { localizeNav } from '@/lib/i18n/catalogue';
+import { getMessages } from '@/lib/i18n/server';
 import { VENDOR_URL } from '@/lib/site';
 
 import { HeaderAccount, HeaderAccountFallback } from './HeaderAccount';
@@ -22,7 +25,9 @@ import { SiteNav } from './SiteNav';
  * Departments come live from the category tree (see getNavTree).
  */
 export const Header = async ({ locale }: { locale: string }) => {
-  const [regions, tree] = await Promise.all([listRegions(), getNavTreeWithCounts()]);
+  const { t } = getMessages(locale);
+  const [regions, rawTree] = await Promise.all([listRegions(), getNavTreeWithCounts()]);
+  const tree = localizeNav(rawTree, locale);
   const countryCount = regions.reduce((n, r) => n + (r.countries?.length ?? 0), 0);
 
   return (
@@ -30,14 +35,15 @@ export const Header = async ({ locale }: { locale: string }) => {
       <SkipLink />
       <div className="bg-mist text-[13px] leading-5 text-ink" data-testid="header-top">
         <div className="wrap flex min-h-11 items-center md:min-h-9 justify-between gap-4">
-          <p className="hidden sm:block">Independent shops, one checkout</p>
+          <p className="hidden sm:block">{t('header.tagline')}</p>
           <div className="ml-auto flex items-center gap-5">
+            <LanguageSwitch className="hidden md:inline-flex" testId="language-switch-top" />
             {countryCount > 1 && <CountrySelector regions={regions} />}
             <a href={VENDOR_URL} className="inline-flex min-h-[44px] items-center hover:underline md:min-h-0 md:py-2">
-              Sell on CarsiPazar
+              {t('header.sell')}
             </a>
             <Link href={`/${locale}/help`} prefetch={false} className="inline-flex min-h-[44px] items-center hover:underline md:min-h-0 md:py-2">
-              Help
+              {t('header.help')}
             </Link>
           </div>
         </div>
@@ -53,7 +59,7 @@ export const Header = async ({ locale }: { locale: string }) => {
             <Link
               href={`/${locale}`}
               className="flex h-11 items-center text-[22px] text-ink md:text-[26px]"
-              aria-label="CarsiPazar home"
+              aria-label={t('header.home')}
               data-testid="header-logo-link"
             >
               <Wordmark />
@@ -73,7 +79,7 @@ export const Header = async ({ locale }: { locale: string }) => {
               fallback={
                 <Link
                   href={`/${locale}/cart`}
-                  aria-label="Go to bag"
+                  aria-label={t('header.goToBag')}
                   className="flex h-11 w-11 items-center justify-center"
                 >
                   <CartIcon size={22} />
@@ -89,9 +95,10 @@ export const Header = async ({ locale }: { locale: string }) => {
             <SiteNav
               footer={
                 <>
-                  <Link href={`/${locale}/user`}>Account</Link>
-                  <Link href={`/${locale}/help`}>Help</Link>
-                  <a href={VENDOR_URL}>Sell on CarsiPazar</a>
+                  <Link href={`/${locale}/user`}>{t('header.account')}</Link>
+                  <Link href={`/${locale}/help`}>{t('header.help')}</Link>
+                  <a href={VENDOR_URL}>{t('header.sell')}</a>
+                  <LanguageSwitch testId="language-switch-drawer" />
                 </>
               }
             >

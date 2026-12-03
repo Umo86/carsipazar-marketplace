@@ -16,6 +16,9 @@ import { getBaseUrl } from '@/lib/helpers/base-url';
 import { StoreOffer, getBuyboxWinner, isPurchasable, rankOffers } from '@/lib/helpers/buybox';
 import { getOfferPrice } from '@/lib/helpers/get-card-price';
 import { sanitizeRichText } from '@/lib/helpers/sanitize-rich-text';
+import { facetLabel, facetValue, localizeTree } from '@/lib/i18n/catalogue';
+import { countryOf } from '@/lib/i18n/locale';
+import { getMessages } from '@/lib/i18n/server';
 import { SITE_NAME } from '@/lib/site';
 
 const PRODUCT_PAGE_FIELDS =
@@ -44,19 +47,21 @@ export const ProductDetailsPage = async ({
   locale: string;
   search?: PageSearch;
 }) => {
+  const { t } = getMessages(locale);
+  const country = countryOf(locale);
   const userPromise = retrieveCustomer();
 
   const product = await listProducts({
-    countryCode: locale,
+    countryCode: country,
     queryParams: { handle: [handle], limit: 1, fields: PRODUCT_PAGE_FIELDS } as never
   }).then(({ response }) => response.products[0]);
 
   if (!product) notFound();
 
   const [{ offers }, user, tree] = await Promise.all([
-    listOffers({ productId: product.id, countryCode: locale }),
+    listOffers({ productId: product.id, countryCode: country }),
     userPromise,
-    getCategoryTree()
+    getCategoryTree().then((tr) => localizeTree(tr, locale))
   ]);
   const ranked = rankOffers(offers as StoreOffer[]);
   const winner = getBuyboxWinner(ranked);
@@ -72,7 +77,7 @@ export const ProductDetailsPage = async ({
     .sort((a, b) => b.length - a.length);
   const trail = categories[0] ?? [];
   const crumbs = [
-    { label: 'Home', path: '' },
+    { label: t('crumb.home'), path: '' },
     ...trail.map((c) => ({ label: c.name, path: `/categories/${c.handle}` })),
     { label: product.title }
   ];
@@ -80,13 +85,13 @@ export const ProductDetailsPage = async ({
   // Rails: the same shop (only that shop's offers), and similar items: same category first, then its group, then the department.
   const levels = [...trail].reverse();
   const [sameShop, similar] = await Promise.all([
-    defaultShop?.id ? getNewest({ countryCode: locale, sellerId: defaultShop.id }, 13) : Promise.resolve({ products: [], shops: {} }),
+    defaultShop?.id ? getNewest({ countryCode: country, sellerId: defaultShop.id }, 13) : Promise.resolve({ products: [], shops: {} }),
     (async () => {
       const picked: HttpTypes.StoreProduct[] = [];
       const shops: Record<string, CardInfo> = {};
       for (const level of levels) {
         if (picked.length >= 12) break;
-        const res = await getNewest({ countryCode: locale, categoryIds: subtreeIds(tree, level) }, 40);
+        const res = await getNewest({ countryCode: country, categoryIds: subtreeIds(tree, level) }, 40);
         for (const p of res.products) {
           if (p.id === product.id || picked.some((x) => x.id === p.id)) continue;
           picked.push(p);
@@ -112,7 +117,8 @@ export const ProductDetailsPage = async ({
   for (const d of details) {
     const label = d.attribute?.name === 'Color' ? 'Colour' : d.attribute?.name;
     if (!label || label === 'Size' || optionLabels.has(label.toLowerCase())) continue;
-    grouped.set(label, [...(grouped.get(label) ?? []), d.name]);
+    const shownLabel = facetLabel(locale, label);
+    grouped.set(shownLabel, [...(grouped.get(shownLabel) ?? []), facetValue(locale, d.attribute?.handle ?? '', d.name)]);
   }
 
   // Offers in the structured data follow the chosen variant when the address names one; otherwise a price range, no sku.
@@ -191,11 +197,11 @@ export const ProductDetailsPage = async ({
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
         <ProductGallery images={gallery} title={product.title} />
         <ProductBuy product={product} offers={ranked} locale={locale} user={user}>
-          <Disclosure id="description" title="Description" open>
+          <Disclosure id="description" title={t('product.description')} open>
             {product.description ? (
               <div className="product-details" dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }} />
             ) : (
-              <p className="text-soft">No description yet.</p>
+              <p className="text-soft">{t('product.noDescription')}</p>
             )}
             {grouped.size ? (
               <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[14px]" data-testid="product-attributes">
@@ -208,25 +214,23 @@ export const ProductDetailsPage = async ({
               </dl>
             ) : null}
           </Disclosure>
-          <Disclosure id="delivery" title="Delivery">
+          <Disclosure id="delivery" title={t('product.delivery')}>
             <p>
-              Each shop sends its own items, so delivery options and prices depend on the shop. You will see them, with their prices, at
-              checkout once you have entered your address. Items from different shops can arrive separately.
+              {t('product.deliveryText')}
             </p>
             <p className="mt-3">
               <Link href={`/${locale}/help/delivery`} className="underline underline-offset-4">
-                Read more about delivery
+                {t('product.deliveryMore')}
               </Link>
             </p>
           </Disclosure>
-          <Disclosure id="returns" title="Returns">
+          <Disclosure id="returns" title={t('product.returns')}>
             <p>
-              When you buy online you have a legal right to cancel within 14 days of receiving your order, with a few exceptions. Faulty items
-              have their own rights.
+              {t('product.returnsText')}
             </p>
             <p className="mt-3">
               <Link href={`/${locale}/help/returns`} className="underline underline-offset-4">
-                Returns and refunds
+                {t('product.returnsMore')}
               </Link>
             </p>
           </Disclosure>
@@ -235,12 +239,12 @@ export const ProductDetailsPage = async ({
 
       {sameShopProducts.length >= 4 ? (
         <ProductRail
-          title={defaultShop?.name ? `More from ${defaultShop.name}` : 'More from this shop'}
+          title={defaultShop?.name ? t('product.moreFrom', { name: defaultShop.name }) : t('product.moreFromShop')}
           products={sameShopProducts}
           shops={sameShop.shops}
         />
       ) : null}
-      {similarProducts.length >= 4 ? <ProductRail title="You may also like" products={similarProducts} shops={similar.shops} /> : null}
+      {similarProducts.length >= 4 ? <ProductRail title={t('product.mayLike')} products={similarProducts} shops={similar.shops} /> : null}
     </div>
   );
 };

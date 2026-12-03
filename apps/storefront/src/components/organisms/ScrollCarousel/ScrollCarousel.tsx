@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Children, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { ArrowLeftIcon, ArrowRightIcon } from '@/icons';
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
  * Every item is a normal link or control, so Tab moves through it and scrolls it into view.
  */
 export function ScrollCarousel({ heading, viewAll, children, 'data-testid': testId }: Props) {
+  const { t } = useT();
   const listRef = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -56,7 +58,7 @@ export function ScrollCarousel({ heading, viewAll, children, 'data-testid': test
   return (
     <section
       className="wrap section"
-      aria-roledescription="carousel"
+      aria-roledescription={t('carousel.role')}
       aria-label={heading}
       data-testid={testId ?? 'carousel'}
     >
@@ -74,7 +76,7 @@ export function ScrollCarousel({ heading, viewAll, children, 'data-testid': test
             type="button"
             onClick={() => scrollBy(-1)}
             disabled={!canPrev}
-            aria-label={`Previous in ${heading}`}
+            aria-label={t('carousel.prev', { heading })}
             className="flex h-11 w-11 items-center justify-center border border-ink bg-paper disabled:border-line disabled:opacity-40"
             data-testid="carousel-prev"
           >
@@ -84,7 +86,7 @@ export function ScrollCarousel({ heading, viewAll, children, 'data-testid': test
             type="button"
             onClick={() => scrollBy(1)}
             disabled={!canNext}
-            aria-label={`Next in ${heading}`}
+            aria-label={t('carousel.next', { heading })}
             className="flex h-11 w-11 items-center justify-center border border-ink bg-paper disabled:border-line disabled:opacity-40"
             data-testid="carousel-next"
           >

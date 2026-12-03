@@ -6,6 +6,8 @@ import { ProductGrid } from '@/components/organisms/ProductGrid/ProductGrid';
 import { LISTING_PAGE_SIZE, countListing, getListing, parseListingParams, type Facet, type ListingParams, type ListingScope } from '@/lib/data/listing';
 import { colourHex, isMultiColour } from '@/lib/helpers/colours';
 import { formatMoney } from '@/lib/helpers/get-card-price';
+import { facetLabel, facetValue, sizeGroupTitle } from '@/lib/i18n/catalogue';
+import { getMessages } from '@/lib/i18n/server';
 import { cn } from '@/lib/utils';
 
 import { ListingShell } from './ListingShell';
@@ -17,7 +19,7 @@ export type Crumb = { label: string; path?: string };
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const Breadcrumb = ({ locale, items }: { locale: string; items: Crumb[] }) => (
-  <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-soft" data-testid="breadcrumbs">
+  <nav aria-label={getMessages(locale).t('listing.breadcrumb')} className="mb-4 text-[13px] text-soft" data-testid="breadcrumbs">
     <ol className="flex flex-wrap items-center gap-x-2 gap-y-0">
       {items.map((item, index) => {
         const last = index === items.length - 1;
@@ -103,24 +105,24 @@ const sizeGroups = (values: Facet['values']) => {
   return order.filter((t) => map.has(t)).map((title) => ({ title, values: map.get(title)! }));
 };
 
-const FacetSection = ({ facet, open }: { facet: Facet; open: boolean }) => {
+const FacetSection = ({ facet, open, locale }: { facet: Facet; open: boolean; locale: string }) => {
   const isColour = facet.handle === 'color' || facet.handle === 'colour';
   const isSize = facet.handle === 'size';
   return (
-    <Section title={facet.name === 'Color' ? 'Colour' : facet.name} open={open} testId={`filter-${facet.handle}`}>
+    <Section title={facetLabel(locale, facet.name)} open={open} testId={`filter-${facet.handle}`}>
       {isSize ? (
         <div className="flex flex-col gap-4">
           {sizeGroups(facet.values).map((group) => (
             <div key={group.title} role="group" aria-labelledby={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`}>
               <p id={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`} className="mb-2 text-[13px] text-soft">
-                {group.title}
+                {sizeGroupTitle(locale, group.title)}
               </p>
               <div className="flex flex-wrap gap-2">
                 {group.values.map((v) => (
                   <label key={v.value} className="relative">
                     <input type="checkbox" name={facet.handle} value={v.value} defaultChecked={v.selected} className="peer sr-only" />
                     <span className="flex h-11 min-w-[44px] cursor-pointer items-center justify-center border border-line-strong px-3 text-[14px] peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
-                      {v.value}
+                      {facetValue(locale, facet.handle, v.value)}
                     </span>
                   </label>
                 ))}
@@ -146,7 +148,7 @@ const FacetSection = ({ facet, open }: { facet: Facet; open: boolean }) => {
                   >
                     {isColour && isMultiColour(v.value) ? <span className="multi-gradient h-full w-full rounded-full" /> : null}
                   </span>
-                  <span className="flex-1">{v.value}</span>
+                  <span className="flex-1">{facetValue(locale, facet.handle, v.value)}</span>
                   <span className="text-[13px] text-soft">{v.count}</span>
                 </label>
               </li>
@@ -183,11 +185,12 @@ const Pagination = ({
     items.push(n);
   });
   const cell = 'inline-flex h-11 min-w-[44px] items-center justify-center px-3 text-[14px]';
+  const { t } = getMessages(locale);
   return (
-    <nav aria-label="Pagination" className="mt-12 flex flex-wrap items-center justify-center gap-1" data-testid="pagination">
+    <nav aria-label={t('listing.pagination')} className="mt-12 flex flex-wrap items-center justify-center gap-1" data-testid="pagination">
       {page > 1 ? (
         <Link href={href(page - 1)} rel="prev" className={cn(cell, 'border border-line-strong hover:border-ink')} data-testid="pagination-prev">
-          Previous
+          {t('listing.previous')}
         </Link>
       ) : null}
       {items.map((item, i) =>
@@ -200,7 +203,7 @@ const Pagination = ({
             key={item}
             href={href(item)}
             aria-current={item === page ? 'page' : undefined}
-            aria-label={`Page ${item}`}
+            aria-label={t('listing.pageN', { n: item })}
             className={cn(cell, item === page ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink')}
             data-testid={`pagination-page-${item}`}
           >
@@ -210,7 +213,7 @@ const Pagination = ({
       )}
       {page < pages ? (
         <Link href={href(page + 1)} rel="next" className={cn(cell, 'border border-line-strong hover:border-ink')} data-testid="pagination-next">
-          Next
+          {t('listing.next')}
         </Link>
       ) : null}
     </nav>
@@ -227,7 +230,7 @@ export async function Listing({
   locale,
   path,
   branch,
-  branchTitle = 'Category',
+  branchTitle,
   emptyHint,
   emptyContent,
   railDesktopOnly = false
@@ -245,6 +248,7 @@ export async function Listing({
   /** Hide the category links in the phone filter sheet (the page shows them as a row of chips instead). */
   railDesktopOnly?: boolean;
 }) {
+  const { t, tn } = getMessages(locale);
   const raw = await searchParams;
   const params = parseListingParams(raw);
   const result = await getListing(scope, params);
@@ -256,7 +260,7 @@ export async function Listing({
   for (const facet of facets) {
     for (const v of facet.values.filter((x) => x.selected)) {
       activeChips.push({
-        label: `${facet.name === 'Color' ? 'Colour' : facet.name}: ${v.value}`,
+        label: `${facetLabel(locale, facet.name)}: ${facetValue(locale, facet.handle, v.value)}`,
         remove: href((n) => {
           n.filters[facet.handle] = (n.filters[facet.handle] ?? []).filter((x) => x.toLowerCase() !== v.value.toLowerCase());
           n.page = 1;
@@ -267,12 +271,12 @@ export async function Listing({
   if (params.minPrice !== null || params.maxPrice !== null) {
     const label =
       params.minPrice !== null && params.maxPrice !== null
-        ? `${formatMoney(params.minPrice)} to ${formatMoney(params.maxPrice)}`
+        ? t('listing.priceRange', { min: formatMoney(params.minPrice), max: formatMoney(params.maxPrice) })
         : params.minPrice !== null
-          ? `From ${formatMoney(params.minPrice)}`
-          : `Up to ${formatMoney(params.maxPrice)}`;
+          ? t('listing.priceFrom', { min: formatMoney(params.minPrice) })
+          : t('listing.priceUpTo', { max: formatMoney(params.maxPrice) });
     activeChips.push({
-      label: `Price: ${label}`,
+      label: `${t('listing.price')}: ${label}`,
       remove: href((n) => {
         n.minPrice = null;
         n.maxPrice = null;
@@ -288,7 +292,7 @@ export async function Listing({
   const rail = (
     <>
       {branch?.length ? (
-        <Section title={branchTitle} open testId="filter-category" className={railDesktopOnly ? 'max-lg:hidden' : undefined}>
+        <Section title={branchTitle ?? t('listing.category')} open testId="filter-category" className={railDesktopOnly ? 'max-lg:hidden' : undefined}>
           <ul className="flex flex-col">
             {branch.map((link) => (
               <li key={link.path} style={{ paddingLeft: (link.indent ?? 0) * 12 }}>
@@ -304,11 +308,11 @@ export async function Listing({
           </ul>
         </Section>
       ) : null}
-      <Section title="Price" open testId="filter-price">
+      <Section title={t('listing.price')} open testId="filter-price">
         <div className="flex items-end gap-3">
           <div className="flex-1">
             <label htmlFor="min_price" className="mb-1 block text-[13px] text-soft">
-              From (&pound;)
+              {t('listing.fromGbp')}
             </label>
             <input
               id="min_price"
@@ -324,7 +328,7 @@ export async function Listing({
           </div>
           <div className="flex-1">
             <label htmlFor="max_price" className="mb-1 block text-[13px] text-soft">
-              To (&pound;)
+              {t('listing.toGbp')}
             </label>
             <input
               id="max_price"
@@ -341,12 +345,12 @@ export async function Listing({
         </div>
         {priceBounds ? (
           <p className="mt-2 text-[13px] text-soft" data-testid="price-range">
-            {`${formatMoney(priceBounds.min)} to ${formatMoney(priceBounds.max)}`}
+            {t('listing.priceRange', { min: formatMoney(priceBounds.min), max: formatMoney(priceBounds.max) })}
           </p>
         ) : null}
       </Section>
       {facets.map((facet, index) => (
-        <FacetSection key={facet.handle} facet={facet} open={index < 2} />
+        <FacetSection key={facet.handle} facet={facet} open={index < 2} locale={locale} />
       ))}
     </>
   );
@@ -357,7 +361,7 @@ export async function Listing({
         <Link
           key={chip.label}
           href={chip.remove}
-          aria-label={`Remove filter ${chip.label}`}
+          aria-label={t('listing.removeFilter', { label: chip.label })}
           className="inline-flex min-h-[36px] items-center gap-2 border border-ink px-3 text-[13px] hover:bg-mist"
           data-testid="active-filter-chip"
         >
@@ -366,7 +370,7 @@ export async function Listing({
         </Link>
       ))}
       <Link href={clearAll} className="ml-1 inline-flex min-h-[36px] items-center text-[13px] underline underline-offset-4" data-testid="clear-all-filters">
-        Clear all
+        {t('listing.clearAll')}
       </Link>
     </div>
   ) : null;
@@ -377,25 +381,25 @@ export async function Listing({
       sortValue={params.sort}
       resultCount={count}
       hiddenFields={query ? { query } : undefined}
-      summary={count ? <span data-testid="listing-range">{`Showing ${from} to ${to} of ${count}`}</span> : <span>No products</span>}
+      summary={count ? <span data-testid="listing-range">{t('listing.showing', { from, to, count })}</span> : <span>{t('listing.noProducts')}</span>}
       chips={chips}
     >
       <p className="sr-only" data-testid="listing-count-value">{count}</p>
       {products.length ? (
         <div className="mt-6">
-          <h2 className="sr-only">Products</h2>
+          <h2 className="sr-only">{t('listing.products')}</h2>
           <ProductGrid products={products} shops={shops} />
           <Pagination locale={locale} path={path} params={params} query={query} pages={pages} page={page} />
         </div>
       ) : (
         <div className="py-16 text-center" data-testid="listing-empty">
-          <h2 className="heading-md">{activeChips.length ? 'Nothing matches those filters' : 'There is nothing here yet'}</h2>
+          <h2 className="heading-md">{activeChips.length ? t('listing.noMatch') : t('listing.nothingYet')}</h2>
           {activeChips.length ? (
             <>
-              <p className="mx-auto mt-2 max-w-md text-soft">Try removing a filter, or clear them all to see everything in this section.</p>
+              <p className="mx-auto mt-2 max-w-md text-soft">{t('listing.noMatchHelp')}</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link href={clearAll} className="btn btn-primary">
-                  Clear all filters
+                  {t('listing.clearAllFilters')}
                 </Link>
               </div>
             </>
@@ -403,16 +407,16 @@ export async function Listing({
             emptyContent
           ) : (
             <>
-              <p className="mx-auto mt-2 max-w-md text-soft">{emptyHint ?? 'Try another department, or search for something else.'}</p>
+              <p className="mx-auto mt-2 max-w-md text-soft">{emptyHint ?? t('listing.emptyHint')}</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {path !== '/categories' || query ? (
                   <Link href={`/${locale}/categories`} className="btn btn-secondary">
-                    Browse all products
+                    {t('listing.browseAll')}
                   </Link>
                 ) : null}
                 {path !== '/sale' ? (
                   <Link href={`/${locale}/sale`} className="btn btn-secondary">
-                    Browse the sale
+                    {t('listing.browseSale')}
                   </Link>
                 ) : null}
               </div>
@@ -444,22 +448,25 @@ export const ListingFallback = () => (
 
 /** The page's h1 with the number of results. The title shows at once; the count follows. */
 export async function CountedTitle({
+  locale,
   scope,
   searchParams,
   title,
   className = 'heading-lg'
 }: {
+  locale: string;
   scope: ListingScope;
   searchParams: SearchParams;
   title: string;
   className?: string;
 }) {
+  const { tn } = getMessages(locale);
   const count = await countListing(scope, parseListingParams(await searchParams));
   return (
     <h1 className={cn(className, 'flex flex-wrap items-baseline gap-x-3')} data-testid="listing-title">
       <span data-testid="listing-title-text">{title}</span>
       <span className="font-sans text-[15px] font-normal leading-6 tracking-normal text-soft" data-testid="listing-count">
-        {count} {count === 1 ? 'product' : 'products'}
+        {tn('listing.productCount', count)}
       </span>
     </h1>
   );

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { useCartContext } from '@/components/providers';
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { MinusThinIcon, PlusIcon } from '@/icons';
 import { toast } from '@/lib/helpers/toast';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ export const UpdateCartItemButton = ({
   compact?: boolean;
 }) => {
   const { updateCartItem } = useCartContext();
+  const { t } = useT();
   const [message, setMessage] = useState<string | null>(null);
   const isOptimisticLine = !lineItemId || lineItemId.startsWith('optimistic:');
   const limit = Math.min(MAX_QUANTITY, typeof max === 'number' ? Math.max(max, 1) : MAX_QUANTITY);
@@ -35,9 +37,9 @@ export const UpdateCartItemButton = ({
       const text =
         error instanceof Error && error.message && !/unexpected response|server components render/i.test(error.message)
           ? error.message.replace('Error setting up the request: ', '')
-          : 'That quantity is not available. The shop may not have that many left.';
+          : t('bag.qtyUnavailable');
       setMessage(text);
-      toast.error({ title: 'The bag was not updated', description: text });
+      toast.error({ title: t('bag.notUpdated'), description: text });
     }
   };
 
@@ -49,14 +51,14 @@ export const UpdateCartItemButton = ({
   return (
     <div>
       <div
-        aria-label="Quantity"
+        aria-label={t("bag.quantity")}
         role="group"
         className={cn('inline-flex items-center border border-line-strong', !compact && 'mt-2')}
         data-testid="cart-item-quantity"
       >
         <button
           type="button"
-          aria-label="Decrease quantity"
+          aria-label={t("bag.decrease")}
           className={buttonClassName}
           disabled={isOptimisticLine || quantity <= 1}
           onClick={() => handleQuantityChange(quantity - 1)}
@@ -69,7 +71,7 @@ export const UpdateCartItemButton = ({
         </span>
         <button
           type="button"
-          aria-label="Increase quantity"
+          aria-label={t("bag.increase")}
           className={buttonClassName}
           disabled={isOptimisticLine || quantity >= limit}
           onClick={() => handleQuantityChange(quantity + 1)}
@@ -80,7 +82,7 @@ export const UpdateCartItemButton = ({
       </div>
       {typeof max === 'number' && quantity >= limit ? (
         <p className="mt-1 text-[13px] text-soft" data-testid="cart-item-max">
-          That is all the shop has.
+          {t('bag.maxReached')}
         </p>
       ) : null}
       <p role="alert" className="mt-1 text-[13px] text-sale" data-testid="cart-item-error">

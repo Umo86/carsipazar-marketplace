@@ -2,6 +2,8 @@
 
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
+import type { MessageKey } from '@/lib/i18n/translate';
 import { cn } from '@/lib/utils';
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
@@ -61,6 +63,7 @@ export const PasswordField = forwardRef<HTMLInputElement, FieldProps>(function P
   const fid = id || auto;
   const errId = `${fid}-error`;
   const hintId = `${fid}-hint`;
+  const { t } = useT();
   const [shown, setShown] = useState(false);
   const described = [error ? errId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined;
   return (
@@ -83,11 +86,11 @@ export const PasswordField = forwardRef<HTMLInputElement, FieldProps>(function P
         <button
           type="button"
           onClick={() => setShown(v => !v)}
-          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-label={shown ? t('pw.hide') : t('pw.show')}
           aria-pressed={shown}
           className="absolute right-0 top-0 h-11 px-3 text-[14px] underline underline-offset-2"
         >
-          {shown ? 'Hide' : 'Show'}
+          {shown ? t('pw.hideShort') : t('pw.showShort')}
         </button>
       </div>
       {hint ? (
@@ -104,12 +107,13 @@ export const PasswordField = forwardRef<HTMLInputElement, FieldProps>(function P
   );
 });
 
-const RULES: Array<[string, (v: string) => boolean]> = [
-  ['At least 8 characters', v => v.length >= 8],
-  ['One lowercase letter', v => /[a-z]/.test(v)],
-  ['One uppercase letter', v => /[A-Z]/.test(v)],
-  ['One number', v => /[0-9]/.test(v)],
-  ['One symbol, for example ! or &', v => /[^A-Za-z0-9\s]/.test(v)]
+// Upper and lower case are tested with Unicode classes so Turkish letters (İ ı ş ğ) count.
+const RULES: Array<[MessageKey, (v: string) => boolean]> = [
+  ['pw.rule.length', v => v.length >= 8],
+  ['pw.rule.lower', v => /\p{Ll}/u.test(v)],
+  ['pw.rule.upper', v => /\p{Lu}/u.test(v)],
+  ['pw.rule.number', v => /[0-9]/.test(v)],
+  ['pw.rule.symbol', v => /[^\p{L}\p{N}\s]/u.test(v)]
 ];
 
 export function passwordIsValid(v: string) {
@@ -118,8 +122,9 @@ export function passwordIsValid(v: string) {
 
 /** Rules stay soft grey; each gets a neutral tick once met. Never red. */
 export function PasswordRules({ password, id }: { password: string; id?: string }) {
+  const { t } = useT();
   return (
-    <ul id={id} className="mt-2 space-y-1 text-[13px] text-soft" aria-label="Password rules">
+    <ul id={id} className="mt-2 space-y-1 text-[13px] text-soft" aria-label={t('pw.rules')}>
       {RULES.map(([text, test]) => {
         const ok = test(password || '');
         return (
@@ -134,8 +139,8 @@ export function PasswordRules({ password, id }: { password: string; id?: string 
               )}
             </span>
             <span className={ok ? 'text-ink' : undefined}>
-              {text}
-              {ok ? <span className="sr-only"> (done)</span> : null}
+              {t(text)}
+              {ok ? <span className="sr-only"> {t('pw.done')}</span> : null}
             </span>
           </li>
         );

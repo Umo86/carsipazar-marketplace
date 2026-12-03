@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type FC } from 'react';
 import type { HttpTypes } from '@medusajs/types';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { setShippingMethod } from '@/lib/data/cart';
 import { calculatePriceForShippingOption } from '@/lib/data/fulfillment';
 import { convertToLocale } from '@/lib/helpers/money';
@@ -27,6 +28,7 @@ type ShippingProps = {
 };
 
 const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShippingMethods }) => {
+  const { t } = useT();
   const [calculated, setCalculated] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +64,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
       const price = priceOf(o);
       if (price === undefined || isNaN(price)) continue;
       const id = o.seller_id ?? 'x';
-      if (!map.has(id)) map.set(id, { id, name: o.seller_name ?? 'Shop', options: [] });
+      if (!map.has(id)) map.set(id, { id, name: o.seller_name ?? t('common.shop'), options: [] });
       map.get(id)!.options.push(o);
     }
     for (const s of map.values()) s.options.sort((a, b) => priceOf(a) - priceOf(b));
@@ -84,9 +86,9 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
     setBusy(optionId);
     try {
       const res = await setShippingMethod({ cartId: cart.id, shippingMethodId: optionId });
-      if (!res.ok) setError((res.error as any)?.message || 'We could not set that delivery option.');
+      if (!res.ok) setError((res.error as any)?.message || t('checkout.deliveryFailed'));
     } catch (e: any) {
-      setError(e?.message?.replace('Error setting up the request: ', '') || 'We could not set that delivery option.');
+      setError(e?.message?.replace('Error setting up the request: ', '') || t('checkout.deliveryFailed'));
     } finally {
       setBusy(null);
       router.refresh();
@@ -99,11 +101,11 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
     <section className={`step ${collapsedClass}`} aria-labelledby="step-delivery" data-testid="checkout-step-delivery">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="step-delivery" className="step-title">
-          2. Delivery
+          {t('checkout.step2')}
         </h2>
         {!isOpen && chosenAny && hasAddress ? (
           <button type="button" className="btn-link" onClick={() => router.replace(pathname + '?step=delivery')}>
-            Edit
+            {t('checkout.edit')}
           </button>
         ) : null}
       </div>
@@ -111,14 +113,14 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
       {isOpen ? (
         <div className="mt-5" data-testid="delivery-options-container">
           {shops.length === 0 ? (
-            <p className="text-soft">There are no delivery options for this address.</p>
+            <p className="text-soft">{t('checkout.noDelivery')}</p>
           ) : (
             <div className="space-y-6">
               {shops.map(shop => {
                 const sel = selectedFor(shop);
                 return (
                   <fieldset key={shop.id} data-testid="delivery-shop">
-                    <legend className="heading-xs mb-2">Delivery from {shop.name}</legend>
+                    <legend className="heading-xs mb-2">{t('checkout.deliveryFrom', { name: shop.name })}</legend>
                     <div className="space-y-2">
                       {shop.options.map(o => {
                         const checked = sel?.shipping_option_id === o.id;
@@ -158,7 +160,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
             onClick={() => router.push(pathname + '?step=payment', { scroll: false })}
             data-testid="continue-to-payment"
           >
-            Continue to payment
+            {t('checkout.continueToPayment')}
           </button>
         </div>
       ) : chosenAny ? (
@@ -174,7 +176,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
           })}
         </ul>
       ) : (
-        <p className="step-hint mt-1">{hasAddress ? 'Choose a delivery option for each shop.' : 'Choose a delivery option for each shop once your address is saved.'}</p>
+        <p className="step-hint mt-1">{hasAddress ? t('checkout.chooseDelivery') : t('checkout.chooseDeliveryLater')}</p>
       )}
     </section>
   );

@@ -6,8 +6,9 @@ import { HttpTypes } from "@medusajs/types"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
 import { usePathname } from "next/navigation"
 
+import { useT } from "@/components/providers/Locale/LocaleProvider"
 import { placeOrder } from "@/lib/data/cart"
-import { PREVIEW_CHECKOUT_EXTRA, PREVIEW_MODE, PREVIEW_SENTENCE } from "@/lib/flow"
+import { PREVIEW_MODE } from "@/lib/flow"
 
 import { isManual, isStripe } from "../../../lib/constants"
 
@@ -18,12 +19,13 @@ type PaymentButtonProps = {
 }
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({ cart, ready }) => {
+  const { t } = useT()
   // Preview: nothing can be submitted. The server refuses too.
   if (PREVIEW_MODE) {
     return (
       <div className="alert-line" data-testid="preview-checkout-off">
-        <p>{PREVIEW_SENTENCE}</p>
-        <p className="mt-1">{PREVIEW_CHECKOUT_EXTRA}</p>
+        <p>{t("preview.notice")}</p>
+        <p className="mt-1">{t("preview.checkoutExtra")}</p>
       </div>
     )
   }
@@ -42,12 +44,13 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({ cart, ready }) => {
   if (isManual(paymentSession?.provider_id)) return <PlaceOrderButton notReady={notReady} />
   return (
     <button type="button" disabled className="btn btn-primary w-full" data-testid="submit-order-button">
-      Place order
+      {t("checkout.placeOrder")}
     </button>
   )
 }
 
 function usePlace() {
+  const { t } = useT()
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const locale = usePathname().split("/")[1]
@@ -57,10 +60,10 @@ function usePlace() {
     setErrorMessage(null)
     try {
       const res = await placeOrder(locale)
-      if (res && !res.ok) setErrorMessage(res.error?.message || "We could not place your order.")
+      if (res && !res.ok) setErrorMessage(res.error?.message || t("checkout.orderFailed"))
     } catch (error: any) {
       if (error?.message !== "NEXT_REDIRECT" && !String(error?.digest || "").startsWith("NEXT_REDIRECT")) {
-        setErrorMessage(error?.message?.replace("Error setting up the request: ", "") || "We could not place your order.")
+        setErrorMessage(error?.message?.replace("Error setting up the request: ", "") || t("checkout.orderFailed"))
       }
     } finally {
       setSubmitting(false)
@@ -70,19 +73,21 @@ function usePlace() {
 }
 
 const PlaceOrderButton = ({ notReady }: { notReady: boolean }) => {
+  const { t } = useT()
   const { submitting, errorMessage, place } = usePlace()
   return (
     <>
       <button type="button" disabled={notReady || submitting} onClick={place} className="btn btn-primary w-full" data-testid="submit-order-button">
-        {submitting ? "Placing your order" : "Place order"}
+        {submitting ? t("checkout.placing") : t("checkout.placeOrder")}
       </button>
-      {notReady ? <p className="mt-2 text-[13px] text-soft">Finish the steps on the left to place your order.</p> : null}
+      {notReady ? <p className="mt-2 text-[13px] text-soft">{t("checkout.finishSteps")}</p> : null}
       <div role="alert">{errorMessage ? <p className="alert-line alert-error mt-3" data-testid="manual-payment-error-message">{errorMessage}</p> : null}</div>
     </>
   )
 }
 
 const StripePaymentButton = ({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boolean }) => {
+  const { t } = useT()
   const { submitting, errorMessage, place } = usePlace()
   const [paying, setPaying] = useState(false)
   const [stripeError, setStripeError] = useState<string | null>(null)
@@ -114,13 +119,13 @@ const StripePaymentButton = ({ cart, notReady }: { cart: HttpTypes.StoreCart; no
     setPaying(false)
     const status = (error?.payment_intent ?? paymentIntent)?.status
     if (status === "requires_capture" || status === "succeeded") return place()
-    if (error) setStripeError(error.message || "The payment did not go through.")
+    if (error) setStripeError(error.message || t("checkout.paymentDeclined"))
   }
 
   return (
     <>
       <button type="button" disabled={notReady || paying || submitting} onClick={handlePayment} className="btn btn-primary w-full" data-testid="submit-order-button">
-        {paying || submitting ? "Placing your order" : "Place order"}
+        {paying || submitting ? t("checkout.placing") : t("checkout.placeOrder")}
       </button>
       <div role="alert">{stripeError || errorMessage ? <p className="alert-line alert-error mt-3" data-testid="stripe-payment-error-message">{stripeError || errorMessage}</p> : null}</div>
     </>

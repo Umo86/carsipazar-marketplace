@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'listing-filters';
@@ -32,6 +33,7 @@ export function ListingShell({
   resultCount: number;
   hiddenFields?: Record<string, string>;
 }) {
+  const { t, tn } = useT();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -101,11 +103,11 @@ export function ListingShell({
         )}
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
-        aria-label={open ? 'Filter and sort' : undefined}
+        aria-label={open ? t('listing.filterSort') : undefined}
         data-testid="listing-filter-panel"
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 lg:hidden">
-          <p className="heading-sm">Filter and sort</p>
+          <p className="heading-sm">{t('listing.filterSort')}</p>
           <button
             ref={closeRef}
             type="button"
@@ -113,7 +115,7 @@ export function ListingShell({
             className="min-h-[44px] px-2 text-[15px] underline underline-offset-4"
             data-testid="listing-filter-close"
           >
-            Close
+            {t('listing.close')}
           </button>
         </div>
         <form
@@ -137,7 +139,7 @@ export function ListingShell({
           <div className="min-h-0 flex-1 overflow-y-auto px-4 lg:overflow-visible lg:px-0" key={version}>
             <div className="border-b border-line py-4 lg:hidden">
               <label htmlFor="sort-mobile" className="heading-xs mb-2 block">
-                Sort by
+                {t('listing.sortBy')}
               </label>
               <SortSelect
                 key={sortValue}
@@ -152,12 +154,12 @@ export function ListingShell({
           </div>
           <div className="shrink-0 border-t border-line p-4 lg:hidden">
             <button type="submit" className="btn btn-primary w-full" data-testid="listing-filter-apply">
-              Show {resultCount} {resultCount === 1 ? 'result' : 'results'}
+              {tn('listing.showResults', resultCount)}
             </button>
           </div>
           <noscript>
             <button type="submit" className="btn btn-primary mt-4">
-              Apply filters
+              {t('listing.applyFilters')}
             </button>
           </noscript>
         </form>
@@ -177,11 +179,11 @@ export function ListingShell({
               aria-haspopup="dialog"
               data-testid="listing-filter-open"
             >
-              Filter and sort
+              {t('listing.filterSort')}
             </button>
             <div className="hidden items-center gap-2 lg:flex">
               <label htmlFor="sort-desktop" className="text-[14px] text-soft">
-                Sort by
+                {t('listing.sortBy')}
               </label>
               <SortSelect key={sortValue} id="sort-desktop" selectRef={desktopSortRef} value={sortValue} onChange={() => go()} form={FORM_ID} />
             </div>
@@ -207,6 +209,7 @@ function SortSelect({
   form?: string;
   selectRef?: React.Ref<HTMLSelectElement>;
 }) {
+  const { t } = useT();
   // Only the desktop select is named, so only it is submitted; the sheet's copy hands its value over.
   const isDesktop = id === 'sort-desktop';
   return (
@@ -220,9 +223,9 @@ function SortSelect({
       className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3 text-[14px] lg:w-auto"
       data-testid={isDesktop ? 'listing-sort' : 'listing-sort-mobile'}
     >
-      <option value="created_at">Newest</option>
-      <option value="price_asc">Price low to high</option>
-      <option value="price_desc">Price high to low</option>
+      <option value="created_at">{t('listing.sortNewest')}</option>
+      <option value="price_asc">{t('listing.sortAsc')}</option>
+      <option value="price_desc">{t('listing.sortDesc')}</option>
     </select>
   );
 }
