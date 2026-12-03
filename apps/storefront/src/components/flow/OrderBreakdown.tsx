@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { convertToLocale } from '@/lib/helpers/money';
+import { deliveryName } from '@/lib/i18n/catalogue';
 import { getMessages } from '@/lib/i18n/server';
 import type { OrderView } from '@/lib/data/order-view';
 
@@ -52,7 +53,7 @@ export function OrderBreakdown({ order, locale }: { order: OrderView; locale: st
               ))}
             </ul>
             <div className="flex justify-between border-t border-line pt-3 text-[14px] text-soft">
-              <span>{t('summary.delivery')}{shop.deliveryName ? `, ${shop.deliveryName}` : ''}</span>
+              <span>{t('summary.delivery')}{shop.deliveryName ? `, ${deliveryName(locale, shop.deliveryName)}` : ''}</span>
               <span>{money(shop.delivery ?? 0, order.currency)}</span>
             </div>
           </section>

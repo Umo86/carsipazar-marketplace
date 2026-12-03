@@ -114,7 +114,15 @@ const FacetSection = ({ facet, open, locale }: { facet: Facet; open: boolean; lo
         <div className="flex flex-col gap-4">
           {sizeGroups(facet.values).map((group) => (
             <div key={group.title} role="group" aria-labelledby={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`}>
-              <p id={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`} className="mb-2 text-[13px] text-soft">
+              <p
+                id={`size-group-${group.title.replace(/\s+/g, '-').toLowerCase()}`}
+                // A heading that would only repeat its single chip ("One size" / "Tek beden") stays for screen readers only.
+                className={
+                  group.values.length === 1 && facetValue(locale, facet.handle, group.values[0].value) === sizeGroupTitle(locale, group.title)
+                    ? 'sr-only'
+                    : 'mb-2 text-[13px] text-soft'
+                }
+              >
                 {sizeGroupTitle(locale, group.title)}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -393,7 +401,7 @@ export async function Listing({
         </div>
       ) : (
         <div className="py-16 text-center" data-testid="listing-empty">
-          <h2 className="heading-md">{activeChips.length ? t('listing.noMatch') : t('listing.nothingYet')}</h2>
+          <h2 className="heading-md">{activeChips.length ? t('listing.noMatch') : query ? t('search.noResults', { q: query }) : t('listing.nothingYet')}</h2>
           {activeChips.length ? (
             <>
               <p className="mx-auto mt-2 max-w-md text-soft">{t('listing.noMatchHelp')}</p>

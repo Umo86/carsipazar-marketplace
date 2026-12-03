@@ -15,7 +15,7 @@ export const trPages = {
     const l = (p: string) => `/${locale}${p}`;
     return {
       title: 'Yardım merkezi',
-      intro: <p>Sık sorulan sorulara kısa yanıtlar. Her bölüm, ayrıntılı sayfaya bağlanır.</p>,
+      intro: <p>Sık sorulan sorulara kısa yanıtlar. Her bölümde ayrıntılı sayfanın bağlantısı var.</p>,
       sections: [
         {
           id: 'buying',
@@ -42,7 +42,7 @@ export const trPages = {
           title: 'İade',
           body: (
             <>
-              <p>Çoğu çevrimiçi siparişi, teslim aldıktan sonraki 14 gün içinde iptal edebilirsiniz. Kusurlu ürünler için ayrı haklarınız vardır.</p>
+              <p>Çevrimiçi siparişlerin çoğunda, teslim aldıktan sonraki 14 gün içinde cayma hakkınız vardır. Kusurlu ürünler için ayrı haklarınız vardır.</p>
               <p><Link href={l('/help/returns')}>İade ve geri ödeme</Link></p>
             </>
           )
@@ -59,7 +59,7 @@ export const trPages = {
         },
         {
           id: 'selling',
-          title: 'Satış yapmak',
+          title: 'Satış',
           body: (
             <>
               <p>Mağazalar ürünlerini, fiyatlarını ve siparişlerini ayrı bir satıcı alanından yönetir.</p>
@@ -75,7 +75,7 @@ export const trPages = {
               <p>Hesabınızla siparişlerinizi görebilir ve adreslerinizi kaydedebilirsiniz. Şifrenizi unutursanız giriş sayfasındaki bağlantıyı kullanın.</p>
               <p><Link href={l('/login')}>Giriş yapın</Link>, <Link href={l('/register')}>hesap oluşturun</Link> ya da <Link href={l('/contact')}>bize ulaşın</Link>.</p>
               <p>
-                <Link href={l('/legal/terms')}>Koşullar</Link>, <Link href={l('/legal/privacy')}>gizlilik</Link> ve <Link href={l('/legal/cookies')}>çerezler</Link>.
+                <Link href={l('/legal/terms')}>Kullanım koşulları</Link>, <Link href={l('/legal/privacy')}>gizlilik</Link> ve <Link href={l('/legal/cookies')}>çerezler</Link>.
               </p>
             </>
           )
@@ -91,7 +91,7 @@ export const trPages = {
     sections: [
       {
         id: 'options',
-        title: 'Teslimatı seçmek',
+        title: 'Teslimat seçimi',
         body: (
           <p>
             Ödeme sırasında adresinizi girdikten sonra, sepetinizdeki her mağazanın sunduğu teslimat seçeneklerini ücretleriyle birlikte görürsünüz.
@@ -106,7 +106,7 @@ export const trPages = {
       },
       {
         id: 'problems',
-        title: 'Teslimatla ilgili bir sorun',
+        title: 'Teslimatla ilgili sorunlar',
         body: (
           <p>
             Hesabınızdan siparişinize bakın ya da <Link href={`/${locale}/contact`}>bize ulaşın</Link>. Hasarlı veya kusurlu gelen ürünler için{' '}
@@ -127,8 +127,8 @@ export const trPages = {
         title: 'Bağımsız mağazalar',
         body: (
           <p>
-            Her ürünü, CarsiPazar değil, ürün sayfasında adı yazan mağaza satar ve gönderir. Mağazayı her üründe görebilir ve{' '}
-            <Link href={`/${locale}/sellers`}>mağaza listesinden</Link> sayfasını açabilirsiniz.
+            Her ürünü, CarsiPazar değil, ürün sayfasında adı yazan mağaza satar ve gönderir. Her ürün sayfasında satıcı mağaza yazar;
+            mağazanın sayfasını <Link href={`/${locale}/sellers`}>mağaza listesinden</Link> açabilirsiniz.
           </p>
         )
       },
@@ -144,7 +144,7 @@ export const trPages = {
       },
       {
         id: 'contact',
-        title: 'Kime ulaşmalı?',
+        title: 'Kime ulaşmalısınız?',
         body: (
           <p>
             Hesabınız veya site gibi CarsiPazar&apos;ın kendisiyle ilgili sorular için <Link href={`/${locale}/contact`}>Bize ulaşın</Link> sayfasını kullanın.
@@ -166,14 +166,14 @@ export const trPages = {
         body: (
           <>
             <p>
-              Bir mağazadan çevrimiçi alışveriş yaptığınızda, ürünleri teslim aldıktan sonraki 14 gün içinde, gerekçe göstermeden iptal edip iade
-              edebilirsiniz. Ardından ürünleri geri göndermek için 14 gün daha süreniz olur ve mağaza size geri ödeme yapmak zorundadır.
+              Bir mağazadan çevrimiçi alışveriş yaptığınızda, ürünleri teslim aldıktan sonraki 14 gün içinde genellikle gerekçe göstermeden cayma
+              hakkınızı kullanabilir, yani siparişi iptal edip ürünleri iade edebilirsiniz. Ardından ürünleri geri göndermek için 14 gün daha süreniz olur ve mağaza size geri ödeme yapmak zorundadır.
             </p>
             <p>Bu hakkın olağan istisnaları şunlardır:</p>
             <ul>
               <li>size özel üretilen veya açıkça kişiselleştirilen ürünler;</li>
-              <li>çabuk bozulabilen veya son kullanma tarihi çabuk gelen ürünler;</li>
-              <li>sağlık veya hijyen nedeniyle açıldıktan sonra iade edilmesi uygun olmayan, mühürlü ürünler;</li>
+              <li>çabuk bozulabilen veya son kullanma tarihi kısa olan ürünler;</li>
+              <li>ambalajı mühürlü olup sağlık veya hijyen nedeniyle açıldıktan sonra iadeye uygun olmayan ürünler;</li>
               <li>mührü açılmış ses, görüntü veya yazılım kayıtları.</li>
             </ul>
           </>
@@ -184,8 +184,9 @@ export const trPages = {
         title: 'Kusurlu ürünler',
         body: (
           <p>
-            Ürünler yeterli kalitede, amacına uygun ve tanımlandığı gibi olmalıdır. Bir ürün kusurluysa, teslim aldıktan sonraki 30 gün içinde geri
-            ödeme karşılığında reddedebilirsiniz. Bu sürenin ardından genel olarak onarım veya değişim hakkınız vardır.
+            Ürünler yeterli kalitede (satisfactory quality), amacına uygun (fit for purpose) ve tanımlandığı gibi (as described) olmalıdır. Bir ürün
+            kusurluysa, teslim aldıktan sonraki 30 gün içinde ürünü reddedip paranızın tamamını geri isteyebilirsiniz. Bu sürenin ardından genel
+            olarak onarım veya değişim hakkınız vardır.
           </p>
         )
       },
@@ -195,7 +196,7 @@ export const trPages = {
         body: (
           <>
             <p>
-              Hesabınızdan siparişi açın. Sipariş teslim edildi olarak göründüğünde, sipariş sayfasında iade talebinde bulunma seçeneği çıkar.
+              Hesabınızdan siparişi açın. Sipariş teslim edildi olarak göründüğünde, sipariş sayfasında iade talebi oluşturma seçeneği görünür.
               Ürünleri seçin ve adımları izleyin.
             </p>
             <p>
@@ -233,7 +234,7 @@ export const trPages = {
       },
       {
         id: 'order',
-        title: 'Bir sipariş hakkında',
+        title: 'Siparişinizle ilgili',
         body: (
           <p>
             Lütfen sipariş numaranızı belirtin. Giriş yaptıktan sonra numarayı <Link href={`/${locale}/user/orders`}>siparişlerinizde</Link> bulabilirsiniz.
@@ -245,7 +246,7 @@ export const trPages = {
   }),
 
   terms: (locale: string): Props => ({
-    title: 'Koşullar',
+    title: 'Kullanım koşulları',
     intro: <p>Bu siteyi kullanma ve site üzerinden alışveriş yapma koşulları.</p>,
     sections: [
       {
@@ -253,8 +254,9 @@ export const trPages = {
         title: 'Biz kimiz?',
         body: (
           <p>
-            Bu siteyi <Biz field="legalName" locale={locale} /> işletir; kayıtlı adresi <Biz field="registeredAddress" locale={locale} />, şirket numarası{' '}
-            <Biz field="companyNumber" locale={locale} />. İletişim: <Biz field="contactEmail" locale={locale} />.
+            Bu siteyi, kayıtlı adresi <Biz field="registeredAddress" locale={locale} /> ve şirket numarası{' '}
+            <Biz field="companyNumber" locale={locale} /> olan <Biz field="legalName" locale={locale} /> işletir. İletişim:{' '}
+            <Biz field="contactEmail" locale={locale} />.
           </p>
         )
       },
@@ -264,19 +266,19 @@ export const trPages = {
         body: (
           <p>
             Ürünleri bağımsız mağazalar satar ve gönderir. Sipariş verdiğinizde, ürünü satın alma sözleşmesi sizinle ürünü satan mağaza arasında
-            kurulur. Site; göz atmanızı, tek bir sepet doldurmanızı ve tek seferde ödeme yapmanızı sağlar.
+            kurulur. Site, ürünlere göz atmanızı, tek bir sepet doldurmanızı ve tek seferde ödeme yapmanızı sağlar.
           </p>
         )
       },
       {
         id: 'prices',
         title: 'Fiyatlar ve siparişler',
-        body: <p>Fiyatlar sterlin cinsinden gösterilir. Her mağazanın fiyatı ve teslimat ücreti, siparişi vermeden önce ödeme sırasında gösterilir.</p>
+        body: <p>Fiyatlar İngiliz sterlini (£) cinsinden gösterilir. Her mağazanın fiyatı ve teslimat ücreti, siparişi vermeden önce ödeme sırasında gösterilir.</p>
       },
       {
         id: 'cancel',
         title: 'İptal ve iade',
-        body: <p>İptal etme ve kusurlu ürünleri iade etme yasal haklarınız İade ve geri ödeme sayfasında açıklanmıştır. Bu koşulların hiçbiri onları sınırlamaz.</p>
+        body: <p>Siparişi iptal etme (cayma) ve kusurlu ürünleri iade etme konusundaki yasal haklarınız İade ve geri ödeme sayfasında açıklanmıştır. Bu koşulların hiçbir hükmü bu hakları sınırlamaz.</p>
       },
       {
         id: 'account',
@@ -292,7 +294,7 @@ export const trPages = {
     sections: [
       {
         id: 'who',
-        title: 'Sorumlu kim?',
+        title: 'Veri sorumlusu kim?',
         body: (
           <p>
             <Biz field="legalName" locale={locale} />, <Biz field="registeredAddress" locale={locale} />. İletişim: <Biz field="contactEmail" locale={locale} />.
@@ -304,7 +306,7 @@ export const trPages = {
         title: 'Neleri saklıyoruz?',
         body: (
           <ul>
-            <li>Hesap: adınız ve e-posta adresiniz ile korumalı biçimde şifreniz.</li>
+            <li>Hesap: adınız, e-posta adresiniz ve korumalı biçimde saklanan şifreniz.</li>
             <li>Eklediğiniz veya ödeme sırasında kullandığınız adresler.</li>
             <li>Alışveriş yaparken sepetiniz.</li>
             <li>Siparişler: mağazaların ürünleri gönderebilmesi ve sizin hesabınızda görebilmeniz için ürünler, fiyatlar, adresler ve teslimat seçimleri.</li>
@@ -346,8 +348,9 @@ export const trPages = {
         title: 'Haklarınız',
         body: (
           <p>
-            Kişisel verilerinizi görmeyi, düzeltmeyi veya silmeyi, ayrıca kullanımına itiraz etmeyi veya kısıtlanmasını istemeyi talep edebilirsiniz.
-            Bunun için yukarıdaki bilgilerle bize ulaşın. Ayrıca Birleşik Krallık Bilgi Komiserliği&apos;ne (Information Commissioner&apos;s Office) şikâyette bulunabilirsiniz.
+            Kişisel verilerinizi görmeyi, düzeltilmesini veya silinmesini, kullanımına itiraz etmeyi ya da kullanımının kısıtlanmasını talep
+            edebilirsiniz. Bunun için yukarıdaki bilgilerle bize ulaşın. Ayrıca Birleşik Krallık&apos;ın veri koruma kurumu Bilgi Komiserliği
+            Ofisi&apos;ne (Information Commissioner&apos;s Office, ICO) şikâyette bulunabilirsiniz.
           </p>
         )
       },
@@ -368,8 +371,8 @@ export const trPages = {
     title: 'Çerezler',
     intro: (
       <p>
-        Bu site, hepsi çalışması için gerekli olan üç kendi çerezini yerleştirir. Analiz veya reklam çerezi yerleştirmez. Bazı fotoğraflar ve ana sayfa
-        videosu başka şirketlerden gelir; onlar da çerez yerleştirebilir (aşağıya bakın).
+        Bu site, çalışması için gerekli olan, kendisine ait üç çerez kullanır. Analiz veya reklam çerezi kullanmaz. Bazı fotoğraflar ve ana sayfa
+        videosu başka şirketlerden gelir; bu şirketler de çerez yerleştirebilir (aşağıya bakın).
       </p>
     ),
     sections: [
@@ -381,7 +384,7 @@ export const trPages = {
             <table className="w-full min-w-[480px] border-collapse text-left text-[15px]">
               <thead>
                 <tr className="border-b border-line-strong">
-                  <th className="py-2 pr-4 font-medium">Ad</th>
+                  <th className="py-2 pr-4 font-medium">Çerez adı</th>
                   <th className="py-2 pr-4 font-medium">Ne işe yarar?</th>
                   <th className="py-2 font-medium">Süre</th>
                 </tr>
@@ -399,7 +402,7 @@ export const trPages = {
                 </tr>
                 <tr className="border-b border-line align-top">
                   <td className="py-2 pr-4">_medusa_cache_id</td>
-                  <td className="py-2 pr-4">Sitenin saklanan sayfalarının düzgün çalışmasını sağlayan anonim bir kimlik.</td>
+                  <td className="py-2 pr-4">Önbelleğe alınmış sayfaların düzgün çalışmasını sağlayan anonim bir kimlik.</td>
                   <td className="py-2">24 saat</td>
                 </tr>
               </tbody>
@@ -424,7 +427,7 @@ export const trPages = {
         body: (
           <p>
             Ürün fotoğrafları ve ana sayfa videosu şu anda Pexels&apos;ten (images.pexels.com ve videos.pexels.com) yüklenmektedir. Bu nedenle Pexels ve ağ
-            sağlayıcısı Cloudflare IP adresinizi alır ve kendi çerezlerini (<code>__cf_bm</code>, <code>_cfuvid</code>) yerleştirebilir. Bu çerezleri biz denetlemiyoruz.
+            sağlayıcısı Cloudflare IP adresinizi alır ve kendi çerezlerini (<code>__cf_bm</code>, <code>_cfuvid</code>) yerleştirebilir. Bu çerezler üzerinde kontrolümüz yoktur.
           </p>
         )
       },
