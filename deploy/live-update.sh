@@ -193,7 +193,7 @@ fi
 
 step "10/10 checks"
 bash "$API_DIR/src/scripts/check-catalogue.sh" http://127.0.0.1:9000 "$PK" | grep -E 'FAIL|CHECK' || true
-for u in / /gb /gb/categories/women /gb/categories/jewellery /gb/sale /gb/sellers /gb/help /gb/products/does-not-exist; do
+for u in / /gb /tr /gb/categories/women /tr/categories/women /gb/categories/jewellery /gb/sale /gb/sellers /gb/help /tr/help /sitemap.xml /gb/products/does-not-exist /tr/products/does-not-exist; do
   printf '%-36s %s\n' "$u" "$(curl -s -o /dev/null -m 30 -w '%{http_code}' "http://127.0.0.1:13000$u")"
 done
 systemctl is-active mercur-api mercur-storefront
