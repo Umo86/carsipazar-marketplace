@@ -144,6 +144,9 @@ PANEL_FAIL=""
 for app in admin vendor; do
   APP_DIR=$ROOT/apps/$app
   case $app in admin) BASEPATH=/dashboard;; vendor) BASEPATH=/seller;; esac
+  # PANEL_BASE=/ in apps/<panel>/.env: the panel is built for the root of its own subdomain.
+  PB=$(envval "$APP_DIR/.env" PANEL_BASE 2>/dev/null || true)
+  [ -n "$PB" ] && BASEPATH=${PB%/}
   BURL=$( { envval "$APP_DIR/.env" VITE_MERCUR_BACKEND_URL; envval "$APP_DIR/.env" MERCUR_BACKEND_URL; } 2>/dev/null | grep . | head -1)
   if [ -z "$BURL" ]; then
     echo "$app panel: NOT rebuilt (no VITE_MERCUR_BACKEND_URL in apps/$app/.env; see deploy/STRIPE-SETUP.md)"
