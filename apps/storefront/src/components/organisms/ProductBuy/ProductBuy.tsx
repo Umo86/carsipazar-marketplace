@@ -12,6 +12,7 @@ import { useCartContext } from '@/components/providers';
 import { useCartDrawer } from '@/components/providers/Cart/drawer';
 import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { facetLabel, facetValue } from '@/lib/i18n/catalogue';
+import { localTitle } from '@/lib/i18n/local-text';
 import { MinusThinIcon, PlusIcon } from '@/icons';
 import {
   StoreOffer,
@@ -148,6 +149,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
           item: {
             thumbnail: product.thumbnail || '',
             product_title: product.title,
+            product: { id: product.id, title: product.title, metadata: product.metadata } as never,
             quantity: chosenQuantity,
             subtotal: subtotal * chosenQuantity,
             total: total * chosenQuantity,
@@ -176,7 +178,7 @@ export function ProductBuy({ product, offers, locale, user, children }: Props) {
         </p>
       ) : null}
       <h1 className="heading-md" data-testid="product-title">
-        {product.title}
+        {localTitle(product, locale)}
       </h1>
 
       <div className="mt-3 flex flex-wrap items-baseline gap-x-3" data-testid="product-price-container">

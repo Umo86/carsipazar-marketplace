@@ -3,6 +3,7 @@ import { Metadata } from "next"
 import { headers } from "next/headers"
 
 import { buildHreflangAlternates } from "@/lib/helpers/hreflang"
+import { localTitle } from "@/lib/i18n/local-text"
 import { getMessages } from "@/lib/i18n/server"
 import { SITE_NAME } from "@/lib/site"
 
@@ -22,12 +23,14 @@ export const generateProductMetadata = async (
     locale,
   })
   const { t } = getMessages(locale)
+  // /tr shows the Turkish title where the product has one; /gb is the English title as before
+  const title = localTitle(product, locale)
 
   return {
-    title: shop ? `${product?.title} | ${shop}` : product?.title,
+    title: shop ? `${title} | ${shop}` : title,
     description: shop
-      ? t('product.metaDescShop', { title: product?.title ?? '', shop, site: SITE_NAME })
-      : t('product.metaDesc', { title: product?.title ?? '', site: SITE_NAME }),
+      ? t('product.metaDescShop', { title, shop, site: SITE_NAME })
+      : t('product.metaDesc', { title, site: SITE_NAME }),
     robots: "index, follow",
     metadataBase: new URL(baseUrl),
     alternates: {
@@ -36,8 +39,8 @@ export const generateProductMetadata = async (
     },
 
     openGraph: {
-      title: product?.title,
-      description: `${product?.title} - ${SITE_NAME}`,
+      title,
+      description: `${title} - ${SITE_NAME}`,
       url: canonical,
       siteName: SITE_NAME,
       images: [
@@ -47,15 +50,15 @@ export const generateProductMetadata = async (
             `${protocol}://${host}/images/placeholder.svg`,
           width: 1200,
           height: 630,
-          alt: product?.title,
+          alt: title,
         },
       ],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: product?.title,
-      description: `${product?.title} - ${SITE_NAME}`,
+      title,
+      description: `${title} - ${SITE_NAME}`,
       images: [
         product?.thumbnail || `${protocol}://${host}/images/placeholder.svg`,
       ],

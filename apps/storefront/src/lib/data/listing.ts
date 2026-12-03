@@ -6,6 +6,7 @@ import { sdk } from '@/lib/client';
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 import { getOfferIndex, priceFromOffers, scopeOffers, cheapestOffer, type CardInfo } from './offer-index';
 import { expandQuery, foldTr } from '@/lib/i18n/catalogue';
+import { turkishSearchText } from '@/lib/i18n/local-text';
 import { getCategoryTree } from './category-tree';
 import { getRegion } from './regions';
 
@@ -94,7 +95,7 @@ export const parseListingParams = (raw: RawParams): ListingParams => {
 /* ------------------------------------------------------------------ raw fetching */
 
 const LISTING_FIELDS =
-  'id,title,handle,description,thumbnail,created_at,*images,*variants.options,*product_attribute_values,*product_attribute_values.attribute,+material';
+  'id,title,handle,description,thumbnail,created_at,*images,*variants.options,*product_attribute_values,*product_attribute_values.attribute,+material,metadata';
 
 export const getProductIdsForSeller = async (sellerId: string): Promise<string[]> => {
   const { byProduct } = await getOfferIndex();
@@ -219,7 +220,9 @@ const searchProducts = async (
   const { byProduct } = await getOfferIndex();
   const out: { product: HttpTypes.StoreProduct; rank: number }[] = [];
   for (const product of all) {
-    const title = product.title ?? '';
+    // /tr also searches the Turkish title and description stored on the product's metadata
+    const trText = turkishSearchText(product, locale);
+    const title = `${product.title ?? ''} ${trText.title}`.trim();
     const attrs = ((product as unknown as { product_attribute_values?: { name?: string }[] }).product_attribute_values ?? [])
       .map((v) => v.name ?? '')
       .join(' ');
@@ -227,7 +230,7 @@ const searchProducts = async (
     const material = String((product as unknown as { material?: string }).material ?? '');
     const shops = (byProduct[product.id] ?? []).map((o) => o.shop).join(' ');
     if (hasGroups(groups, fold(title))) out.push({ product, rank: 0 });
-    else if (hasGroups(groups, fold(`${title} ${stripTags(product.description ?? '')} ${attrs} ${options} ${material}`))) out.push({ product, rank: 1 });
+    else if (hasGroups(groups, fold(`${title} ${stripTags(product.description ?? '')} ${stripTags(trText.description)} ${attrs} ${options} ${material}`))) out.push({ product, rank: 1 });
     else if (hasGroups(groups, fold(`${title} ${shops}`))) out.push({ product, rank: 2 });
   }
   return out;

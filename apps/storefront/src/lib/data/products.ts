@@ -9,7 +9,7 @@ import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 import { getRegion, retrieveRegion } from './regions';
 
 const PRODUCT_LIST_FIELDS =
-  '*variants.calculated_price,+variants.inventory_quantity,*variants.options,*attribute_values,*attribute_values.attribute';
+  '+metadata,*variants.calculated_price,+variants.inventory_quantity,*variants.options,*attribute_values,*attribute_values.attribute';
 
 export type SearchFacetBucket = { value: string; count: number };
 

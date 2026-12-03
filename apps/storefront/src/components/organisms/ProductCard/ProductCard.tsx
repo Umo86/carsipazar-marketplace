@@ -9,6 +9,7 @@ import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedL
 import { useT } from '@/components/providers/Locale/LocaleProvider';
 import type { CardInfo } from '@/lib/data/offer-index';
 import { formatMoney } from '@/lib/helpers/get-card-price';
+import { localTitle } from '@/lib/i18n/local-text';
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 
@@ -35,12 +36,12 @@ export const ProductCard = ({
   priority?: boolean;
   sizes?: string;
 }) => {
-  const { t } = useT();
+  const { t, locale } = useT();
   if (!product) return null;
 
   const storeProduct = product as HttpTypes.StoreProduct;
   const price = info?.price ?? null;
-  const title = String(product.title || t('product.fallbackTitle'));
+  const title = String(localTitle(product as never, locale) || t('product.fallbackTitle'));
   const shop = info?.shop ?? null;
   const images = (storeProduct.images ?? []) as { url: string }[];
   const first = product.thumbnail || images[0]?.url || null;

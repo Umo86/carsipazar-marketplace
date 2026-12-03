@@ -25,6 +25,7 @@ import { checkoutPassHeaders, hasCheckoutPass } from './checkout-pass';
 import { retrieveCustomer, syncCustomerLang } from './customer';
 import { listCartShippingMethods } from './fulfillment';
 import { getRegion } from './regions';
+import { localLineTitle } from '@/lib/i18n/local-text';
 
 export async function retrieveCart(cartId?: string) {
   const id = cartId || (await getCartId());
@@ -466,7 +467,7 @@ function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>, lo
     const key = seller?.id ?? 'x';
     if (!bySeller.has(key)) bySeller.set(key, { name: seller?.name ?? t('common.shop'), handle: seller?.handle, items: [] });
     bySeller.get(key)!.items.push({
-      t: String(it.product_title ?? it.title ?? '').slice(0, 70),
+      t: localLineTitle(it, locale).slice(0, 70),
       o: Object.values(it.variant_option_values ?? {}).join(', ').slice(0, 40),
       q: it.quantity,
       p: it.subtotal ?? 0

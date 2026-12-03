@@ -12,6 +12,8 @@
  *   4. creates the Colour, Size and Material attributes (reusing the seed's);
  *   5. creates 8 fictional sample shops;
  *   6. creates the sample products and their offers (GBP prices on offers);
+ *   6b. stores the Turkish text (data/products.tr.ts, data/shops.tr.ts) on the products' and shops'
+ *      metadata (title_tr, description_tr), on every run, so existing rows are updated too;
  *   7. creates sale price lists for the products flagged `sale`;
  *   8. revalidates the storefront cache tags.
  *
@@ -37,6 +39,7 @@ import {
   deleteProductAttributeValuesWorkflow,
   deleteSellersWorkflow,
   suspendSellerWorkflow,
+  updateSellersWorkflow,
   updateProductAttributeValuesWorkflow,
   updateProductAttributesWorkflow,
   upsertProductAttributeValuesWorkflow,
@@ -56,12 +59,15 @@ import {
   deleteStockLocationsWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
   updateProductCategoriesWorkflow,
+  updateProductsWorkflow,
   updateRegionsWorkflow,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { randomBytes } from "crypto"
 import categoryTree from "./data/category-tree.json"
 import { SHOPS, ShopSpec } from "./data/shops"
+import { PRODUCTS_TR } from "./data/products.tr"
+import { SHOPS_TR } from "./data/shops.tr"
 import {
   COLOURS,
   DEPARTMENT_BANNERS,
@@ -688,6 +694,51 @@ export default async function catalogue({ container }: ExecArgs) {
     })
   }
   summary.products_created = toCreate.length
+
+  /* ================================================ 6b. Turkish text (metadata) */
+  // Stored next to the English fields, which stay untouched: product metadata.title_tr /
+  // description_tr and seller metadata.description_tr. Other metadata keys are kept. A product or
+  // shop with no entry in the translation files has the keys removed, so the shop shows the English text.
+  log("Step 6b: Turkish text on metadata")
+  {
+    const withTr = (cur: any, tr: Record<string, string | undefined>) => {
+      const next: Record<string, unknown> = { ...(cur ?? {}) }
+      for (const [k, v] of Object.entries(tr)) {
+        if (typeof v === "string" && v.trim()) next[k] = v
+        else delete next[k]
+      }
+      return next
+    }
+    let productsTr = 0
+    const { data: trProducts } = await query.graph({
+      entity: "product",
+      fields: ["id", "handle", "metadata"],
+      filters: { handle: planned.map((p) => p.handle) },
+      pagination: { take: 10000 },
+    })
+    for (const p of trProducts as any[]) {
+      const tr = PRODUCTS_TR[p.handle]
+      const next = withTr(p.metadata, { title_tr: tr?.title, description_tr: tr?.description })
+      if (sameJson(p.metadata ?? {}, next)) continue
+      await updateProductsWorkflow(container).run({ input: { selector: { id: p.id }, update: { metadata: next } } as any })
+      productsTr++
+    }
+    let shopsTr = 0
+    for (const shop of shops.values()) {
+      const { data: [cur] } = await query.graph({ entity: "seller", fields: ["id", "metadata"], filters: { id: shop.sellerId } })
+      const next = withTr((cur as any)?.metadata, { description_tr: SHOPS_TR[shop.spec.key]?.description })
+      if (sameJson((cur as any)?.metadata ?? {}, next)) continue
+      await updateSellersWorkflow(container).run({ input: { selector: { id: shop.sellerId }, update: { metadata: next } } })
+      shopsTr++
+    }
+    summary.turkish_text = {
+      products_updated: productsTr,
+      shops_updated: shopsTr,
+      products_with_translation: planned.filter((p) => PRODUCTS_TR[p.handle]).length,
+      shops_with_translation: SHOPS.filter((s) => SHOPS_TR[s.key]).length,
+      unknown_handles_in_products_tr: Object.keys(PRODUCTS_TR).filter((h) => !usedHandles.has(h)),
+    }
+  }
 
   /* ============================================================= 7. offers */
   log("Step 7: offers")

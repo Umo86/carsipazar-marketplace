@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cookies as nextCookies } from 'next/headers';
 
-import { DEFAULT_LOCALE } from '@/lib/i18n/locale';
+import { DEFAULT_LOCALE, langOf } from '@/lib/i18n/locale';
 import { getMessages } from '@/lib/i18n/server';
 
 import { sdk } from '../client';
@@ -33,14 +33,28 @@ export type OrderView = {
   fromAccount: boolean;
 };
 
-function fromGroup(g: any, shopFallback: string): OrderView {
+/** product handle -> Turkish title, for the lines of an order (the order only keeps the English title as a snapshot). */
+async function turkishTitles(group: any): Promise<Record<string, string>> {
+  const ids = [...new Set<string>((group?.orders ?? []).flatMap((o: any) => (o.items ?? []).map((i: any) => i.product_handle)).filter(Boolean))];
+  if (!ids.length) return {};
+  try {
+    const { products } = (await sdk.store.products.query({ handle: ids, fields: 'id,handle,+metadata', limit: ids.length, fetchOptions: { cache: 'no-store' } } as never)) as unknown as {
+      products: { handle: string; metadata?: Record<string, unknown> | null }[];
+    };
+    return Object.fromEntries(products.flatMap((p) => (typeof p.metadata?.title_tr === 'string' && p.metadata.title_tr ? [[p.handle, p.metadata.title_tr as string]] : [])));
+  } catch {
+    return {};
+  }
+}
+
+function fromGroup(g: any, shopFallback: string, trTitles: Record<string, string> = {}): OrderView {
   const shops: OrderShop[] = (g.orders ?? []).map((o: any) => ({
     name: o.seller?.name ?? shopFallback,
     handle: o.seller?.handle,
     orderNo: o.display_id,
     status: o.status,
     lines: (o.items ?? []).map((i: any) => ({
-      title: i.product_title ?? i.title,
+      title: trTitles[i.product_handle] ?? i.product_title ?? i.title,
       option: i.variant_title && i.variant_title !== i.product_title ? i.variant_title : undefined,
       qty: i.quantity,
       total: i.total ?? i.unit_price * i.quantity,
@@ -76,7 +90,7 @@ export async function getOrderView(id: string, locale: string = DEFAULT_LOCALE):
     )
       .then(r => r.order_group)
       .catch(() => null);
-    if (group) return fromGroup(group, shopFallback);
+    if (group) return fromGroup(group, shopFallback, langOf(locale) === 'tr' ? await turkishTitles(group) : {});
   }
   try {
     const jar = await nextCookies();

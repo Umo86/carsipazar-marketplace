@@ -59,6 +59,7 @@ export const OfferCard = ({
           item: {
             thumbnail: product?.thumbnail || "",
             product_title: product?.title,
+            product: product ? { id: product.id, title: product.title, metadata: product.metadata } as never : undefined,
             quantity: 1,
             subtotal,
             total,
