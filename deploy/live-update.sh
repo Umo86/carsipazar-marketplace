@@ -79,13 +79,18 @@ systemctl restart mercur-api || die "could not restart mercur-api"
 wait_http http://127.0.0.1:9000/health 200 90 || die "API did not come back"
 sleep 30
 PK=$(envval "$SF_ENV" NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY)
-for i in $(seq 1 30); do
-  N=$(curl -s -g -m 20 -H "x-publishable-api-key: $PK" "http://127.0.0.1:9000/store/offers?limit=1&fields=id" | grep -o '"count":[0-9]*' | cut -d: -f2)
-  echo "offers visible in the store: ${N:-?}"
-  [ "${N:-0}" -ge 200 ] && break
+# The API's "count" field is an estimate, so count real rows: with EXPECT offers in the catalogue,
+# the page starting at the last offer must hold exactly one row (none = still indexing, two = stale index).
+EXPECT=$(grep -o '"offers": [0-9]*' "$CAT_LOG" | tail -1 | grep -o '[0-9]*$')
+[ -n "$EXPECT" ] || die "could not read the expected offer count from $CAT_LOG"
+OK=0
+for i in $(seq 1 40); do
+  N=$(curl -s -g -m 20 -H "x-publishable-api-key: $PK" "http://127.0.0.1:9000/store/offers?limit=2&offset=$((EXPECT - 1))&fields=id" | grep -o '"id":' | wc -l)
+  echo "rows from offer $EXPECT onward: $N (want 1)"
+  [ "$N" = 1 ] && { OK=1; break; }
   sleep 5
 done
-[ "${N:-0}" -ge 200 ] || die "offer index did not rebuild"
+[ "$OK" = 1 ] || die "offer index did not rebuild to $EXPECT offers"
 
 step "6/8 build storefront (site is briefly unavailable)"
 systemctl stop mercur-storefront
