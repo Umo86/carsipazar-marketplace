@@ -575,3 +575,63 @@ button:disabled svg path {
     transition: none;
   }
 }
+
+/* Logo (src/components/atoms/Logo). All sizes are in em: set font-size on the element to scale it.
+   Bodoni Moda Variable ships with a weight axis only (no optical-size axis), so there is nothing to pin: its
+   default cut is the sturdy text cut. */
+.cp-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  /* top/bottom 0.3em, right 0.55em, left 0.4em + eyelet 0.22em + gap 0.3em (the eyelet is part of the tag's mask) */
+  padding: 0.3em 0.55em 0.3em 0.92em;
+  color: #111111; /* the string */
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-optical-sizing: none;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+.cp-logo--dark {
+  color: #ffffff;
+}
+.cp-logo__tag {
+  position: absolute;
+  inset: 0;
+  background: #b40e29;
+  border-radius: 0.08em;
+  /* the eyelet: a real hole 0.22em across, centred 0.51em from the left edge, half way down */
+  -webkit-mask-image: radial-gradient(circle at 0.51em 50%, transparent calc(0.11em - 0.4px), #000 calc(0.11em + 0.4px));
+  mask-image: radial-gradient(circle at 0.51em 50%, transparent calc(0.11em - 0.4px), #000 calc(0.11em + 0.4px));
+}
+.cp-logo__name {
+  position: relative;
+  color: #ffffff;
+}
+.cp-logo__string {
+  position: absolute;
+  left: -0.9em;
+  top: -0.4em;
+  width: 1.5em;
+  height: 1.3em;
+  overflow: visible;
+  pointer-events: none;
+  color: inherit;
+}
+.cp-logo__string path {
+  stroke-width: max(1px, 0.025em); /* with non-scaling-stroke this is screen pixels: never thinner than 1px */
+}
+/* Focus ring: drawn round the tag itself, not the taller 44px tap area of the link. */
+.cp-logo-link:focus-visible {
+  outline: none;
+}
+.cp-logo-link:focus-visible > .cp-logo {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 2px;
+  border-radius: 0.08em;
+}

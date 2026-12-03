@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-import { Wordmark } from '@/components/atoms/Wordmark/Wordmark';
+import { Logo } from '@/components/atoms/Logo/Logo';
 import { CartButton } from '@/components/cells/CartButton/CartButton';
 import CountrySelector from '@/components/molecules/CountrySelector/CountrySelector';
 import { CartIcon } from '@/icons';
@@ -58,11 +58,11 @@ export const Header = async ({ locale }: { locale: string }) => {
             <MenuButton />
             <Link
               href={`/${locale}`}
-              className="flex h-11 items-center text-[22px] text-ink md:text-[26px]"
+              className="cp-logo-link flex h-11 items-center text-[18px] md:text-[24px]"
               aria-label={t('header.home')}
               data-testid="header-logo-link"
             >
-              <Wordmark />
+              <Logo />
             </Link>
           </div>
           <div className="order-last mb-3 w-full md:order-none md:mb-0 md:max-w-[640px] md:flex-1">
