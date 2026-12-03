@@ -22,6 +22,7 @@ export const ORDER_FIELDS = [
   "items.title",
   "items.product_title",
   "items.variant_title",
+  "items.product.metadata",
   "items.quantity",
   "items.subtotal",
   "shipping_methods.name",
@@ -97,7 +98,8 @@ const deliveryName = (name: string, lang: Lang) => (lang === "tr" ? DELIVERY_NAM
 
 export function toShopOrder(order: any, lang: Lang = "en"): ShopOrder {
   const lines = (order.items ?? []).map((i: any) => ({
-    title: i.product_title || i.title,
+    // Turkish emails name the item by the product's Turkish title (metadata.title_tr) when it has one
+    title: (lang === "tr" && typeof i.product?.metadata?.title_tr === "string" && i.product.metadata.title_tr.trim()) || i.product_title || i.title,
     variant: i.variant_title || null,
     qty: toNumber(i.quantity),
     lineTotal: toNumber(i.subtotal),

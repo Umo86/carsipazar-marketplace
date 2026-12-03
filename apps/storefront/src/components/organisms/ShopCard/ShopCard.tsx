@@ -1,9 +1,10 @@
 import Link from 'next/link';
 
 import { Picture } from '@/components/atoms/Picture/Picture';
+import { localShopDescription } from '@/lib/i18n/local-text';
 import { initialsOf, plainText } from '@/lib/helpers/plain-text';
 
-type Shop = { id: string; name: string; handle: string; description?: string | null; banner?: string | null };
+type Shop = { id: string; name: string; handle: string; description?: string | null; metadata?: Record<string, unknown> | null; banner?: string | null };
 
 /** The one shop card: banner photo (or initials on mist), name, two lines of description. Used on /sellers, home and search. */
 export function ShopCard({
@@ -17,7 +18,7 @@ export function ShopCard({
   sizes?: string;
   as?: 'h2' | 'h3';
 }) {
-  const about = plainText(shop.description, locale);
+  const about = plainText(localShopDescription(shop, locale), locale);
   return (
     <Link href={`/${locale}/sellers/${shop.handle}`} prefetch={false} className="group block" data-testid="shop-card">
       {shop.banner ? (

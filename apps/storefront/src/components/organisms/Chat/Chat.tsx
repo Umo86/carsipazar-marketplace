@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 
 const ChatBox = dynamic(() => import('@/components/cells/ChatBox/ChatBox').then(m => m.ChatBox), { ssr: false });
 import { useT } from '@/components/providers/Locale/LocaleProvider';
+import { localTitle } from '@/lib/i18n/local-text';
 import { Modal } from '@/components/molecules/Modal/Modal';
 import { MessageIcon } from '@/icons';
 import { SellerDTO } from '@mercurjs/types';
@@ -36,7 +37,7 @@ export const Chat = ({
   variant?: 'tonal' | 'filled';
   buttonSize?: 'small' | 'large';
 }) => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [modal, setModal] = useState(false);
 
   if (!TALKJS_APP_ID) {
@@ -69,7 +70,7 @@ export const Chat = ({
             <ChatBox
               order_id={order_id}
               product_id={product?.id}
-              subject={subject || product?.title || null}
+              subject={subject || (product ? localTitle(product as never, locale) : null) || null}
               currentUser={{
                 id: user.id,
                 name: userName,

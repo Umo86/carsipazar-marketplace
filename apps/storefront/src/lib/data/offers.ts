@@ -13,7 +13,7 @@ import { getRegion } from './regions';
 const OFFER_FIELDS =
   '+seller.logo,+seller.banner,+seller.is_premium,' +
   '+calculated_price,+inventory_quantity,' +
-  '+product.id,+product.title,+product.handle,+product.thumbnail';
+  '+product.id,+product.title,+product.handle,+product.thumbnail,+product.metadata';
 
 export const listOffers = async ({
   productId,

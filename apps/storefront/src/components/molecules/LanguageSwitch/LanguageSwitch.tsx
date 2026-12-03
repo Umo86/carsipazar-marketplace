@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 
+import { LocaleFlag } from '@/components/atoms/Flag/Flag';
 import { useLocale, useT } from '@/components/providers/Locale/LocaleProvider';
 import { LOCALE_CODES, SITE_LOCALES, htmlLangOf, type SiteLocale } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
@@ -21,7 +22,8 @@ function Switch({ pathname, search, className, testId }: { pathname: string | nu
         <span key={code} className="inline-flex items-center gap-2">
           {i > 0 && <span aria-hidden="true" className="text-soft">|</span>}
           {code === locale ? (
-            <span aria-current="true" lang={htmlLangOf(code)} className="font-medium">
+            <span aria-current="true" lang={htmlLangOf(code)} className="inline-flex items-center gap-1.5 font-medium">
+              <LocaleFlag code={code} />
               {SITE_LOCALES[code].label}
             </span>
           ) : (
@@ -30,8 +32,9 @@ function Switch({ pathname, search, className, testId }: { pathname: string | nu
               lang={htmlLangOf(code)}
               hrefLang={htmlLangOf(code)}
               data-lang-link={code}
-              className="inline-flex min-h-[44px] items-center hover:underline md:min-h-0 md:py-1"
+              className="inline-flex min-h-[44px] items-center gap-1.5 hover:underline md:min-h-0 md:py-1"
             >
+              <LocaleFlag code={code} />
               {SITE_LOCALES[code].label}
             </a>
           )}

@@ -20,6 +20,7 @@ export function TrackView({ product }: { product: HttpTypes.StoreProduct }) {
       id: product.id,
       handle: product.handle,
       title: product.title,
+      metadata: typeof product.metadata?.title_tr === 'string' ? { title_tr: product.metadata.title_tr } : null,
       thumbnail: product.thumbnail
     });
     // Save once per product page view.

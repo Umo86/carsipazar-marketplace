@@ -16,6 +16,8 @@ const toCardProduct = (p: HttpTypes.StoreProduct) =>
   ({
     id: p.id,
     title: p.title,
+    // only the Turkish title travels with the card (not the whole metadata)
+    metadata: typeof p.metadata?.title_tr === 'string' ? { title_tr: p.metadata.title_tr } : null,
     handle: p.handle,
     thumbnail: p.thumbnail,
     images: (p.images ?? []).slice(0, 2).map((i) => ({ id: i.id, url: i.url })),

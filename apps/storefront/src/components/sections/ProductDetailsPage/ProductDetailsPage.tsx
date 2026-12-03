@@ -18,11 +18,12 @@ import { getOfferPrice } from '@/lib/helpers/get-card-price';
 import { sanitizeRichText } from '@/lib/helpers/sanitize-rich-text';
 import { facetLabel, facetValue, localizeTree } from '@/lib/i18n/catalogue';
 import { countryOf } from '@/lib/i18n/locale';
+import { localDescription, localTitle } from '@/lib/i18n/local-text';
 import { getMessages } from '@/lib/i18n/server';
 import { SITE_NAME } from '@/lib/site';
 
 const PRODUCT_PAGE_FIELDS =
-  '*variants.calculated_price,+variants.inventory_quantity,*variants.options,*variants.options.option,*options,*options.values,*images,*categories,*product_attribute_values,*product_attribute_values.attribute,+material';
+  '+metadata,*variants.calculated_price,+variants.inventory_quantity,*variants.options,*variants.options.option,*options,*options.values,*images,*categories,*product_attribute_values,*product_attribute_values.attribute,+material';
 
 const Disclosure = ({ title, children, open = false, id }: { title: string; children: React.ReactNode; open?: boolean; id: string }) => (
   <details open={open} className="group border-b border-line first:border-t" data-testid={`accordion-${id}`}>
@@ -57,6 +58,8 @@ export const ProductDetailsPage = async ({
   }).then(({ response }) => response.products[0]);
 
   if (!product) notFound();
+  const title = localTitle(product, locale);
+  const description = localDescription(product, locale);
 
   const [{ offers }, user, tree] = await Promise.all([
     listOffers({ productId: product.id, countryCode: country }),
@@ -79,7 +82,7 @@ export const ProductDetailsPage = async ({
   const crumbs = [
     { label: t('crumb.home'), path: '' },
     ...trail.map((c) => ({ label: c.name, path: `/categories/${c.handle}` })),
-    { label: product.title }
+    { label: title }
   ];
 
   // Rails: the same shop (only that shop's offers), and similar items: same category first, then its group, then the department.
@@ -140,8 +143,8 @@ export const ProductDetailsPage = async ({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.title,
-    description: product.description ? product.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : product.title,
+    name: title,
+    description: description ? description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : title,
     image: gallery.map((i) => i.url),
     ...(chosenVariant?.sku ? { sku: chosenVariant.sku } : {}),
     url,
@@ -195,11 +198,11 @@ export const ProductDetailsPage = async ({
       <TrackView product={product} />
       <Breadcrumb locale={locale} items={crumbs} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
-        <ProductGallery images={gallery} title={product.title} />
+        <ProductGallery images={gallery} title={title} />
         <ProductBuy product={product} offers={ranked} locale={locale} user={user}>
           <Disclosure id="description" title={t('product.description')} open>
-            {product.description ? (
-              <div className="product-details" dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }} />
+            {description ? (
+              <div className="product-details" dangerouslySetInnerHTML={{ __html: sanitizeRichText(description) }} />
             ) : (
               <p className="text-soft">{t('product.noDescription')}</p>
             )}

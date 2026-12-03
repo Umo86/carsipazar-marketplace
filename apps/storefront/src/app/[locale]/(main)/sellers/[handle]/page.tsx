@@ -13,6 +13,7 @@ import { buildHreflangAlternates } from '@/lib/helpers/hreflang';
 import { countryOf } from '@/lib/i18n/locale';
 import { getMessages } from '@/lib/i18n/server';
 import { initialsOf, plainText } from '@/lib/helpers/plain-text';
+import { localShopDescription } from '@/lib/i18n/local-text';
 import { SITE_NAME } from '@/lib/site';
 
 export async function generateMetadata({ params }: { params: Promise<{ handle: string; locale: string }> }): Promise<Metadata> {
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
   const { t } = getMessages(locale);
   const { canonical, languages } = buildHreflangAlternates({ baseUrl: getBaseUrl(), path: `/sellers/${handle}`, locale });
-  const description = plainText(seller.description, locale).slice(0, 160) || t('shop.metaDesc', { name: seller.name, site: SITE_NAME });
+  const description = plainText(localShopDescription(seller as never, locale), locale).slice(0, 160) || t('shop.metaDesc', { name: seller.name, site: SITE_NAME });
   return {
     title: seller.name,
     description,
@@ -49,7 +50,7 @@ async function SellerContent({ params, searchParams }: PageProps<'/[locale]/sell
 
   const { t } = getMessages(locale);
   const scope = { countryCode: countryOf(locale), locale, sellerId: seller.id };
-  const about = plainText(seller.description, locale);
+  const about = plainText(localShopDescription(seller as never, locale), locale);
 
   return (
     <div data-testid="shop-page">

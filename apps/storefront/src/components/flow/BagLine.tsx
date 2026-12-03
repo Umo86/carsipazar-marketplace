@@ -9,6 +9,7 @@ import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { lineOptionText } from '@/lib/i18n/catalogue';
 import { lineOptions } from '@/lib/flow-cart';
 import { convertToLocale } from '@/lib/helpers/money';
+import { localLineTitle } from '@/lib/i18n/local-text';
 
 type Props = {
   item: any;
@@ -24,6 +25,7 @@ export function BagLine({ item, currencyCode, size = 'page', pending, onNavigate
   const href = item.product_handle ? `/products/${item.product_handle}` : undefined;
   const { t, locale } = useT();
   const options = lineOptions(item);
+  const lineTitle = localLineTitle(item, locale);
   const dims = size === 'drawer' ? 'h-[104px] w-[78px]' : size === 'review' ? 'h-[80px] w-[60px]' : 'h-[132px] w-[99px]';
   const px = size === 'drawer' ? 78 : size === 'review' ? 60 : 99;
 
@@ -50,10 +52,10 @@ export function BagLine({ item, currencyCode, size = 'page', pending, onNavigate
             <p className="text-[14px] leading-[1.35]" data-testid="cart-item-title">
               {href ? (
                 <LocalizedClientLink href={href} onClick={onNavigate} className="hover:underline">
-                  {item.product_title}
+                  {lineTitle}
                 </LocalizedClientLink>
               ) : (
-                item.product_title
+                lineTitle
               )}
             </p>
             <div className="mt-1 text-[13px] text-soft" data-testid="cart-item-details">
@@ -70,7 +72,7 @@ export function BagLine({ item, currencyCode, size = 'page', pending, onNavigate
         {editable && size !== 'review' ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <UpdateCartItemButton quantity={item.quantity} lineItemId={item.id} max={item.stock} compact={size === 'drawer'} />
-            <DeleteCartItemButton id={item.id} title={item.product_title} />
+            <DeleteCartItemButton id={item.id} title={lineTitle} />
           </div>
         ) : null}
       </div>

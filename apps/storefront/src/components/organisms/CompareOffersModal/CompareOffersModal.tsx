@@ -57,6 +57,7 @@ export const CompareOffersModal = ({
           item: {
             thumbnail: offer.product?.thumbnail || '',
             product_title: offer.product?.title,
+            product: offer.product ? { id: offer.product.id, title: offer.product.title, metadata: offer.product.metadata } as never : undefined,
             quantity: 1,
             subtotal,
             total,
