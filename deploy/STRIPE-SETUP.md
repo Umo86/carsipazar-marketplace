@@ -131,7 +131,7 @@ Check in the admin panel: **Settings → Stripe** shows the key as set; **Integr
 
 ### Testing on the live site without opening it to the public
 
-*Available after the next storefront update. The server half is already in place; the storefront half (the private link) is not built yet. Do not try this section before that update.*
+The private link works once the site has been updated to the version that contains this guide. To switch the access off in a browser, open `https://carsipazar.co.uk/gb?checkout_pass=off` in it.
 
 You keep preview ON. The update script has already created a private pass for you on the server (it never prints it). In words: open your private test link once in your browser, then you can check out while everyone else still sees checkout switched off.
 
