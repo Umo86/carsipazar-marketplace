@@ -1,3 +1,4 @@
+import { categoryTitleTr } from '@/lib/i18n/catalogue';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { sdk } from '@/lib/client';
@@ -90,8 +91,12 @@ export const categoryTitle = (tree: TreeCategory[], category: TreeCategory, loca
   const trail = pathTo(tree, category);
   const dept = trail[0];
   if (trail.length === 1) return dept.name;
-  // Turkish has no possessive form to build, and the tree passed in already carries Turkish names.
+  // Turkish: the tree passed in already carries Turkish names; the wording rules live with the Turkish catalogue.
   const tr = locale === 'tr';
+  if (tr) {
+    const clash = tree.some((c) => c.id !== category.id && c.name === category.name && pathTo(tree, c)[0]?.id === dept.id);
+    return categoryTitleTr(trail, clash);
+  }
   const lc = (s: string) => (tr ? s.toLocaleLowerCase('tr') : s.toLowerCase());
   const lower = lc(category.name);
   if (lower.includes(lc(dept.name))) return category.name;

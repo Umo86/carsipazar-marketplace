@@ -17,7 +17,7 @@ export const homeTr: HomeContent = {
   promos: [
     {
       ...home.promos[0],
-      heading: 'Evinizi sıcacık yapın',
+      heading: 'Evinize sıcaklık katın',
       cta: { ...home.promos[0].cta, label: 'Ev ürünlerine göz atın' },
       photo: { ...home.promos[0].photo, alt: 'Koltuğu, kitaplığı ve yanan bir mumu olan sıcak, ahşap bir kulübe oturma odası' }
     },
@@ -29,7 +29,7 @@ export const homeTr: HomeContent = {
     }
   ],
   departments: {
-    heading: 'Departmana göre alışveriş',
+    heading: 'Kategoriler',
     shopsTile: {
       ...home.departments.shopsTile,
       label: 'Mağazalar',
@@ -48,7 +48,7 @@ export const homeTr: HomeContent = {
     { ...home.departmentCarousels[0], heading: 'Ev', viewAll: { ...home.departmentCarousels[0].viewAll, label: 'Tüm ev ürünlerini gör' } },
     { ...home.departmentCarousels[1], heading: 'Kadın', viewAll: { ...home.departmentCarousels[1].viewAll, label: 'Tüm kadın ürünlerini gör' } }
   ],
-  shops: { heading: 'CarsiPazar’daki mağazalar', viewAll: { ...home.shops.viewAll, label: 'Tüm mağazaları gör' } },
+  shops: { heading: "CarsiPazar'daki mağazalar", viewAll: { ...home.shops.viewAll, label: 'Tüm mağazaları gör' } },
   recentlyViewed: { heading: 'Son baktıklarınız' }
 };
 

@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState, type FC } from 'react';
 import type { HttpTypes } from '@medusajs/types';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { useT } from '@/components/providers/Locale/LocaleProvider';
+import { useLocale, useT } from '@/components/providers/Locale/LocaleProvider';
+import { deliveryDescription, deliveryName } from '@/lib/i18n/catalogue';
 import { setShippingMethod } from '@/lib/data/cart';
 import { calculatePriceForShippingOption } from '@/lib/data/fulfillment';
 import { convertToLocale } from '@/lib/helpers/money';
@@ -29,6 +30,7 @@ type ShippingProps = {
 
 const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShippingMethods }) => {
   const { t } = useT();
+  const locale = useLocale();
   const [calculated, setCalculated] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,8 +141,8 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
                               data-testid="delivery-option"
                             />
                             <span className="flex-1">
-                              <span className="block">{o.name}</span>
-                              {o.type?.description ? <span className="block text-[13px] text-soft">{o.type.description}</span> : null}
+                              <span className="block">{deliveryName(locale, o.name)}</span>
+                              {o.type?.description ? <span className="block text-[13px] text-soft">{deliveryDescription(locale, o.type.description)}</span> : null}
                             </span>
                             <span className="price">{convertToLocale({ amount: priceOf(o), currency_code: currency })}</span>
                           </label>
@@ -170,7 +172,7 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
             if (!sel) return null;
             return (
               <li key={shop.id}>
-                <span className="text-ink">{shop.name}:</span> {sel.name}, {convertToLocale({ amount: sel.amount ?? 0, currency_code: currency })}
+                <span className="text-ink">{shop.name}:</span> {deliveryName(locale, sel.name)}, {convertToLocale({ amount: sel.amount ?? 0, currency_code: currency })}
               </li>
             );
           })}

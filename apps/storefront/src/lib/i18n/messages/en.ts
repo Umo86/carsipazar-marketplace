@@ -39,6 +39,7 @@ export const en = {
   "search.metaTitle": "Search results for “{q}”",
   "search.metaDesc": "Products and shops matching “{q}” on {site}.",
   "search.emptyHint": "Check the spelling, try a shorter search, or browse a department.",
+  "search.noResults": "No results for “{q}”",
   "all.title": "All products",
   "all.metaDesc": "Browse everything on {site}.",
   "sale.metaDesc": "Reduced prices from independent shops on {site}.",

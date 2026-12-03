@@ -8,7 +8,7 @@ import { ListingFallback } from '@/components/sections/Listing/Listing';
 import { categoryTitle, findCategory, getCategoryTree } from '@/lib/data/category-tree';
 import { getBaseUrl } from '@/lib/helpers/base-url';
 import { buildHreflangAlternates } from '@/lib/helpers/hreflang';
-import { localizeTree } from '@/lib/i18n/catalogue';
+import { departmentIntro, localizeTree } from '@/lib/i18n/catalogue';
 import { getMessages } from '@/lib/i18n/server';
 import { SITE_NAME } from '@/lib/site';
 
@@ -30,7 +30,8 @@ export async function generateMetadata({
     locale
   });
   const title = categoryTitle(tree, category, locale);
-  const description = t('cat.metaDesc', { title: lower(title), site: SITE_NAME });
+  // A department on /tr has its own written sentence; elsewhere the sentence is built from the title.
+  const description = departmentIntro(locale, handle) ?? t('cat.metaDesc', { title: lower(title), site: SITE_NAME });
   return {
     title,
     description,
