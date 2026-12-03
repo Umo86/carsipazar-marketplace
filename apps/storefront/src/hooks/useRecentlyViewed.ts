@@ -11,8 +11,8 @@ export type RecentProduct = {
   id: string;
   handle: string;
   title: string;
-  /** Turkish title, kept so the list reads Turkish on /tr. */
-  metadata?: { title_tr: string } | null;
+  /** Translated titles, kept so the list reads in the page language (Turkish title for /tr, English title for /gb). */
+  metadata?: { title_tr?: string; title_en?: string } | null;
   thumbnail?: string | null;
 };
 
@@ -33,7 +33,7 @@ function read(): RecentProduct[] {
     const parsed = raw ? JSON.parse(raw) : [];
     cachedValue =
       Array.isArray(parsed) && parsed.length
-        ? (parsed as RecentProduct[]).map((p) => ({ id: p.id, handle: p.handle, title: p.title, metadata: p.metadata?.title_tr ? { title_tr: p.metadata.title_tr } : null, thumbnail: p.thumbnail }))
+        ? (parsed as RecentProduct[]).map((p) => ({ id: p.id, handle: p.handle, title: p.title, metadata: p.metadata?.title_tr || p.metadata?.title_en ? { ...(p.metadata.title_tr ? { title_tr: p.metadata.title_tr } : {}), ...(p.metadata.title_en ? { title_en: p.metadata.title_en } : {}) } : null, thumbnail: p.thumbnail }))
         : EMPTY;
   } catch {
     cachedValue = EMPTY;

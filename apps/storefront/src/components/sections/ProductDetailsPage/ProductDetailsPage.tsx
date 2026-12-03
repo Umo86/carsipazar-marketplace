@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ProductBuy } from '@/components/organisms/ProductBuy/ProductBuy';
+import { TranslatedDescription } from '@/components/organisms/TranslatedDescription/TranslatedDescription';
 import { ProductGallery } from '@/components/organisms/ProductGallery/ProductGallery';
 import { ProductRail } from '@/components/organisms/ProductGrid/ProductRail';
 import { Breadcrumb } from '@/components/sections/Listing/Listing';
@@ -18,6 +19,7 @@ import { getOfferPrice } from '@/lib/helpers/get-card-price';
 import { sanitizeRichText } from '@/lib/helpers/sanitize-rich-text';
 import { facetLabel, facetValue, localizeTree } from '@/lib/i18n/catalogue';
 import { countryOf } from '@/lib/i18n/locale';
+import { autoTranslatedDescription } from '@/lib/i18n/auto-translation';
 import { localDescription, localTitle } from '@/lib/i18n/local-text';
 import { getMessages } from '@/lib/i18n/server';
 import { SITE_NAME } from '@/lib/site';
@@ -60,6 +62,7 @@ export const ProductDetailsPage = async ({
   if (!product) notFound();
   const title = localTitle(product, locale);
   const description = localDescription(product, locale);
+  const autoText = autoTranslatedDescription(product, locale);
 
   const [{ offers }, user, tree] = await Promise.all([
     listOffers({ productId: product.id, countryCode: country }),
@@ -201,7 +204,14 @@ export const ProductDetailsPage = async ({
         <ProductGallery images={gallery} title={title} />
         <ProductBuy product={product} offers={ranked} locale={locale} user={user}>
           <Disclosure id="description" title={t('product.description')} open>
-            {description ? (
+            {description && autoText ? (
+              <TranslatedDescription
+                translatedHtml={sanitizeRichText(description)}
+                originalHtml={sanitizeRichText(autoText.original)}
+                from={autoText.from}
+                to={autoText.to}
+              />
+            ) : description ? (
               <div className="product-details" dangerouslySetInnerHTML={{ __html: sanitizeRichText(description) }} />
             ) : (
               <p className="text-soft">{t('product.noDescription')}</p>

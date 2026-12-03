@@ -11,13 +11,20 @@ type Heading = { heading: string; viewAll?: { label: string; href: string } };
 
 const CARD = 'w-full min-w-0 lg:w-full';
 
+const cardTitles = (m: Record<string, unknown> | null | undefined) => {
+  const out: Record<string, string> = {};
+  if (typeof m?.title_tr === 'string') out.title_tr = m.title_tr;
+  if (typeof m?.title_en === 'string') out.title_en = m.title_en;
+  return Object.keys(out).length ? out : null;
+};
+
 /** Cards only need a handful of fields; keep just those so the page does not send whole products to the browser twice. */
 const toCardProduct = (p: HttpTypes.StoreProduct) =>
   ({
     id: p.id,
     title: p.title,
-    // only the Turkish title travels with the card (not the whole metadata)
-    metadata: typeof p.metadata?.title_tr === 'string' ? { title_tr: p.metadata.title_tr } : null,
+    // only the translated titles travel with the card (not the whole metadata)
+    metadata: cardTitles(p.metadata),
     handle: p.handle,
     thumbnail: p.thumbnail,
     images: (p.images ?? []).slice(0, 2).map((i) => ({ id: i.id, url: i.url })),

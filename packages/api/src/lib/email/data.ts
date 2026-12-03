@@ -96,10 +96,16 @@ const DELIVERY_NAMES_TR: Record<string, string> = {
 }
 const deliveryName = (name: string, lang: Lang) => (lang === "tr" ? DELIVERY_NAMES_TR[name.trim().toLowerCase()] ?? name : name)
 
+const titleFor = (meta: any, lang: Lang): string => {
+  const v = meta?.[lang === "tr" ? "title_tr" : "title_en"]
+  return typeof v === "string" ? v.trim() : ""
+}
+
 export function toShopOrder(order: any, lang: Lang = "en"): ShopOrder {
   const lines = (order.items ?? []).map((i: any) => ({
-    // Turkish emails name the item by the product's Turkish title (metadata.title_tr) when it has one
-    title: (lang === "tr" && typeof i.product?.metadata?.title_tr === "string" && i.product.metadata.title_tr.trim()) || i.product_title || i.title,
+    // Turkish emails name the item by the product's Turkish title (metadata.title_tr) when it has one; English emails by the
+    // English title (metadata.title_en, set by auto-translation for products a shop wrote in Turkish).
+    title: titleFor(i.product?.metadata, lang) || i.product_title || i.title,
     variant: i.variant_title || null,
     qty: toNumber(i.quantity),
     lineTotal: toNumber(i.subtotal),

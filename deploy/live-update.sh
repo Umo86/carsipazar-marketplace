@@ -66,6 +66,20 @@ if [ -n "$(envval "$API_ENV" RESEND_API_KEY)" ]; then
 else
   echo "Email: off (no RESEND_API_KEY)"
 fi
+# Auto-translation: with a provider chosen, its key must be there (a WARNING only: nothing stops, the feature just stays off).
+T_PROVIDER=$(envval "$API_ENV" TRANSLATE_PROVIDER)
+case "$T_PROVIDER" in
+  anthropic|openai)
+    if [ "$T_PROVIDER" = anthropic ]; then T_KEY_NAME=ANTHROPIC_API_KEY; else T_KEY_NAME=OPENAI_API_KEY; fi
+    if [ -n "$(envval "$API_ENV" "$T_KEY_NAME")" ]; then
+      echo "Auto-translation: on ($T_PROVIDER)"
+    else
+      echo "WARNING: TRANSLATE_PROVIDER=$T_PROVIDER but $T_KEY_NAME is empty or missing in packages/api/.env. Auto-translation will stay OFF. (Nothing is stopped.)"
+    fi ;;
+  fake) echo "WARNING: TRANSLATE_PROVIDER=fake is for tests only; real shops would get fake translations. Remove it from packages/api/.env." ;;
+  "") echo "Auto-translation: off (no TRANSLATE_PROVIDER)" ;;
+  *) echo "WARNING: TRANSLATE_PROVIDER must be anthropic or openai (it is something else). Auto-translation will stay OFF. (Nothing is stopped.)" ;;
+esac
 
 step "1/10 database backup"
 /usr/local/bin/mercur-backup.sh || die "backup failed"

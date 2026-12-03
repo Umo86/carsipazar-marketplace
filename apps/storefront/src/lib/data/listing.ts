@@ -6,7 +6,7 @@ import { sdk } from '@/lib/client';
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 import { getOfferIndex, priceFromOffers, scopeOffers, cheapestOffer, type CardInfo } from './offer-index';
 import { expandQuery, foldTr } from '@/lib/i18n/catalogue';
-import { turkishSearchText } from '@/lib/i18n/local-text';
+import { translatedSearchText } from '@/lib/i18n/local-text';
 import { getCategoryTree } from './category-tree';
 import { getRegion } from './regions';
 
@@ -220,8 +220,8 @@ const searchProducts = async (
   const { byProduct } = await getOfferIndex();
   const out: { product: HttpTypes.StoreProduct; rank: number }[] = [];
   for (const product of all) {
-    // /tr also searches the Turkish title and description stored on the product's metadata
-    const trText = turkishSearchText(product, locale);
+    // each language also searches the translated title and description stored on the product's metadata (title_tr on /tr, title_en on /gb)
+    const trText = translatedSearchText(product, locale);
     const title = `${product.title ?? ''} ${trText.title}`.trim();
     const attrs = ((product as unknown as { product_attribute_values?: { name?: string }[] }).product_attribute_values ?? [])
       .map((v) => v.name ?? '')

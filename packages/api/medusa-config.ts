@@ -164,6 +164,21 @@ const redisModules = redisOn
     ]
   : []
 
+// ---------- Auto-translation (AI) ----------
+// TRANSLATE_PROVIDER = anthropic | openai | fake, plus the matching key (ANTHROPIC_API_KEY / OPENAI_API_KEY).
+// Nothing to register: the subscriber (src/subscribers/auto-translate.ts) and the job (src/jobs/auto-translate.ts) are loaded
+// by Medusa and do nothing while this is off. One line at start-up says which. Never prints a value. See deploy/TRANSLATION-SETUP.md.
+{
+  const provider = env('TRANSLATE_PROVIDER').toLowerCase()
+  const keyName = provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : provider === 'openai' ? 'OPENAI_API_KEY' : ''
+  if (provider === 'fake') console.log('[carsipazar] auto-translation is ON with the fake provider (tests only)')
+  else if ((provider === 'anthropic' || provider === 'openai') && env(keyName)) {
+    console.log(`[carsipazar] auto-translation is ON (provider ${provider}, model ${env('TRANSLATE_MODEL') || 'default'})`)
+  } else if (provider) {
+    console.warn(`[carsipazar] auto-translation is OFF: ${provider === 'anthropic' || provider === 'openai' ? `${keyName} is empty` : 'TRANSLATE_PROVIDER must be anthropic, openai or fake'}`)
+  } else console.log('[carsipazar] auto-translation is OFF (TRANSLATE_PROVIDER not set)')
+}
+
 // Resolves where a dashboard app lives:
 // - in the source tree (development): ../../apps/<name>
 // - in the production build artifact: hosts that deploy only `.medusa/server` (for example
