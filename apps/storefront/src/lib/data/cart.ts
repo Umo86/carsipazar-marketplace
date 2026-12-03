@@ -4,7 +4,7 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { PREVIEW_MODE, normalisePostcode, validPhone } from '@/lib/flow';
+import { PREVIEW_MODE, normalisePostcode, refusalText, validPhone } from '@/lib/flow';
 import { DEFAULT_LOCALE, cartLangOf, isSiteLocale } from '@/lib/i18n/locale';
 import { getMessages } from '@/lib/i18n/server';
 import medusaError from '@/lib/helpers/medusa-error';
@@ -21,7 +21,8 @@ import {
 } from './cookies';
 import { cookies as nextCookies } from 'next/headers';
 
-import { retrieveCustomer } from './customer';
+import { checkoutPassHeaders, hasCheckoutPass } from './checkout-pass';
+import { retrieveCustomer, syncCustomerLang } from './customer';
 import { listCartShippingMethods } from './fulfillment';
 import { getRegion } from './regions';
 
@@ -265,11 +266,16 @@ export async function initiatePaymentSession(
   data: {
     provider_id: string;
     context?: Record<string, unknown>;
-  }
-) {
+  },
+  countryCode?: string
+): Promise<{ ok: true } | { ok: false; status?: number; message: string }> {
+  const locale = isSiteLocale((countryCode || '').toLowerCase()) ? countryCode!.toLowerCase() : DEFAULT_LOCALE;
+  const { t, lang } = getMessages(locale);
   const headers = {
     ...(await getAuthHeaders())
   };
+  // Starting a payment is refused with 403 while checkout is switched off, unless this browser holds the pass.
+  const sessionHeaders = { ...headers, ...(await checkoutPassHeaders()) };
 
   try {
     let paymentCollection = cart.payment_collection;
@@ -282,19 +288,24 @@ export async function initiatePaymentSession(
       paymentCollection = payment_collection;
     }
 
-    const resp = await sdk.store.paymentCollections.$id.paymentSessions.mutate({
+    await sdk.store.paymentCollections.$id.paymentSessions.mutate({
       $id: paymentCollection.id,
       provider_id: data.provider_id,
       ...(data.context ? { context: data.context } : {}),
-      fetchOptions: { headers }
+      fetchOptions: { headers: sessionHeaders }
     });
 
     const cartCacheTag = await getCacheTag('carts');
     revalidateTag(cartCacheTag, { expire: 0 });
 
-    return resp;
-  } catch (error) {
-    return medusaError(error);
+    return { ok: true };
+  } catch (error: any) {
+    const status = typeof error?.status === 'number' ? error.status : undefined;
+    return {
+      ok: false,
+      status,
+      message: refusalText({ status, message: error?.message }, `${t('preview.notice')} ${t('preview.checkoutExtra')}`, t('checkout.paymentFailed'), lang === 'tr')
+    };
   }
 }
 
@@ -447,12 +458,13 @@ type OrderSnapshot = {
   totals: { items: number; delivery: number; total: number; currency: string };
 };
 
-function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>): OrderSnapshot {
+function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>, locale: string): OrderSnapshot {
+  const { t } = getMessages(locale);
   const bySeller = new Map<string, OrderSnapshot['shops'][number]>();
   for (const it of cart.items ?? []) {
     const seller = it.offer?.seller;
     const key = seller?.id ?? 'x';
-    if (!bySeller.has(key)) bySeller.set(key, { name: seller?.name ?? 'Shop', handle: seller?.handle, items: [] });
+    if (!bySeller.has(key)) bySeller.set(key, { name: seller?.name ?? t('common.shop'), handle: seller?.handle, items: [] });
     bySeller.get(key)!.items.push({
       t: String(it.product_title ?? it.title ?? '').slice(0, 70),
       o: Object.values(it.variant_option_values ?? {}).join(', ').slice(0, 40),
@@ -464,7 +476,7 @@ function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>): O
   for (const m of cart.shipping_methods ?? []) {
     const sellerName = optionSeller.get(m.shipping_option_id);
     const shop = shops.find(x => x.name === sellerName) ?? (shops.length === 1 ? shops[0] : undefined);
-    if (shop) shop.delivery = { name: String(m.name ?? 'Delivery'), amount: m.amount ?? 0 };
+    if (shop) shop.delivery = { name: String(m.name ?? t('summary.delivery')), amount: m.amount ?? 0 };
   }
   for (const o of group?.orders ?? []) {
     const shop = shops.find(s => s.name === o.seller?.name);
@@ -489,9 +501,12 @@ function snapshotOf(cart: any, group: any, optionSeller: Map<string, string>): O
 
 export async function placeOrder(countryCode?: string) {
   const locale = isSiteLocale((countryCode || '').toLowerCase()) ? countryCode!.toLowerCase() : DEFAULT_LOCALE;
-  const { t } = getMessages(locale);
-  if (PREVIEW_MODE) {
-    return { ok: false, error: { message: `${t('preview.notice')} ${t('preview.checkoutExtra')}` }, data: null as any };
+  const { t, lang } = getMessages(locale);
+  const previewText = `${t('preview.notice')} ${t('preview.checkoutExtra')}`;
+  // Preview mode: only a browser holding the owner's checkout pass may place an order. The same rule the page uses.
+  const passHeaders = await checkoutPassHeaders();
+  if (PREVIEW_MODE && !(await hasCheckoutPass())) {
+    return { ok: false, error: { message: previewText, status: 403 }, data: null as any };
   }
 
   const id = await getCartId();
@@ -518,9 +533,18 @@ export async function placeOrder(countryCode?: string) {
   } catch {}
 
   const res = await sdk.store.carts.$id.complete
-    .mutate({ $id: id, fetchOptions: { headers } })
-    .then(data => ({ ok: true, error: null, data: data as any }))
-    .catch(error => ({ ok: false, error, data: null as any }));
+    .mutate({ $id: id, fetchOptions: { headers: { ...headers, ...passHeaders } } })
+    .then(data => ({ ok: true, error: null as { message: string; status?: number } | null, data: data as any }))
+    .catch((error: any) => {
+      // Plain object: an Error instance cannot be handed back to the browser. A 403 means the API has checkout
+      // switched off for this visitor (no pass, or a wrong one): show its message, or the Turkish notice.
+      const status = typeof error?.status === 'number' ? error.status : undefined;
+      return {
+        ok: false,
+        error: { status, message: refusalText({ status, message: error?.message }, previewText, t('checkout.orderFailed'), lang === 'tr') } as { message: string; status?: number } | null,
+        data: null as any
+      };
+    });
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag, { expire: 0 });
@@ -534,10 +558,12 @@ export async function placeOrder(countryCode?: string) {
     revalidatePath('/user/orders');
     await removeCartId();
     const signedIn = 'authorization' in headers;
+    // The shopper's emails follow the language they finished in.
+    if (signedIn) await syncCustomerLang(cartLangOf(locale));
     if (before) {
       try {
         const jar = await nextCookies();
-        jar.set('_cp_last_order', JSON.stringify(snapshotOf(before, group, optionSeller)), {
+        jar.set('_cp_last_order', JSON.stringify(snapshotOf(before, group, optionSeller, locale)), {
           maxAge: 60 * 60 * 6,
           httpOnly: true,
           sameSite: 'lax',

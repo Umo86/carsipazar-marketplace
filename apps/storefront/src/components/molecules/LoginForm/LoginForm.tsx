@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import Link from 'next/link';
-import { withLocale } from '@/lib/i18n/locale';
+import { cartLangOf, withLocale } from '@/lib/i18n/locale';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
@@ -37,6 +37,7 @@ export const LoginForm = () => {
     const formData = new FormData();
     formData.append('email', data.email);
     formData.append('password', data.password);
+    formData.append('lang', cartLangOf(locale));
     const res = await login(formData);
     if (!res.success) {
       setFailed(true);

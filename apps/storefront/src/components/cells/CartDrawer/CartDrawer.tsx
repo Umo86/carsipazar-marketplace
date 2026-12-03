@@ -65,7 +65,7 @@ const CartDrawerContent = () => {
 
   const items = filterValidCartItems(cart?.items)
   const currencyCode = cart?.currency_code || "gbp"
-  const shops = groupByShop({ items })
+  const shops = groupByShop({ items }, t("common.shop"))
 
   if (!items.length) {
     return (

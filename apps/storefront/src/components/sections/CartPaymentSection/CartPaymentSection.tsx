@@ -4,18 +4,17 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { CARD_TITLE, CARD_UNAVAILABLE, isStripeConnector } from '@/components/flow/stripe/ids';
+import { isStripeConnector } from '@/components/flow/stripe/ids';
 import { useT } from '@/components/providers/Locale/LocaleProvider';
 import { initiatePaymentSession } from '@/lib/data/cart';
-import { PREVIEW_MODE } from '@/lib/flow';
 
 import { isStripe as isStripeFunc, paymentInfoMap } from '../../../lib/constants';
 import { StripeCardContainer } from '../../organisms/PaymentContainer/PaymentContainer';
 
-const titleOf = (id: string, manual: string) => (id === 'pp_system_default' ? manual : isStripeConnector(id) ? CARD_TITLE : paymentInfoMap[id]?.title || id);
+const titleOf = (id: string, manual: string, card: string) => (id === 'pp_system_default' ? manual : isStripeConnector(id) ? card : paymentInfoMap[id]?.title || id);
 
 const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; availablePaymentMethods: any[] | null }) => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const activeSession = cart.payment_collection?.payment_sessions?.find((s: any) => s.status === 'pending');
 
   const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +27,6 @@ const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; avai
   const router = useRouter();
   const pathname = usePathname();
   const isOpen = searchParams.get('step') === 'payment';
-  const isReview = searchParams.get('step') === 'review';
 
   const hasDelivery = (cart.shipping_methods?.length ?? 0) > 0;
   const paymentReady = !!activeSession && hasDelivery;
@@ -53,12 +51,17 @@ const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; avai
     setError(null);
     try {
       if (activeSession?.provider_id !== selected) {
-        await initiatePaymentSession(cart, { provider_id: selected });
+        const res = await initiatePaymentSession(cart, { provider_id: selected }, locale);
+        if (!res.ok) {
+          // A 403 carries the API's own message (or the Turkish preview notice): show it as it is.
+          setError(res.status === 403 ? res.message : isStripeConnector(selected) ? t('stripe.unavailable') : res.message || t('checkout.paymentFailed'));
+          return;
+        }
       }
       router.push(pathname + '?' + createQueryString('step', 'review'), { scroll: false });
       router.refresh();
     } catch (err: any) {
-      setError(isStripeConnector(selected) ? CARD_UNAVAILABLE : err.message || t('checkout.paymentFailed'));
+      setError(isStripeConnector(selected) ? t('stripe.unavailable') : t('checkout.paymentFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -103,7 +106,7 @@ const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; avai
                   <label key={m.id} className={`flex min-h-[44px] cursor-pointer items-center gap-3 border px-4 py-3 ${selected === m.id ? 'border-ink' : 'border-line-strong'}`}>
                     <input type="radio" name="payment" className="h-4 w-4 accent-[#111]" checked={selected === m.id} onChange={() => setSelected(m.id)} data-testid={`payment-option-${m.id}`} />
                     <span className="flex-1">
-                      <span className="block">{titleOf(m.id, t('checkout.manualPayment'))}</span>
+                      <span className="block">{titleOf(m.id, t('checkout.manualPayment'), t('stripe.cardTitle'))}</span>
                       {m.id === 'pp_system_default' ? <span className="block text-[13px] text-soft">{t('checkout.noCardNeeded')}</span> : isStripeConnector(m.id) ? <span className="block text-[13px] text-soft">{t('checkout.cardNextStep')}</span> : null}
                     </span>
                   </label>
@@ -118,13 +121,12 @@ const CartPaymentSection = ({ cart, availablePaymentMethods }: { cart: any; avai
         </div>
       ) : paymentReady ? (
         <p className="mt-3 text-soft" data-testid="payment-method-summary">
-          {titleOf(activeSession.provider_id, t('checkout.manualPayment'))}
+          {titleOf(activeSession.provider_id, t('checkout.manualPayment'), t('stripe.cardTitle'))}
           {isStripeFunc(selected) && cardBrand ? `, ${cardBrand}` : ''}
         </p>
       ) : (
         <p className="step-hint mt-1">{hasDelivery ? t('checkout.choosePay') : t('checkout.choosePayLater')}</p>
       )}
-      {PREVIEW_MODE && isReview ? null : null}
     </section>
   );
 };

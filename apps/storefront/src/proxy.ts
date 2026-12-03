@@ -83,10 +83,50 @@ function rewriteToNotFound(request: NextRequest, locale: string) {
   return NextResponse.rewrite(target);
 }
 
+// Owner's private checkout pass. `?checkout_pass=<value>` on any page stores the value in an httpOnly cookie and
+// bounces to the same address without the parameter; `?checkout_pass=off` removes the cookie. The value is never
+// logged, never put in a page and never readable by browser scripts. The storefront cannot tell whether it is the
+// right pass: only the API decides, and it answers 403 when it is not.
+const CHECKOUT_PASS_COOKIE = '_cp_checkout_pass';
+const CHECKOUT_PASS_PARAM = 'checkout_pass';
+
+function handleCheckoutPass(request: NextRequest): NextResponse | null {
+  const { searchParams } = request.nextUrl;
+  if (!searchParams.has(CHECKOUT_PASS_PARAM)) return null;
+
+  // A "+" typed straight into a link arrives as a space; a pass never holds a real space, so read it back as "+".
+  const raw = (searchParams.get(CHECKOUT_PASS_PARAM) ?? '').replace(/ /g, '+');
+  searchParams.delete(CHECKOUT_PASS_PARAM);
+  const query = searchParams.toString();
+  // Same path and query, minus the pass, on whatever address the request came in on. Next turns a redirect to the
+  // request's own host into the address the visitor used (Host / X-Forwarded-Host), so it never names localhost
+  // behind the reverse proxy.
+  const target = request.nextUrl.clone();
+  target.search = query ? `?${query}` : '';
+  const response = NextResponse.redirect(target, 307);
+  response.headers.set('Cache-Control', 'no-store');
+  response.headers.set('Referrer-Policy', 'no-referrer');
+
+  // `next start` listens on plain http behind the reverse proxy, which says what the visitor used.
+  const proto = (request.headers.get('x-forwarded-proto') || request.nextUrl.protocol).split(',')[0].trim().replace(/:$/, '').toLowerCase();
+  const secure = proto === 'https';
+
+  if (raw === 'off') {
+    response.cookies.set(CHECKOUT_PASS_COOKIE, '', { maxAge: 0, path: '/', httpOnly: true, sameSite: 'lax', secure });
+  } else if (raw && raw.length <= 256 && /^[\x21-\x7e]+$/.test(raw)) {
+    // Header-safe printable characters only: the value is sent on as an HTTP header.
+    response.cookies.set(CHECKOUT_PASS_COOKIE, raw, { maxAge: 60 * 60 * 24 * 30, path: '/', httpOnly: true, sameSite: 'lax', secure });
+  }
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
   }
+
+  const passResponse = handleCheckoutPass(request);
+  if (passResponse) return passResponse;
 
   const { pathname } = request.nextUrl;
   const cacheIdCookie = request.cookies.get('_medusa_cache_id');

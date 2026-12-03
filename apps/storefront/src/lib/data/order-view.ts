@@ -2,6 +2,9 @@ import 'server-only';
 
 import { cookies as nextCookies } from 'next/headers';
 
+import { DEFAULT_LOCALE } from '@/lib/i18n/locale';
+import { getMessages } from '@/lib/i18n/server';
+
 import { sdk } from '../client';
 import { getAuthHeaders } from './cookies';
 
@@ -30,9 +33,9 @@ export type OrderView = {
   fromAccount: boolean;
 };
 
-function fromGroup(g: any): OrderView {
+function fromGroup(g: any, shopFallback: string): OrderView {
   const shops: OrderShop[] = (g.orders ?? []).map((o: any) => ({
-    name: o.seller?.name ?? 'Shop',
+    name: o.seller?.name ?? shopFallback,
     handle: o.seller?.handle,
     orderNo: o.display_id,
     status: o.status,
@@ -63,7 +66,8 @@ function fromGroup(g: any): OrderView {
 }
 
 /** Finds an order group for the signed-in customer, or the guest's own just-placed order. Returns null when unknown. */
-export async function getOrderView(id: string): Promise<OrderView | null> {
+export async function getOrderView(id: string, locale: string = DEFAULT_LOCALE): Promise<OrderView | null> {
+  const shopFallback = getMessages(locale).t('common.shop');
   if (!/^og_[A-Za-z0-9]+$/.test(id)) return null;
   const headers = { ...(await getAuthHeaders()) };
   if ('authorization' in headers) {
@@ -72,7 +76,7 @@ export async function getOrderView(id: string): Promise<OrderView | null> {
     )
       .then(r => r.order_group)
       .catch(() => null);
-    if (group) return fromGroup(group);
+    if (group) return fromGroup(group, shopFallback);
   }
   try {
     const jar = await nextCookies();

@@ -47,3 +47,12 @@ export function validPhone(value: string): boolean {
   const digits = v.replace(/[^0-9]/g, '').length;
   return digits >= 10 && digits <= 15;
 }
+
+/**
+ * Text for an order or payment refusal. The API answers 403 when checkout is switched off for this visitor:
+ * English shoppers see the API's own message, Turkish shoppers the Turkish preview notice.
+ */
+export function refusalText(error: { status?: number; message?: string } | null | undefined, preview: string, fallback: string, tr: boolean): string {
+  if (error?.status === 403) return tr ? preview : error.message || preview;
+  return error?.message || fallback;
+}

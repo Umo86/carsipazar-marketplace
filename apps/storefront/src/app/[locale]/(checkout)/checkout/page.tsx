@@ -9,6 +9,8 @@ import CartPaymentSection from '@/components/sections/CartPaymentSection/CartPay
 import CartReview from '@/components/sections/CartReview/CartReview';
 import CartShippingMethodsSection from '@/components/sections/CartShippingMethodsSection/CartShippingMethodsSection';
 import { retrieveCart } from '@/lib/data/cart';
+import { hasCheckoutPass } from '@/lib/data/checkout-pass';
+import { PREVIEW_MODE } from '@/lib/flow';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { listCartShippingMethods } from '@/lib/data/fulfillment';
 import { listCartPaymentMethods } from '@/lib/data/payment';
@@ -55,11 +57,19 @@ async function CheckoutPageContent({ params }: { params: Promise<{ locale: strin
   const shippingMethods = await listCartShippingMethods(cart.id, false);
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
   const customer = await retrieveCustomer();
+  // Decided here, on the server: in preview mode only a browser holding the owner's pass gets a working checkout.
+  const hasPass = await hasCheckoutPass();
+  const checkoutOpen = !PREVIEW_MODE || hasPass;
 
   return (
     <PaymentWrapper cart={cart} stripeAvailable={!!paymentMethods?.some(p => p.id.startsWith('pp_stripe'))}>
       <main className="wrap py-8 md:py-12" data-testid="checkout-page">
         <h1 className="heading-lg mb-8">{t('checkout.title')}</h1>
+        {PREVIEW_MODE && hasPass ? (
+          <p className="alert-line mb-8" data-testid="checkout-test-access">
+            {t('preview.testAccess')}
+          </p>
+        ) : null}
         <div className="grid gap-10 lg:grid-cols-11 lg:gap-16">
           <div className="lg:col-span-6" data-testid="checkout-steps-container">
             <CartAddressSection cart={cart} customer={customer} />
@@ -67,7 +77,7 @@ async function CheckoutPageContent({ params }: { params: Promise<{ locale: strin
             <CartPaymentSection cart={cart} availablePaymentMethods={paymentMethods} />
           </div>
           <div className="lg:col-span-5" data-testid="checkout-review-container">
-            <CartReview cart={cart} />
+            <CartReview cart={cart} checkoutOpen={checkoutOpen} />
           </div>
         </div>
       </main>

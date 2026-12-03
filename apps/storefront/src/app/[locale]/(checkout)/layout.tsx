@@ -1,4 +1,5 @@
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
+import { LanguageSwitch } from "@/components/molecules/LanguageSwitch/LanguageSwitch"
 import { Wordmark } from "@/components/atoms/Wordmark/Wordmark"
 import { getMessages } from "@/lib/i18n/server"
 
@@ -20,6 +21,8 @@ export default async function CheckoutLayout({
           <LocalizedClientLink href="/" aria-label={t('header.homeLabel')}>
             <Wordmark className="text-[22px] max-sm:hidden" />
           </LocalizedClientLink>
+          {/* Same link component as the main header: keeps the page and the step, and the bag is the same in both languages. */}
+          <LanguageSwitch className="absolute right-4 text-[13px] md:right-6 lg:right-10" testId="checkout-language-switch" />
         </div>
       </header>
       {children}

@@ -444,4 +444,14 @@ export const en = {
   "order.deliveryAddress": "Delivery address",
   "order.viewOrders": "View your orders",
   "common.close": "Close",
+
+  // Owner's private checkout pass and the card step (Stripe)
+  "preview.testAccess": "Test access: checkout is open in this browser only.",
+  "stripe.cardTitle": "Card payment",
+  "stripe.unavailable": "Card payment is not available right now. Please try again later.",
+  "stripe.placeOrder": "Place order",
+  "stripe.placing": "Placing your order",
+  "stripe.cardDetails": "Card details",
+  "stripe.paymentFailed": "The payment did not go through.",
+  "stripe.orderFailed": "We could not place your order.",
 };

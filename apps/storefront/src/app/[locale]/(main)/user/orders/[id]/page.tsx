@@ -37,7 +37,7 @@ async function Content({ params }: Props) {
   const { t, date } = getMessages(locale);
   const user = await retrieveCustomer();
   if (!user) redirect(`/${locale}/login?sessionRequired=true`);
-  const order = await getOrderView(id);
+  const order = await getOrderView(id, locale);
   if (!order) notFound();
   const numbers = order.shops.map(s => s.orderNo).filter(Boolean).join(', ');
 

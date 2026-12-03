@@ -7,12 +7,12 @@ export type BagShop = {
   items: any[];
 };
 
-export function groupByShop(cart: { items?: any[] | null } | null | undefined): BagShop[] {
+export function groupByShop(cart: { items?: any[] | null } | null | undefined, fallbackName = 'Shop'): BagShop[] {
   const map = new Map<string, BagShop>();
   for (const item of cart?.items ?? []) {
     const seller = item.offer?.seller;
     const key = seller?.id ?? 'shop';
-    if (!map.has(key)) map.set(key, { key, name: seller?.name ?? 'Shop', handle: seller?.handle, items: [] });
+    if (!map.has(key)) map.set(key, { key, name: seller?.name ?? fallbackName, handle: seller?.handle, items: [] });
     map.get(key)!.items.push(item);
   }
   return [...map.values()];

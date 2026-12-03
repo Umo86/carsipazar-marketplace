@@ -39,6 +39,9 @@ export const otherLocales = (locale: string | null | undefined): SiteLocale[] =>
 /** "cart" lang for e-mails and metadata.lang */
 export const cartLangOf = (locale: string | null | undefined): 'en' | 'tr' => (langOf(locale) === 'tr' ? 'tr' : 'en');
 
+/** Locale for Stripe Elements (card field texts and errors). */
+export const stripeLocaleOf = (locale: string | null | undefined): 'tr' | 'en-GB' => (langOf(locale) === 'tr' ? 'tr' : 'en-GB');
+
 /** Locale for Intl formatting of dates and sorting (never for prices: money is always en-GB). */
 export const intlLocaleOf = (locale: string | null | undefined): string => (langOf(locale) === 'tr' ? 'tr-TR' : 'en-GB');
 

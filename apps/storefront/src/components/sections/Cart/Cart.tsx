@@ -22,7 +22,7 @@ export const Cart = () => {
   return (
     <>
       <div className="col-span-12 lg:col-span-7">
-        {groupByShop({ items }).map(shop => (
+        {groupByShop({ items }, t('common.shop')).map(shop => (
           <section key={shop.key} className="mb-8" data-testid={`cart-items-seller-${shop.key}`} aria-label={t('bag.itemsFrom', { name: shop.name })}>
             <ShopHeading name={shop.name} handle={shop.handle} />
             <ul className="divide-y divide-line">

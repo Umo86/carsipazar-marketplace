@@ -27,7 +27,7 @@ export const ForgotPasswordForm = () => {
 
   const submit = async (data: ForgotPasswordFormData) => {
     setError(null);
-    const result = await requestPasswordReset(data.email);
+    const result = await requestPasswordReset(data.email, locale);
     if (!result.success) {
       setError(t('auth.resetFailed'));
       return;
