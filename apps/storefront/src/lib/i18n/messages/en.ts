@@ -185,6 +185,7 @@ export const en = {
   "biz.registeredAddress": "registered address",
   "biz.companyNumber": "company number",
   "biz.contactEmail": "contact email address",
+  "biz.sellerEmail": "seller support email address",
   "page.help": "Help centre",
   "page.delivery": "Delivery",
   "page.howItWorks": "How CarsiPazar works",

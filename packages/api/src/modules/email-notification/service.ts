@@ -11,10 +11,16 @@ import type { Logger, ProviderSendNotificationDTO, ProviderSendNotificationResul
  *   .txt and .json (envelope). Nothing leaves the machine. For local testing only.
  * The provider is only registered in medusa-config.ts when one of the two is set.
  */
+
+/** Emails that go to shops: replies should reach seller support. */
+const SELLER_TEMPLATES = new Set(["seller-new-order", "order-canceled-shop", "seller-approved", "member-invite", "password-reset-seller"])
+
 export type EmailProviderOptions = {
   apiKey?: string
   from?: string
   replyTo?: string
+  /** Reply address for emails to shops (new order, shop cancellation, approval, team invite, seller password reset). */
+  sellerReplyTo?: string
   dryRunDir?: string
 }
 
@@ -61,7 +67,7 @@ export class CarsiPazarEmailProviderService extends AbstractNotificationProvider
       throw new MedusaError(MedusaError.Types.INVALID_DATA, `Email "${notification.template}" has no recipient, subject or body`)
     }
     const from = notification.from || this.options_.from || "CarsiPazar <orders@carsipazar.co.uk>"
-    const replyTo = this.options_.replyTo || undefined
+    const replyTo = (SELLER_TEMPLATES.has(String(notification.template)) ? this.options_.sellerReplyTo : undefined) || this.options_.replyTo || undefined
 
     if (this.options_.apiKey) {
       const idempotencyKey = (notification as any).idempotency_key || undefined

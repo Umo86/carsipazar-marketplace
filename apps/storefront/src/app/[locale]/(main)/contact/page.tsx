@@ -22,9 +22,10 @@ export default async function Page({ params }: PageProps<'/[locale]/contact'>) {
           title: 'CarsiPazar',
           body: (
             <>
-              <p>We do not have a support email address yet. If your question is about an order, open the order in your account.</p>
+              <p>Email us. If your question is about an order, include your order number.</p>
               <ul>
-              <li>Email: <Biz field="contactEmail" /></li>
+              <li>Customer support: <a href="mailto:hello@carsipazar.co.uk"><Biz field="contactEmail" /></a></li>
+              <li>Seller support (for shops on CarsiPazar): <a href="mailto:partners@carsipazar.co.uk"><Biz field="sellerEmail" /></a></li>
               <li>Business: <Biz field="legalName" /></li>
               <li>Address: <Biz field="registeredAddress" /></li>
               <li>Company number: <Biz field="companyNumber" /></li>

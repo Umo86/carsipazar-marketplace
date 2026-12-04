@@ -222,9 +222,10 @@ export const trPages = {
         title: 'CarsiPazar',
         body: (
           <>
-            <p>Henüz bir destek e-posta adresimiz yok. Sorunuz bir siparişle ilgiliyse, hesabınızdan siparişi açın.</p>
+            <p>Bize e-posta gönderin. Sorunuz bir siparişle ilgiliyse sipariş numaranızı ekleyin.</p>
             <ul>
-              <li>E-posta: <Biz field="contactEmail" locale={locale} /></li>
+              <li>Müşteri desteği: <a href="mailto:hello@carsipazar.co.uk"><Biz field="contactEmail" locale={locale} /></a></li>
+              <li>Satıcı desteği (CarsiPazar'daki mağazalar için): <a href="mailto:partners@carsipazar.co.uk"><Biz field="sellerEmail" locale={locale} /></a></li>
               <li>İşletme: <Biz field="legalName" locale={locale} /></li>
               <li>Adres: <Biz field="registeredAddress" locale={locale} /></li>
               <li>Şirket numarası: <Biz field="companyNumber" locale={locale} /></li>

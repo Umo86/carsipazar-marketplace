@@ -6,14 +6,16 @@ export const BUSINESS = {
   legalName: '',
   registeredAddress: '',
   companyNumber: '',
-  contactEmail: ''
+  contactEmail: 'hello@carsipazar.co.uk',
+  sellerEmail: 'partners@carsipazar.co.uk'
 } as const;
 
 export const BUSINESS_LABELS: Record<keyof typeof BUSINESS, string> = {
   legalName: 'registered business name',
   registeredAddress: 'registered address',
   companyNumber: 'company number',
-  contactEmail: 'contact email address'
+  contactEmail: 'contact email address',
+  sellerEmail: 'seller support email address'
 };
 
 export const LAST_UPDATED = '2 December 2026';

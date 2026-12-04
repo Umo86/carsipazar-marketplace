@@ -183,6 +183,7 @@ export const tr: Dict = {
   "biz.registeredAddress": "kayıtlı adres",
   "biz.companyNumber": "şirket numarası",
   "biz.contactEmail": "iletişim e-posta adresi",
+  "biz.sellerEmail": "satıcı destek e-posta adresi",
   "page.help": "Yardım merkezi",
   "page.delivery": "Teslimat",
   "page.howItWorks": "CarsiPazar nasıl çalışır?",
