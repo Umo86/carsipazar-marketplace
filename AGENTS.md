@@ -1,5 +1,9 @@
 # Mercur Marketplace Project
 
+## Handover (read first)
+
+Current state, live server, deploy steps, tests and open work: `docs/HANDOVER.md`.
+
 **This is a Mercur marketplace project — an open-source AI-native multi-vendor marketplace built on MedusaJS v2.**
 
 ## Read the docs first
