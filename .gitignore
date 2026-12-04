@@ -54,3 +54,7 @@ dist
 *.log
 dist.new
 dist.previous
+
+# Personal logins file (never commit)
+*logins*.env
+*logins*
