@@ -1,11 +1,18 @@
 # Switching on card payments (Stripe)
 
-CarsiPazar uses Mercur's Stripe connector ("Stripe Connect"):
+CarsiPazar uses Mercur's Stripe connector ("Stripe Connect"). In plain words, this is how the money moves:
 
-- The shopper pays **once** for the whole bag, even when it holds items from several shops.
-- At checkout the card is only **authorised** (the money is reserved, not taken).
-- The money is **taken** (captured) once every shop in that purchase has fulfilled or cancelled its part. Cancelled parts are never charged. If a shop has not acted after about 6 days, the rest is captured anyway before the 7-day authorisation runs out.
-- Each shop's share (its order total minus your commission) is then sent to the shop's own Stripe account, and once a night Stripe pays each shop's balance into its bank.
+1. **The shopper pays once** for the whole bag, even when it holds items from several shops. The card is charged **at checkout** and the money lands in **your** (the platform's) Stripe balance.
+2. **The money stays with you until the shop has sent the order.** Nothing goes to a shop before it has dispatched (fulfilled) its order.
+3. **When a shop fulfils its order**, Stripe is told to send that shop's share to the shop's own Stripe account: the order total **minus your commission**. You keep the commission. (This is "separate charges and transfers": one charge, then one transfer per shop. Your commission is simply the part that is not transferred.)
+4. **Once a night** Stripe pays each shop's balance into its bank account.
+5. **A shop that has not finished Stripe onboarding is not paid yet.** Its money waits, safely, and is sent automatically on the next run (about every 5 minutes) after the shop's account is ready.
+6. **Cancellations and refunds:**
+   - Cancelled or refunded **before** the shop was paid: the shopper gets the money back from your balance. The shop was never sent anything, so there is nothing to take back. Only the cancelled shop's part is refunded; the other shops in the same purchase are unaffected.
+   - Refunded **after** the shop was paid: the shopper is refunded, and the shop's part of that refund (the refund minus your share of commission on it) is **taken back from the shop's Stripe balance** (a "transfer reversal").
+   - A cancelled shop order is never paid out.
+7. **If a shop never ships**, nothing is paid to it. After `STRIPE_UNFULFILLED_ALERT_DAYS` days (default 14) you get an email listing the order so you can chase the shop or cancel the order (which refunds the shopper). Nothing is moved automatically.
+8. **Shops are asked for less at sign-up.** They are set up only to **receive** transfers from you; they never take card payments themselves, so Stripe asks them for fewer details.
 
 Until all three Stripe settings are on the server, Stripe stays completely off and the site works exactly as now.
 
@@ -15,11 +22,12 @@ Never paste a Stripe key or signing secret into a chat, an email or a document. 
 
 1. Create or log in to your account at https://dashboard.stripe.com. Make sure the account country is the **United Kingdom**.
 2. Keep the **Test mode** switch (top right) **on** for everything in sections 1 to 6.
-3. Open **Settings → Connect** (or **Connect** in the menu) and choose **Get started**. When asked:
-   - account type for your sellers: **Express**;
-   - who pays fees/losses: Stripe's suggested platform settings are fine to start;
-   - fill in the **platform profile** (what CarsiPazar is, that shops sell clothing, home, beauty and jewellery to consumers).
-4. Under **Settings → Connect → Branding** add the name CarsiPazar and your logo/colour, so sellers recognise the onboarding pages.
+3. Open **Connect** in the menu and choose **Get started**. Answer as follows (the wording on Stripe's screens changes from time to time; the meaning is what matters):
+   - **Platform profile / what kind of platform:** choose **Marketplace** (shops sell their own goods to shoppers). Describe CarsiPazar and what it sells (clothing, home, beauty and jewellery to consumers).
+   - **Who is responsible for losses (refunds, chargebacks, negative balances):** accept that **the platform (you) is liable**. Stripe shows this as "platform-owned loss liability". CarsiPazar is built on this setting; the shops are created so that you, not the shop, carry the loss.
+   - **Dashboard for shops:** **Express**.
+4. Open **Settings → Connect → Branding** (or Settings → Branding): upload the CarsiPazar **logo** and set the brand colour to **#B40E29**, so shops recognise the onboarding pages.
+5. Open **Radar** (Stripe's fraud tool) and check it is **on by default** for payments (it is on in a normal new account; do not turn the standard rules off).
 
 ## 2. The two webhooks (Stripe dashboard, test mode)
 
@@ -31,6 +39,7 @@ Open **Developers → Webhooks → Add endpoint** and create these two endpoints
 - Listen to: **Events on your account**
 - Events (tick exactly these 5):
   `payment_intent.succeeded`, `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`
+- With the card charged at checkout, the events that matter are `payment_intent.succeeded` (payment confirmed), `payment_intent.payment_failed` and `payment_intent.canceled`. `payment_intent.amount_capturable_updated` and `charge.refunded` are no longer needed (the first only happens when a card is held, not charged; the second is ignored by the code) but are harmless, and Mercur's own **Settings → Stripe** page lists the same five, so tick all five.
 - After saving, open the endpoint and **Reveal** the **Signing secret** (`whsec_...`). This is `STRIPE_OPERATOR_WEBHOOK_SECRET`.
 
 **Endpoint 2, sellers (listens to "Connected accounts")**
@@ -39,6 +48,7 @@ Open **Developers → Webhooks → Add endpoint** and create these two endpoints
 - Listen to: **Events on Connected accounts**
 - Events (tick exactly these 5):
   `account.updated`, `payout.paid`, `payout.failed`, `payout.canceled`, `payout.updated`
+- `account.updated` tells the site when a shop finishes onboarding or is restricted; the four `payout.*` events report each shop's nightly bank payout (paid, failed, cancelled, updated).
 - Its signing secret is `STRIPE_SELLERS_WEBHOOK_SECRET`.
 
 (If your API is reached at a different address than `https://api.carsipazar.co.uk`, use that address. After Stripe is on, **Settings → Stripe** in the admin panel prints both URLs for you.)
@@ -63,7 +73,9 @@ STRIPE_SELLERS_WEBHOOK_SECRET=<whsec_... of endpoint 2>
 BACKEND_URL=https://api.carsipazar.co.uk
 ```
 
-Optional now, **required before live money**: `STRIPE_ALERT_EMAIL=<your email>` to get a daily list of failed payouts and shop identity-check alerts (needs email switched on and working, see EMAIL-SETUP.md).
+`STRIPE_ALERT_EMAIL=<your email>` is optional now but **required before live money**. It receives (a) a daily list of failed payouts and shop identity-check alerts, and (b) a daily email listing **paid orders a shop has not dispatched** after `STRIPE_UNFULFILLED_ALERT_DAYS` days (default 14; leave it out for 14, or set a whole number such as `10`), and (c) a daily email if a shopper's card was **charged but no order was created** (rare: for example the last item sold out at the same second). That one needs action: find the payment in Stripe (**Payments**, search the `pi_...` id in the email) and refund it there. It needs email switched on and working, see EMAIL-SETUP.md. These alerts never move money.
+
+The settings above are the whole list for the API: `STRIPE_SECRET_KEY`, `STRIPE_OPERATOR_WEBHOOK_SECRET`, `STRIPE_SELLERS_WEBHOOK_SECRET`, `BACKEND_URL`, `STRIPE_ALERT_EMAIL`. (The storefront needs one more, see below.) If you set only some of the three Stripe ones, Stripe stays off and the server log says which is missing.
 
 Optional: `STRIPE_AUTO_ONBOARDING=false` (default `true`). With the default, **every** shop gets a Stripe account created automatically within a minute. With `false`, no account is created until a shop itself chooses to start on its Payouts page. Use `false` while the eight sample shops exist (see section 9).
 
@@ -152,17 +164,19 @@ Alternative without the private link: run `PREVIEW=false bash deploy/live-update
 
 1. Put items from **two different shops** in the bag and check out.
 2. At **Payment** choose **Card payment**, continue, and on the review step enter Stripe's test card `4242 4242 4242 4242`, any future expiry date, any 3-digit CVC.
-3. Place the order. In Stripe (test mode) **Payments** shows one payment, status **Uncaptured**.
-4. In the admin panel **Integrations → Stripe → Captures** the purchase shows **Awaiting orders**.
-5. Fulfil both shop orders (seller panel or admin). On the next capture run (within 5 minutes) it changes to **Captured**, and the payment in Stripe becomes **Succeeded**. A shop is only paid once its Stripe account is active (section 7).
-6. Card declined test: card `4000 0000 0000 0002` shows a readable error and no order is created.
+3. Place the order. In Stripe (test mode) **Payments** shows one payment, status **Succeeded** (the card is charged at once). The money sits in your platform balance.
+4. In the admin panel **Integrations → Stripe → Captures** the purchase is already **Captured**. Under **Integrations → Stripe → Settlements** nothing has been sent to either shop yet.
+5. Fulfil **one** of the two shop orders (seller panel or admin). Within about 5 minutes Stripe (test mode, **Connect → Transfers**) shows **one** transfer to that shop, for the order total minus commission. The second shop (not fulfilled) gets nothing.
+6. Decline test: card `4000 0000 0000 9995` shows a readable "declined" error and no order is created. 3-D Secure test: card `4000 0025 0000 3155` opens Stripe's authentication pop-up; press **Complete**, and the order goes through.
+7. Refund tests (do both): refund the second shop's (unfulfilled) order, or cancel it, from the admin: **Payments** shows a partial refund and **no transfer** exists for that shop. Then refund part of the first shop's order: Stripe shows the refund **and** a **transfer reversal** on that shop's connected account.
 
 ## 7. How a seller gets paid
 
-1. Within a minute of Stripe being switched on, every shop gets a Stripe Express account automatically.
+1. Within a minute of Stripe being switched on, every shop gets a Stripe Express account automatically. It is created to **receive transfers only** (no card payments), so Stripe asks the shop for less than a full "take payments" account.
 2. The seller logs in to the seller panel, opens **Payouts** and chooses **Continue onboarding**. Stripe's own pages ask for identity and bank details. (In test mode Stripe lets you use test data: phone `000 000 0000`, SMS code `000000`, sort code `10-88-00`, account `00012345`.)
-3. Stripe sends the seller back to **Integrations → Stripe** in the seller panel. A few seconds later the account shows **Active**.
-4. From then on, each fulfilled and captured order is transferred to the seller's Stripe balance, and the nightly settlement (01:03 UK/UTC) pays it to their bank. Sellers see their settlements on the same page; **Manage payout details** opens their Stripe dashboard.
+3. Stripe sends the seller back to **Integrations → Stripe** in the seller panel. A few seconds later the account shows **Active**. "Active" here means Stripe has switched on the shop's **transfers** ability. That is the only thing the site checks.
+4. Before **every** transfer the site asks Stripe for the shop's account again and sends the money only if transfers are active. If not, nothing is sent, the payout shows "failed" in the admin, and it is tried again on the next run. Nothing is lost.
+5. From then on, each fulfilled order is transferred to the seller's Stripe balance, and the nightly settlement (01:03 UK/UTC) pays it to their bank. Sellers see their settlements on the same page; **Manage payout details** opens their Stripe dashboard.
 
 ## 8. Commission and payout rules (decide before going live)
 
@@ -171,12 +185,18 @@ What is set now:
 | What | Current value | Where to change it |
 | --- | --- | --- |
 | Your commission | **0%** (Mercur's built-in "Default" rate). Shops receive their whole order total. Shipping is not commissioned. | Admin panel **Settings → Commissions**: edit the **Default** rate (e.g. 10%), tick "include shipping" if you also want commission on delivery. Add separate rates per shop or category if needed. Applies to orders placed after the change. |
-| When the card is charged | When every shop in the purchase has **fulfilled** (or cancelled) its order, checked every 5 minutes; at the latest ~6 days after checkout (7-day authorisation minus 24h safety). | `packages/api/medusa-config.ts`, plugin options `capture.*` and `transfers.requiredFulfillmentStatus` (ask your developer). |
-| When a shop's share is sent to its Stripe account | Right after capture, for each fulfilled order, once the shop's account is active. | `transfers.requiredFulfillmentStatus` (`fulfilled` now; `shipped` or `delivered` pays later). |
+| When the card is charged | **At checkout**, in full, for the whole bag. (The old "hold the card until the shops ship" mode is off. Mercur's 5-minute capture job and its ~6-day safety capture still exist but find nothing to do, because the payment is already captured.) | Code: `packages/api/src/modules/stripe-payment/service.ts` (ask your developer). |
+| When a shop's share is sent to its Stripe account | When the shop's order is **fulfilled** and its account can receive transfers, checked every 5 minutes. Never for a cancelled order. | `transfers.requiredFulfillmentStatus` in `medusa-config.ts` (`fulfilled` now; `shipped` or `delivered` pays later). |
 | When the shop's bank is paid | Nightly at 01:03 UTC, one bank payout per shop with everything since the last one (`settlements.mode: plugin`, `manualPayouts: true`). | `settlements` options in `medusa-config.ts`. `manualPayouts` only affects accounts created after the change. |
-| Refunds | Made from the order in the admin. Before the shop was paid: deducted from its payout. After: taken back from the shop's Stripe balance. | — |
+| Refunds | Made from the order in the admin. Before the shop was paid: the shopper is refunded from your balance and the shop is simply never sent that part. After: the shopper is refunded and the shop's part is taken back from the shop's Stripe balance. | — |
 
-Stripe's own processing fee is charged to the platform (you), on the full payment.
+Stripe's own processing fee is charged to the platform (you), on the full payment. **With the commission at 0% you lose that fee on every sale** (the shop is sent the whole order total), so set a commission before live money. Stripe does not give the fee back when you refund.
+
+Three rules to give to every shop, and to follow yourself:
+
+- **Send the whole order in one go.** If a shop marks only part of an order as fulfilled **and shipped**, Mercur treats the order as done and sends the shop its **whole** share. If a shop cannot send an item, it (or you) must **cancel that item before shipping** the rest; otherwise you have to refund the shopper later and take the money back from the shop.
+- **Disputes (chargebacks):** nothing happens automatically. Stripe takes the disputed amount plus a dispute fee from **your** balance (you carry the loss). If the shop is at fault, open **Connect → Transfers** in Stripe, find the order's transfer and **reverse** it (all or part). Answer the dispute in Stripe (**Payments → Disputes**) with the order and tracking details.
+- **Refunds after a shop was paid** are taken back from the shop's Stripe balance. If the shop's balance is too low, Stripe may leave it negative, and you are liable for it.
 
 ## 9. Switching to LIVE keys (separate checklist, in this order)
 
@@ -206,3 +226,49 @@ Do not skip a line. Tick each one.
 9. **A real seller is onboarded and shows Active** (section 7) before preview is switched off. Orders are only paid out to shops whose Stripe account is active.
 10. **Test with real money, still in preview**, using your private link (section 6): one small purchase with your own card, fulfil it, check it is captured, then **refund it from the order in the admin and check the shop's share is reversed too**: in Stripe, the shop's connected account shows a transfer reversal (or, if the shop had not been paid yet, the amount is deducted from its payout instead). If the shop's share is not reversed, do not go live.
 11. Only when everything above is ticked: `PREVIEW=false bash /opt/mercur/marketplace/deploy/live-update.sh` opens checkout to the public. In the admin, **Settings → Stripe**: **Last webhook** updates after the first live event.
+
+## 10. Test-mode checklist (tick every line before live keys)
+
+Do these in **test mode** with test keys. Tick each line only after you have seen the result in the Stripe dashboard.
+
+**Cards** (any future expiry, any 3-digit CVC):
+
+- [ ] `4242 4242 4242 4242`: order goes through. Stripe **Payments** shows **Succeeded** straight away (not "Uncaptured").
+- [ ] `4000 0025 0000 3155` (asks for 3-D Secure): the authentication pop-up appears; after **Complete** the order goes through. After **Fail**, no order is created.
+- [ ] `4000 0000 0000 9995` (declined, insufficient funds): a readable error, no order, no charge.
+
+**A test shop (onboarding):**
+
+- [ ] Create or open a test shop, log in to the seller panel, **Payouts → Continue onboarding**, and finish Stripe's forms with the test data in section 7.
+- [ ] The shop shows **Active** in the seller panel. In Stripe (**Connect → Connected accounts**) the account lists **Transfers** as the only requested ability and **no** card payments.
+- [ ] A shop that has **not** finished onboarding: fulfil its order. In Stripe **Connect → Transfers** there is **no** transfer yet; the order's payout shows "on hold" or "failed" in the admin. Finish onboarding, wait about 5 minutes: the transfer appears, once.
+
+**Money movements:**
+
+- [ ] Two-shop purchase; fulfil one order only: exactly one transfer, for the order total minus commission. Set the commission to 10% first so the difference is visible.
+- [ ] The transfer is linked to the original charge (in the transfer's details, **Source transaction** is the shopper's charge).
+- [ ] Cancel the second (unfulfilled) order: the shopper is refunded for that shop's part only; **no** transfer or reversal exists for that shop.
+- [ ] Refund part of the first (already paid) order: a refund **and** a transfer reversal on the shop's account; the reversal is the refund minus your commission share.
+- [ ] Double-payment guard: in Stripe, open one shop transfer and check its **metadata** has `payout_id` (the site checks this before every transfer so the same order is never paid twice).
+- [ ] Leave one paid order unfulfilled and set `STRIPE_UNFULFILLED_ALERT_DAYS=1` on a test server: the next morning (about 07:17 UTC) the alert email arrives. Nothing is transferred.
+
+**Two things I could not check without a Stripe account (please confirm in the dashboard):**
+
+- [ ] That the site's webhook endpoint shows **Succeeded** deliveries after a test payment (Developers → Webhooks → the endpoint → recent deliveries).
+- [ ] That a shop created by this setup (transfers only) can be sent a transfer in the UK. If Stripe refuses the combination, the order's payout will show "failed" with Stripe's reason; send that message to your developer.
+
+## 11. HMRC digital platform reporting (UK sellers)
+
+UK platforms may have to collect and report information about the shops that sell through them (name, address, tax numbers, and for individuals the date of birth) and the amounts paid to each shop. **This guide does not tell you whether, or what, CarsiPazar must report.** Please **confirm the exact HMRC requirements, deadlines, thresholds and file format with your accountant** before relying on this.
+
+To help, the site can produce a spreadsheet (CSV) with one row per shop: name, legal name, business type, address, company or VAT/tax number, date of birth, Stripe account id, number of sales, total sales value, your commission, per-quarter figures, and a **missing_fields** column listing what is still needed for that shop.
+
+```bash
+export PATH=/root/.bun/bin:/usr/bin:$PATH
+cd /opt/mercur/marketplace/packages/api
+YEAR=2026 bunx medusa exec ./src/scripts/hmrc-platform-report.ts
+```
+
+- The file `hmrc-platform-report-2026.csv` appears in `packages/api` (it is not committed anywhere). It contains personal data: keep it private and delete it when your accountant has it.
+- It works from the shops' sales on the site. If `STRIPE_SECRET_KEY` is on the server it also reads each shop's legal name, address and date of birth from Stripe; **without Stripe keys it still gives the sales columns and shows "unavailable" for the identity columns**.
+- "Total sales value" counts the orders that were paid out to the shop in that year, before your commission. Treat all figures as a starting point for your accountant, not as a filing.
