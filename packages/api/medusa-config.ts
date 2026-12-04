@@ -113,7 +113,10 @@ const stripeModules = stripeEnabled
         options: {
           providers: [
             {
-              resolve: '@mercurjs/stripe-connector-plugin/providers/payment-stripe',
+              // CarsiPazar wrapper around the connector's provider (same provider id, pp_stripe-connector_stripe):
+              // the card is charged when the order is placed; each shop is paid after it dispatches.
+              // See src/modules/stripe-payment/service.ts.
+              resolve: './src/modules/stripe-payment',
               id: 'stripe',
               options: { apiKey: STRIPE_SECRET_KEY, webhookSecret: STRIPE_OPERATOR_WEBHOOK_SECRET },
             },
@@ -125,9 +128,19 @@ const stripeModules = stripeEnabled
         options: {
           providers: [
             {
-              resolve: '@mercurjs/stripe-connector-plugin/providers/payout-stripe-connect',
+              // CarsiPazar wrapper around the connector's provider (same provider id, pop_stripe-connect_stripe):
+              // shops' accounts ask for the transfers capability only, and a shop is only paid while Stripe says
+              // transfers are active. See src/modules/stripe-payout/service.ts.
+              resolve: './src/modules/stripe-payout',
               id: 'stripe',
-              options: { apiKey: STRIPE_SECRET_KEY, webhookSecret: STRIPE_SELLERS_WEBHOOK_SECRET, manualPayouts: true },
+              options: {
+                apiKey: STRIPE_SECRET_KEY,
+                webhookSecret: STRIPE_SELLERS_WEBHOOK_SECRET,
+                manualPayouts: true,
+                // A transfers-only account never has charges_enabled, so that check is off and the
+                // "transfers" capability must be active instead (these are also the provider's own defaults).
+                accountValidation: { chargesEnabled: false, requiredCapabilities: ['transfers'] },
+              },
             },
           ],
           onboarding: {

@@ -12,8 +12,9 @@ import { placeOrder } from '@/lib/data/cart';
 
 /**
  * Review step for the Mercur Stripe connector: card details and "Place order" in one place.
- * The card is only authorised here (the PaymentIntent uses manual capture); the marketplace
- * captures it later, once the shops have dispatched. One charge covers every shop in the bag.
+ * The card is charged here (the PaymentIntent uses automatic capture) and the money stays with the
+ * platform; each shop is paid by a separate transfer after it dispatches. One charge covers every shop
+ * in the bag. (`requires_capture` is still accepted below for payments authorised before this change.)
  */
 export function StripeCardPay({ cart, notReady }: { cart: HttpTypes.StoreCart; notReady: boolean }) {
   const stripeReady = useContext(StripeContext);

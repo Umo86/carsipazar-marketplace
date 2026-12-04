@@ -24,3 +24,5 @@ build
 !.yarn/versions
 
 .medusa
+# HMRC platform report output holds personal data
+hmrc-platform-report-*.csv
